@@ -4,7 +4,7 @@ import itertools
 import json
 import unittest
 
-from tauceti_tools.survey_facts import scoreboard, scoreboard_order
+from epsiloneridani_tools.survey_facts import scoreboard, scoreboard_order
 
 HEAD = "a" * 40
 
@@ -15,7 +15,7 @@ def board(cid, updated, states, *, created="2026-11-16T00:00:00Z", mode="commit"
         "id": cid,
         "created_at": created,
         "updated_at": updated,
-        "body": "<!--tauceti-scoreboard-->\n<!--tauceti-meta:v1 " + json.dumps(meta) + "-->",
+        "body": "<!--epsiloneridani-scoreboard-->\n<!--epsiloneridani-meta:v1 " + json.dumps(meta) + "-->",
     }
 
 

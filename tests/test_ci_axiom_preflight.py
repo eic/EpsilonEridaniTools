@@ -9,7 +9,7 @@ import unittest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / 'tauceti_tools/assets/scripts/sandbox-build.sh'
+SCRIPT = ROOT / 'epsiloneridani_tools/assets/scripts/sandbox-build.sh'
 
 
 class CIAxiomPreflightTests(unittest.TestCase):
@@ -20,7 +20,7 @@ class CIAxiomPreflightTests(unittest.TestCase):
             for name in ('bin', 'trusted', 'drivers', 'watchdog/bin', '.lake/tmp'):
                 (root / name).mkdir(parents=True)
             scope = root / 'modules.txt'
-            scope.write_text('' if empty else 'TauCeti.Changed\n')
+            scope.write_text('' if empty else 'EpsilonEridani.Changed\n')
             for name in ('declaration-names.sh', 'lint-env.sh', 'lint-style.sh'):
                 (root / 'trusted' / name).write_text('exit 0\n')
             (root / 'trusted/ci_log_filter.py').write_text('import sys\nsys.stdout.write(sys.stdin.read())\n')
@@ -44,7 +44,7 @@ if name == 'local-axioms': sys.exit(int(os.environ['LOCAL_STATUS']))
                 path.write_text(stub)
                 path.chmod(0o755)
             env = dict(os.environ, PATH=str(root / 'bin') + ':' + os.environ['PATH'],
-                       CALLS=str(root / 'calls.jsonl'), TAUCETI_TRUSTED_SCRIPTS=str(root / 'trusted'),
+                       CALLS=str(root / 'calls.jsonl'), EPSILONERIDANI_TRUSTED_SCRIPTS=str(root / 'trusted'),
                        WATCHDOG_TOOLCHAIN=str(root / 'watchdog'), LINT_DRIVER_EXE=str(root / 'drivers/lint-env-driver'),
                        AXIOMS_ONLY_MODULES=str(scope) if scoped else '', STAGE_LAKE_CACHE='',
                        LINT_ONLY_MODULES=str(scope) if scoped else '', IS_BATCH='true' if batch else '',
@@ -62,7 +62,7 @@ if name == 'local-axioms': sys.exit(int(os.environ['LOCAL_STATUS']))
         audit = [c for c in calls if c[0] == 'audit-driver']
         self.assertEqual(audit, [['audit-driver', '--duplicates-only']])
         self.assertEqual([c for c in calls if c[0] == 'local-axioms'],
-                         [['local-axioms', scope, 'TauCeti', artifacts]])
+                         [['local-axioms', scope, 'EpsilonEridani', artifacts]])
         self.assertLess(next(i for i, c in enumerate(calls) if c[0] == 'audit-driver'),
                         next(i for i, c in enumerate(calls) if c[0] == 'local-axioms'))
 
@@ -108,7 +108,7 @@ if name == 'local-axioms': sys.exit(int(os.environ['LOCAL_STATUS']))
         ):
             with self.subTest(batch=batch, bump=bump, unmatched=unmatched), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
-                (root / 'modules.txt').write_text('TauCeti.Changed\n')
+                (root / 'modules.txt').write_text('EpsilonEridani.Changed\n')
                 (root / 'unmatched.txt').write_text(unmatched)
                 output = root / 'environment'
                 env = dict(os.environ, LINT_ONLY_MODULES=str(root / 'modules.txt'), LINT_SCOPE_DIR=str(root),

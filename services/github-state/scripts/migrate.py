@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
-from tauceti_tools.system import ensure_ssl_cert_file  # noqa: E402
+from epsiloneridani_tools.system import ensure_ssl_cert_file  # noqa: E402
 
 ERROR_CODES = frozenset(
     [
@@ -99,7 +99,7 @@ ERROR_CODES = frozenset(
 def service(environment):
     suffix = "-test" if environment == "test" else ""
     return "https://github-state" + suffix + ".taucetiproject.org", Path.home() / (
-        ".config/tauceti-github-state" + suffix
+        ".config/epsiloneridani-github-state" + suffix
     )
 
 
@@ -113,7 +113,7 @@ def call(environment, body, *, service_url=None, credentials_dir=None):
         headers={
             "Authorization": "Bearer " + (directory / "admin-token").read_text().strip(),
             "Content-Type": "application/json",
-            "User-Agent": "TauCetiWorker/1.0 (+https://github.com/TauCetiProject/TauCetiWorker)",
+            "User-Agent": "EpsilonEridaniWorker/1.0 (+https://github.com/eic/EpsilonEridaniWorker)",
         },
         method="POST",
     )
@@ -143,7 +143,7 @@ def main():
     parser.add_argument("--environment", choices=["test", "production"], required=True)
     parser.add_argument("--service-url", help="override the service HTTPS origin")
     parser.add_argument("--credentials-dir", type=Path, help="directory containing the private admin-token")
-    parser.add_argument("--repository", default="TauCetiProject/TauCeti")
+    parser.add_argument("--repository", default="eic/EpsilonEridani")
     parser.add_argument("--generation", help="explicit UUID v4; reuse it after interruption")
     parser.add_argument("--target", help="opaque project/branch/database label; never a DSN")
     parser.add_argument("--apply", action="store_true", help="perform the selected operation (requires deployed acceptance)")

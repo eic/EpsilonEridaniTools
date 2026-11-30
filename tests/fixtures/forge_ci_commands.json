@@ -6,9 +6,9 @@
     {
       "id": "worker-maintenance-dispatch",
       "source": {
-        "repository": "https://github.com/TauCetiProject/TauCetiWorker",
+        "repository": "https://github.com/eic/EpsilonEridaniWorker",
         "revision": "f1bbc941696791028fdc523df5cb4e8a10ac25b6",
-        "path": "tauceti_worker/workflow_backstop.py",
+        "path": "epsiloneridani_worker/workflow_backstop.py",
         "blob": "f32746e60705b66dce36d709963dc9337df9f3e2",
         "symbol": "GitHub.dispatch"
       },
@@ -32,9 +32,9 @@
     {
       "id": "tools-doctor-run-log",
       "source": {
-        "repository": "https://github.com/TauCetiProject/TauCetiTools",
+        "repository": "https://github.com/eic/EpsilonEridaniTools",
         "revision": "b97c515e4a9a10018cc0d785e9ab19fcea76db5f",
-        "path": "tauceti_tools/doctor.py",
+        "path": "epsiloneridani_tools/doctor.py",
         "blob": "80cc92c458ffbf591624d2bc7de5421321d47519",
         "symbol": "extra_findings"
       },
@@ -60,9 +60,9 @@
     {
       "id": "tools-doctor-progress-retry",
       "source": {
-        "repository": "https://github.com/TauCetiProject/TauCetiTools",
+        "repository": "https://github.com/eic/EpsilonEridaniTools",
         "revision": "b97c515e4a9a10018cc0d785e9ab19fcea76db5f",
-        "path": "tauceti_tools/doctor.py",
+        "path": "epsiloneridani_tools/doctor.py",
         "blob": "80cc92c458ffbf591624d2bc7de5421321d47519",
         "symbol": "extra_findings"
       },
@@ -90,9 +90,9 @@
     {
       "id": "tools-online-dispatch",
       "source": {
-        "repository": "https://github.com/TauCetiProject/TauCetiTools",
+        "repository": "https://github.com/eic/EpsilonEridaniTools",
         "revision": "b97c515e4a9a10018cc0d785e9ab19fcea76db5f",
-        "path": "tauceti_tools/cli.py",
+        "path": "epsiloneridani_tools/cli.py",
         "blob": "a478345c5d7e44bfd2482249fba53e956e22e7f7",
         "symbol": "main"
       },

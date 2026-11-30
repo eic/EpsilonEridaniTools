@@ -26,11 +26,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tauceti_tools.forge import Forge, ForgeError, Forgejo, Incomplete, RepositoryRef
-from tauceti_tools.forge_cli import run
-from tauceti_tools.forge_read import ForgejoReader
-from tauceti_tools import ci_candidate, ci_candidate_workflow
-from tauceti_tools.forge import GITHUB
+from epsiloneridani_tools.forge import Forge, ForgeError, Forgejo, Incomplete, RepositoryRef
+from epsiloneridani_tools.forge_cli import run
+from epsiloneridani_tools.forge_read import ForgejoReader
+from epsiloneridani_tools import ci_candidate, ci_candidate_workflow
+from epsiloneridani_tools.forge import GITHUB
 
 
 class Integration(unittest.TestCase):
@@ -39,7 +39,7 @@ class Integration(unittest.TestCase):
         retained_metadata = os.environ.get("FORGEJO_RETAINED_METADATA") == "1"
         if not binary:
             self.skipTest("set FORGEJO_BINARY to run a disposable server")
-        with tempfile.TemporaryDirectory(prefix="tauceti-forgejo-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="epsiloneridani-forgejo-") as tmp:
             root = Path(tmp)
             with socket.socket() as listener:
                 listener.bind(("127.0.0.1", 0))
@@ -199,7 +199,7 @@ ROOT_PATH = {root}/log
                     # Trusted CI helpers fetch complete histories directly from a
                     # private source, with a source-only read token. No GitHub twin
                     # or candidate-controlled Git metadata supplies these objects.
-                    ci_scripts = Path(__file__).resolve().parents[1] / "tauceti_tools/assets/scripts"
+                    ci_scripts = Path(__file__).resolve().parents[1] / "epsiloneridani_tools/assets/scripts"
                     with patch.object(sys, "path", [str(ci_scripts), *sys.path]):
                         import ci_checkout
                         import ci_git
@@ -399,7 +399,7 @@ ROOT_PATH = {root}/log
                         CI_SOURCE_HARNESS_REF="example/Tools/.github/workflows/pr-build.yml@refs/heads/main",
                         CI_SOURCE_HARNESS_FILE=".github/workflows/pr-build.yml")
                     child = subprocess.run([
-                        sys.executable, "-B", "-S", "-m", "tauceti_tools.ci_candidate_workflow", "resolve",
+                        sys.executable, "-B", "-S", "-m", "epsiloneridani_tools.ci_candidate_workflow", "resolve",
                         "--policy", str(candidate_policy_path), "--configuration", str(candidate_configuration),
                         "--event", str(candidate_event), "--store", str(root / "ci-source-module-cli.git"),
                         "--output", str(root / "ci-source-module-output.json"),
@@ -481,7 +481,7 @@ ROOT_PATH = {root}/log
                         env = ingress_env if command[0] != "member-policy" else dict(ingress_env,
                             CI_SOURCE_READ_TOKEN="", GH_TOKEN="", GH_READ_TOKEN="")
                         started = time.monotonic()
-                        child = subprocess.run([sys.executable, "-B", "-S", "-m", "tauceti_tools.ci_candidate_workflow", *command],
+                        child = subprocess.run([sys.executable, "-B", "-S", "-m", "epsiloneridani_tools.ci_candidate_workflow", *command],
                             cwd=root, env=env, capture_output=True, text=True, timeout=30)
                         manifest_metrics["seconds"][command[0]] = time.monotonic() - started
                         self.assertEqual(child.returncode, 0, "retained membership CLI failed; credential diagnostics withheld")
@@ -489,7 +489,7 @@ ROOT_PATH = {root}/log
                     self.assertEqual(manifest_path.read_bytes(), member_raw)
                     self.assertEqual(json.loads((root / "manifest-policy.json").read_text()), {"SOURCE_SIZE_POLICY_COMPLETE": "1"})
                     manifest_path.write_bytes(member_raw + b"\n")
-                    child = subprocess.run([sys.executable, "-B", "-S", "-m", "tauceti_tools.ci_candidate_workflow", *commands[-1]],
+                    child = subprocess.run([sys.executable, "-B", "-S", "-m", "epsiloneridani_tools.ci_candidate_workflow", *commands[-1]],
                         cwd=root, env=dict(ingress_env, CI_SOURCE_READ_TOKEN="", GH_TOKEN="", GH_READ_TOKEN=""),
                         capture_output=True, text=True, timeout=30)
                     self.assertNotEqual(child.returncode, 0)
@@ -653,8 +653,8 @@ roadmap="operator/roadmap"
                                     "number,title,comments",
                                 ],
                                 environment={
-                                    "TAUCETI_FORGEJO_TOKEN_FILE": str(token_file),
-                                    "TAUCETI_FORGEJO_ORIGIN": url,
+                                    "EPSILONERIDANI_FORGEJO_TOKEN_FILE": str(token_file),
+                                    "EPSILONERIDANI_FORGEJO_ORIGIN": url,
                                     "GH_REPO": "operator/content",
                                 },
                             ),
@@ -670,8 +670,8 @@ roadmap="operator/roadmap"
                                 run(
                                     ["--conf", str(project), *args],
                                     environment={
-                                        "TAUCETI_FORGEJO_TOKEN_FILE": str(token_file),
-                                        "TAUCETI_FORGEJO_ORIGIN": url,
+                                        "EPSILONERIDANI_FORGEJO_TOKEN_FILE": str(token_file),
+                                        "EPSILONERIDANI_FORGEJO_ORIGIN": url,
                                         "GH_REPO": "operator/content",
                                     },
                                 ),
@@ -702,10 +702,10 @@ roadmap="operator/roadmap"
                                 run(
                                     ["--conf", str(project), *args],
                                     environment={
-                                        "TAUCETI_FORGEJO_TOKEN_FILE": str(
+                                        "EPSILONERIDANI_FORGEJO_TOKEN_FILE": str(
                                             reviewer_token_file if review else token_file
                                         ),
-                                        "TAUCETI_FORGEJO_ORIGIN": url,
+                                        "EPSILONERIDANI_FORGEJO_ORIGIN": url,
                                         "GH_REPO": "operator/content",
                                     },
                                 ),

@@ -28,7 +28,7 @@ const evidence={version:2,started,finished:new Date().toISOString(),...identity,
   environment:postgres?'isolated_neon_test_branch':'local_sqlite_fault_fixtures',typecheck_exit_status:0,build_exit_status:0,exit_status:result.status,
   passed:passed.length,failed:failed.length,skipped:skipped.length,test_files:files,scenarios:passed,failed_tests:failed,
   transcript_sha256:createHash('sha256').update(transcript).digest('hex'),
-  postgresql:{run:postgres,prerequisite:'TauCetiTools PR #5 / Worker issue #308',production_data:false},
+  postgresql:{run:postgres,prerequisite:'EpsilonEridaniTools PR #5 / Worker issue #308',production_data:false},
   production_fault_injection:false};
 mkdirSync(dirname(destination),{recursive:true});
 writeFileSync(destination+'.tap',transcript);

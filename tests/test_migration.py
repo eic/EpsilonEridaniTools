@@ -104,7 +104,7 @@ class MigrationTests(unittest.TestCase):
             assert run("--environment", "production", command) == [
                 (
                     "production",
-                    {"repository": "TauCetiProject/TauCeti", "environment": "production", "operation": "preflight"},
+                    {"repository": "eic/EpsilonEridani", "environment": "production", "operation": "preflight"},
                 )
             ]
         for args in [[], ["--environment", "test", "--apply", "freeze"], ["--environment", "test", "--steps", "0"]]:

@@ -39,7 +39,7 @@ test('running pool reporting reuses assigned jobs and excludes queued destinatio
    {status:'in_progress',labels:['self-hosted',machine],runner_id:3,runner_name:'fleet-runner'},
    {status:'queued',labels:['self-hosted',machine],runner_id:4,runner_name:'not-started'},
    {status:'in_progress',labels:['ubuntu-latest'],runner_id:0,runner_name:''},
-   {status:'in_progress',labels:['tauceti-fleet'],runner_id:5,runner_name:'fleet-'+ 'b'.repeat(12)+'-instance'},
+   {status:'in_progress',labels:['epsiloneridani-fleet'],runner_id:5,runner_name:'fleet-'+ 'b'.repeat(12)+'-instance'},
   ]);
  });
  assert.deepEqual(value.running_jobs,{github:1,namespace:1,[machine]:1,['fleet-'+ 'b'.repeat(12)]:1});
@@ -72,7 +72,7 @@ test('routing snapshot counts queued/running Namespace builds and fleet targets,
    {name:'warm (1)',status:'in_progress',labels:['nscloud-ubuntu-test']},
    {name:'pick-runner / pick',status:'in_progress',labels:['nscloud-ubuntu-test']},
    {name:'sandboxed-build',status:'queued',labels:['self-hosted','fleet-'+ 'a'.repeat(32),'fleet-instance-'+ 'b'.repeat(16)]},
-   ...['pending','waiting','requested'].map(status=>({name:'sandboxed-build',status,labels:['self-hosted','tauceti-fleet-pr']})),
+   ...['pending','waiting','requested'].map(status=>({name:'sandboxed-build',status,labels:['self-hosted','epsiloneridani-fleet-pr']})),
   ]);
  });
  assert.equal(snapshot.routing_version,2);assert.equal(snapshot.fleet_queue_version,1);assert.equal(snapshot.namespace_busy,3);

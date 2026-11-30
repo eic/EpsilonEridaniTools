@@ -89,7 +89,7 @@ def app_api(path, token, body=None):
             "Authorization": "Bearer " + token,
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
-            "User-Agent": "TauCetiWorker/1.0",
+            "User-Agent": "EpsilonEridaniWorker/1.0",
             "Content-Type": "application/json",
         },
     )
@@ -171,17 +171,17 @@ def cli():
     p.add_argument("--environment", choices=["production", "test"], default="production")
     p.add_argument("--credentials-dir", type=Path)
     p.add_argument("--installation", help="dedicated installation ID; required for deploy")
-    p.add_argument("--repository", default="TauCetiProject/TauCeti")
+    p.add_argument("--repository", default="eic/EpsilonEridani")
     p.add_argument("--name", help="Unique downstream Worker/App/resource name")
     p.add_argument("--url", help="Downstream public HTTPS service URL")
     p.add_argument("--account-id", help="Downstream Cloudflare account ID")
     a = p.parse_args()
     suffix = "-test" if a.environment == "test" else ""
-    name = a.name or "tauceti-github-state" + suffix
+    name = a.name or "epsiloneridani-github-state" + suffix
     url = a.url or f"https://github-state{suffix}.taucetiproject.org"
     owner = a.repository.split("/", 1)[0]
-    if a.repository != "TauCetiProject/TauCeti" and not (a.name and a.url and a.account_id):
-        p.error("Downstream setup requires --name, --url and --account-id; never reuse Tau Ceti resource identities")
+    if a.repository != "eic/EpsilonEridani" and not (a.name and a.url and a.account_id):
+        p.error("Downstream setup requires --name, --url and --account-id; never reuse Epsilon Eridani resource identities")
     directory = a.credentials_dir or Path.home() / ".config" / name
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     wrangler = ["npx", "wrangler"]
@@ -200,7 +200,7 @@ def cli():
             "public": True,
             "default_permissions": PERMISSIONS,
             "default_events": EVENTS,
-            "description": "Exclusive read-only webhook mirror for TauCeti fleet queries.",
+            "description": "Exclusive read-only webhook mirror for EpsilonEridani fleet queries.",
         }
         form = f'<!doctype html><meta name="referrer" content="no-referrer"><title>Register {name}</title><h1>Register {name}</h1><p>Creates a separate read-only App owned by {html.escape(owner)}. Select the configured repository.</p><form action="{html.escape(registration, quote=True)}" method="post"><input type="hidden" name="manifest" value="{html.escape(json.dumps(manifest), quote=True)}"><button>Register dedicated read-only App</button></form>'
         private(directory / "register.html", form)
@@ -327,7 +327,7 @@ def cli():
             headers={
                 "Authorization": "Bearer " + (directory / "admin-token").read_text().strip(),
                 "Content-Type": "application/json",
-                "User-Agent": "TauCetiWorker/1.0",
+                "User-Agent": "EpsilonEridaniWorker/1.0",
             },
         )
         with urllib.request.urlopen(request, timeout=30) as response:

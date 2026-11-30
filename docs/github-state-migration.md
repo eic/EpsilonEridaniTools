@@ -106,7 +106,7 @@ replace fresh deployed S0/S1 acceptance for the final production module.
 ## Preparation and commands
 
 The admin command defaults to verification. Environment selection is mandatory.
-Credentials come from `~/.config/tauceti-github-state[-test]/admin-token` and never
+Credentials come from `~/.config/epsiloneridani-github-state[-test]/admin-token` and never
 appear in output. `--service-url` accepts an HTTPS origin without credentials,
 query or fragment; `--credentials-dir` selects another private credential directory.
 
@@ -344,8 +344,8 @@ and selection time before any target event can apply. Cold starts honour it even
 when R2 is unavailable or migration bindings have been retired. They never serve
 stale SQLite data as the current PostgreSQL revision. Before selection only, a
 cold control outage can expose the retained source with an explicit
-`X-TauCeti-Read-Fallback: last-known-source` response and
-`X-TauCeti-Source-Frozen-At` timestamp; its SQL write fence remains installed.
+`X-EpsilonEridani-Read-Fallback: last-known-source` response and
+`X-EpsilonEridani-Source-Frozen-At` timestamp; its SQL write fence remains installed.
 
 ## Archive and data preservation
 

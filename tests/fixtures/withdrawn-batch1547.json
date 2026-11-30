@@ -1,6 +1,6 @@
 {
-  "schema": "tauceti-bors.observation/v1",
-  "repo": "TauCetiProject/TauCeti",
+  "schema": "epsiloneridani-bors.observation/v1",
+  "repo": "eic/EpsilonEridani",
   "base": "main",
   "requested_batch": {
     "id": 1547,

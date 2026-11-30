@@ -9,8 +9,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tauceti_tools.forge import GITHUB, Forge, RepositoryRef
-from tauceti_tools.local_scope import local_main
+from epsiloneridani_tools.forge import GITHUB, Forge, RepositoryRef
+from epsiloneridani_tools.local_scope import local_main
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = '''schema_version=2
@@ -43,10 +43,10 @@ class NativeLocal(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        self.conf = self.root / "tauceti.toml"
+        self.conf = self.root / "epsiloneridani.toml"
         self.conf.write_text(CONFIG)
-        self.env = {k: v for k, v in os.environ.items() if not k.startswith("TAUCETI_")}
-        self.env.update(TAUCETI_CONF=str(self.conf), PYTHONPATH=str(ROOT), XDG_STATE_HOME=str(self.root / "state"))
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith("EPSILONERIDANI_")}
+        self.env.update(EPSILONERIDANI_CONF=str(self.conf), PYTHONPATH=str(ROOT), XDG_STATE_HOME=str(self.root / "state"))
         self.git("init", "-qb", "main")
         self.git("config", "user.name", "Fixture")
         self.git("config", "user.email", "fixture@example.invalid")
@@ -64,7 +64,7 @@ class NativeLocal(unittest.TestCase):
         return subprocess.check_output(["git", "-C", str(self.root), *args], text=True).strip()
 
     def run_cli(self, *args):
-        return subprocess.run([sys.executable, "-m", "tauceti_tools", *args], cwd=self.root,
+        return subprocess.run([sys.executable, "-m", "epsiloneridani_tools", *args], cwd=self.root,
                               env=self.env, capture_output=True, text=True, timeout=30)
 
     def test_native_remote_and_original_snapshot_define_the_local_base(self):
@@ -73,7 +73,7 @@ class NativeLocal(unittest.TestCase):
             snapshot = self.root / "snapshot.toml"
             snapshot.write_text(CONFIG)
             self.conf.write_text(CONFIG.replace("git.example.org", "wrong.example.org"))
-            with patch.dict(os.environ, TAUCETI_CONF_SOURCE=str(self.conf), TAUCETI_CONF_SNAPSHOT=str(snapshot)):
+            with patch.dict(os.environ, EPSILONERIDANI_CONF_SOURCE=str(self.conf), EPSILONERIDANI_CONF_SNAPSHOT=str(snapshot)):
                 self.assertEqual(local_main(self.root), self.base)
             with self.assertRaisesRegex(ValueError, "no local canonical"):
                 local_main(self.root)
@@ -89,15 +89,15 @@ class NativeLocal(unittest.TestCase):
         # Even an invalid live file must not be loaded before the inherited
         # immutable snapshot is selected.
         self.conf.write_text('schema_version="invalid live file"')
-        self.env.update(TAUCETI_CONF_SOURCE=str(self.conf), TAUCETI_CONF_SNAPSHOT=str(snapshot))
+        self.env.update(EPSILONERIDANI_CONF_SOURCE=str(self.conf), EPSILONERIDANI_CONF_SNAPSHOT=str(snapshot))
         code = '''from unittest.mock import patch
-from tauceti_tools.cli import main
-from tauceti_tools.templates import render
+from epsiloneridani_tools.cli import main
+from epsiloneridani_tools.templates import render
 def execute(name, args, project):
-    assert render("TauCeti/", project, qualified=True) == "Probe/"
+    assert render("EpsilonEridani/", project, qualified=True) == "Probe/"
     assert project.repository_ref("content").forge.kind == "forgejo"
     return 0
-with patch("tauceti_tools.templates.run_script", execute):
+with patch("epsiloneridani_tools.templates.run_script", execute):
     raise SystemExit(main(["script", "local_checks.py", "sources"]))
 '''
         result = subprocess.run([sys.executable, "-c", code], cwd=self.root, env=self.env,
@@ -105,7 +105,7 @@ with patch("tauceti_tools.templates.run_script", execute):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_local_scope_never_fetches_an_unbootstrapped_url(self):
-        with patch.dict(os.environ, {**self.env, "TAUCETI_CONF": "https://config.example.org/project.toml"}, clear=True):
+        with patch.dict(os.environ, {**self.env, "EPSILONERIDANI_CONF": "https://config.example.org/project.toml"}, clear=True):
             with patch("urllib.request.urlopen", side_effect=AssertionError("network")), self.assertRaisesRegex(ValueError, "saved project snapshot"):
                 local_main(self.root)
 
@@ -120,7 +120,7 @@ with patch("tauceti_tools.templates.run_script", execute):
             with self.subTest(script=script):
                 result = self.run_cli("script", script, "--help")
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                result = subprocess.run([sys.executable, "-c", f"from tauceti_tools.templates import import_shared; import_shared({script!r}, 'fixture')"],
+                result = subprocess.run([sys.executable, "-c", f"from epsiloneridani_tools.templates import import_shared; import_shared({script!r}, 'fixture')"],
                                         cwd=self.root, env=self.env, capture_output=True, text=True, timeout=30)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 

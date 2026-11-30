@@ -1,6 +1,6 @@
 """Check this repository's reusable workflows against the project workflows that call them.
 
-Projects call TauCetiTools workflows at @main, so a change here reaches their CI with no project
+Projects call EpsilonEridaniTools workflows at @main, so a change here reaches their CI with no project
 review. GitHub rejects a run at startup when caller and callee disagree (an undeclared input or
 secret, a missing required one, a nested job asking for a permission the caller did not grant,
 as Tools #288 did), and a job routed to a workflow-restricted runner group queues forever unless
@@ -10,8 +10,8 @@ from the workflow text, before a merge.
 The contract each workflow offers is in `.github/workflow-contract.yml`.
 
 Usage: python3 tests/workflow_contract.py PROJECT_ROOT FLEET_ROOT
-  PROJECT_ROOT  a TauCeti checkout (only `.github/` is read)
-  FLEET_ROOT    a TauCetiFleet checkout (only services/ci-broker/src/github.mjs is read)
+  PROJECT_ROOT  a EpsilonEridani checkout (only `.github/` is read)
+  FLEET_ROOT    a EpsilonEridaniFleet checkout (only services/ci-broker/src/github.mjs is read)
 """
 
 import json
@@ -22,8 +22,8 @@ from pathlib import Path
 import yaml
 
 TOOLS_ROOT = Path(__file__).resolve().parents[1]
-TOOLS_REPOSITORY = "TauCetiProject/TauCetiTools"
-PROJECT_REPOSITORY = "TauCetiProject/TauCeti"
+TOOLS_REPOSITORY = "eic/EpsilonEridaniTools"
+PROJECT_REPOSITORY = "eic/EpsilonEridani"
 CONTRACT = ".github/workflow-contract.yml"
 FLEET_POLICY = "services/ci-broker/src/github.mjs"
 LEVELS = {"none": 0, "read": 1, "write": 2}
@@ -216,7 +216,7 @@ def fleet_policy(fleet_root):
             # Anything besides those lists, spreads, brackets and the repository argument is a
             # form this reader does not understand; refuse it rather than guess.
             rest = re.sub(r"\s+", "", lists.sub("", entry[match.end():]))
-            rest = re.sub(r"'TauCetiProject/[\w.-]+'", "", rest)
+            rest = re.sub(r"'eic/[\w.-]+'", "", rest)
             if re.sub(r"[\[\],.)]", "", rest):
                 raise ValueError(f"unreadable Fleet runner policy entry: {entry[:80]!r}")
             groups[match.group(1)] = files

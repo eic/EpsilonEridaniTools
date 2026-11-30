@@ -2,17 +2,17 @@
 # these bindings until their Forgejo adapters have been implemented and tested.
 schema_version = 2
 
-[forges.tauceti]
+[forges.epsiloneridani]
 kind = "forgejo"
 url = "https://git.taucetiproject.org"
 
 [repositories]
-content = { forge = "tauceti", name = "TauCetiProject/TauCeti" }
-roadmap = { forge = "tauceti", name = "TauCetiProject/TauCetiRoadmap" }
+content = { forge = "epsiloneridani", name = "eic/EpsilonEridani" }
+roadmap = { forge = "epsiloneridani", name = "eic/EpsilonEridaniRoadmaps" }
 
 [ci]
 backend = "github-actions"
-repository = "TauCetiProject/TauCeti"
+repository = "eic/EpsilonEridani"
 
 [services.github_state]
 mode = "off"

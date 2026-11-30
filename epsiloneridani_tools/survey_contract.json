@@ -1,0 +1,10 @@
+{
+  "id": "epsiloneridani-survey-facts/v1",
+  "scoreboard": "<!--epsiloneridani-scoreboard-->",
+  "meta_pattern": "<!--epsiloneridani-meta:v1 ([\\s\\S]*?)-->",
+  "rubric_pattern": "epsiloneridani-rubric:([a-z][a-z-]*?)\\s*-->",
+  "target_pattern": "<!--epsiloneridani-target:v1 (\\{[^}]*\\})-->",
+  "meta_fields": ["head_sha", "states", "runs", "submitted_by", "round", "full_rounds", "replies_through"],
+  "run_fields": ["provider", "verdict", "rubric"],
+  "rebase_authors": ["epsiloneridani-review-bot[bot]", "epsilon-eridani-bors[bot]", "epsiloneridani-queue[bot]"]
+}

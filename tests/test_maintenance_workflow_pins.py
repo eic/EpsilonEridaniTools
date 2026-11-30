@@ -6,25 +6,25 @@ from pathlib import Path
 
 import yaml
 
-from tauceti_tools.project import load
-from tauceti_tools.scaffold import initial_configuration
-from tauceti_tools.templates import write_project
+from epsiloneridani_tools.project import load
+from epsiloneridani_tools.scaffold import initial_configuration
+from epsiloneridani_tools.templates import write_project
 
 
 class MaintenanceWorkflowPinsTests(unittest.TestCase):
     def test_all_updater_jobs_use_the_selected_tools_release(self):
         for repository, tools_repository in (
-            ("TauCetiProject/TauCeti", "TauCetiProject/TauCetiTools"),
-            ("TauCetiProject/TauCeti", "other/SharedTools"),
+            ("eic/EpsilonEridani", "eic/EpsilonEridaniTools"),
+            ("eic/EpsilonEridani", "other/SharedTools"),
         ):
             with self.subTest(repository=repository), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 ref = "a" * 40
-                configuration = root / "tauceti.toml"
+                configuration = root / "epsiloneridani.toml"
                 configuration.write_text(
                     initial_configuration(repository, "human")
                     + f'\n[tools.tools]\nrepo="{tools_repository}"\nref="{ref}"\n'
-                    + '[tools.review]\nrepo="TauCetiProject/TauCetiReview"\nref="' + "b" * 40 + '"\n'
+                    + '[tools.review]\nrepo="eic/EpsilonEridaniReview"\nref="' + "b" * 40 + '"\n'
                 )
                 write_project(load(str(configuration)), root)
                 text = (root / ".github/workflows/update.yml").read_text()

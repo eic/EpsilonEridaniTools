@@ -8,7 +8,7 @@ import unittest
 from contextlib import redirect_stdout
 from unittest.mock import MagicMock, patch
 
-SCRIPTS = Path(__file__).resolve().parents[1] / 'tauceti_tools/assets/scripts'
+SCRIPTS = Path(__file__).resolve().parents[1] / 'epsiloneridani_tools/assets/scripts'
 sys.path.insert(0, str(SCRIPTS))
 import stack_policy as sp
 import test_stack_policy as fixtures
@@ -260,7 +260,7 @@ class BatchIntegration(fixtures.MainTests):
 
     def test_stale_fork_wake_still_discovers_current_changes(self):
         self.assertFalse(self.event({'workflow_run': {'head_sha': 'f' * 40,
-            'head_branch': 'gone', 'head_repository': {'full_name': 'fork/TauCeti'}}},
+            'head_branch': 'gone', 'head_repository': {'full_name': 'fork/EpsilonEridani'}}},
             '--state-in', str(self.state), '--state-out', str(self.state)))
         self.assertEqual(json.loads(self.state.read_text())['pending'], [])
 

@@ -7,9 +7,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from tauceti_tools import project, review_project
-from tauceti_tools.review_source import source_for
-from tauceti_tools.templates import render
+from epsiloneridani_tools import project, review_project
+from epsiloneridani_tools.review_source import source_for
+from epsiloneridani_tools.templates import render
 
 
 def configuration(kind):
@@ -32,7 +32,7 @@ class ReviewProject(unittest.TestCase):
                 with (
                     patch.dict(
                         os.environ,
-                        {"TAUCETI_CONF": source, "TAUCETI_CONF_SOURCE": source, "TAUCETI_CONF_SNAPSHOT": str(snapshot)},
+                        {"EPSILONERIDANI_CONF": source, "EPSILONERIDANI_CONF_SOURCE": source, "EPSILONERIDANI_CONF_SNAPSHOT": str(snapshot)},
                         clear=True,
                     ),
                     patch.object(project, "_active", None),
@@ -40,14 +40,14 @@ class ReviewProject(unittest.TestCase):
                 ):
                     configured = review_project.bootstrap([])
                     ref = configured.repository_ref("content")
-                    self.assertEqual(os.environ["TAUCETI_REPO"], ref.name if kind == "github" else ref.key)
-                    self.assertEqual(os.environ["TAUCETI_REVIEW_REF"], "a" * 40)
-                    self.assertEqual(os.environ["TAUCETI_ROADMAP_REPO"], "Owner/Roadmap")
-                    self.assertEqual(os.environ["TAUCETI_RUBRICS_REPO"], "Owner/Rubrics")
+                    self.assertEqual(os.environ["EPSILONERIDANI_REPO"], ref.name if kind == "github" else ref.key)
+                    self.assertEqual(os.environ["EPSILONERIDANI_REVIEW_REF"], "a" * 40)
+                    self.assertEqual(os.environ["EPSILONERIDANI_ROADMAP_REPO"], "Owner/Roadmap")
+                    self.assertEqual(os.environ["EPSILONERIDANI_RUBRICS_REPO"], "Owner/Rubrics")
                     self.assertIs(project.active(), configured)
                     rendered = render(
-                        "https://github.com/TauCetiProject/TauCeti/pull/7\n"
-                        "TauCetiProject/TauCetiRoadmap TauCeti/ https://github.com/TauCetiProject/TauCetiReview",
+                        "https://github.com/eic/EpsilonEridani/pull/7\n"
+                        "eic/EpsilonEridaniRoadmaps EpsilonEridani/ https://github.com/eic/EpsilonEridaniReview",
                         configured,
                         qualified=True,
                     )
@@ -74,18 +74,18 @@ class ReviewProject(unittest.TestCase):
                 api.repository.return_value = dict(id=7, full_name="Owner/Project")
                 api.current_user.return_value = dict(id=3)
                 with (
-                    patch.dict(os.environ, TAUCETI_FORGEJO_REPOSITORY_ID="7", TAUCETI_FORGEJO_TOKEN_FILE=str(token)),
-                    patch("tauceti_tools.review_source.Forgejo", return_value=api),
+                    patch.dict(os.environ, EPSILONERIDANI_FORGEJO_REPOSITORY_ID="7", EPSILONERIDANI_FORGEJO_TOKEN_FILE=str(token)),
+                    patch("epsiloneridani_tools.review_source.Forgejo", return_value=api),
                 ):
                     self.assertEqual(source_for("Owner/Project").repository, configured.repository_ref("content"))
                     self.assertEqual(source_for("owner/project").repository, configured.repository_ref("content"))
-                    with patch.dict(os.environ, TAUCETI_FORGEJO_ORIGIN="https://other.example.org"):
+                    with patch.dict(os.environ, EPSILONERIDANI_FORGEJO_ORIGIN="https://other.example.org"):
                         with self.assertRaisesRegex(ValueError, "credential origin"):
                             source_for("Owner/Project")
                     wrong = dict(
                         forge=dict(kind="forgejo", url="https://other.example.org"), name="Owner/Project", id=7
                     )
-                    with patch.dict(os.environ, TAUCETI_SOURCE_BINDING=json.dumps(wrong)):
+                    with patch.dict(os.environ, EPSILONERIDANI_SOURCE_BINDING=json.dumps(wrong)):
                         with self.assertRaisesRegex(ValueError, "configured content"):
                             source_for("Owner/Project")
 
@@ -106,7 +106,7 @@ class ReviewProject(unittest.TestCase):
             previous = project.parse(configuration("github").encode())
             with (
                 patch.object(project, "_active", previous),
-                patch.dict(os.environ, {"TAUCETI_CONF": str(path)}, clear=True),
+                patch.dict(os.environ, {"EPSILONERIDANI_CONF": str(path)}, clear=True),
             ):
                 original = dict(os.environ)
                 with self.assertRaisesRegex(project.ConfigError, "Shared roadmap"):
@@ -129,13 +129,13 @@ class ReviewProject(unittest.TestCase):
                 patch.dict(
                     os.environ,
                     {
-                        "TAUCETI_SOURCE_BINDING": json.dumps(binding),
-                        "TAUCETI_FORGEJO_ORIGIN": "https://git.example.org",
-                        "TAUCETI_FORGEJO_TOKEN_FILE": str(token),
+                        "EPSILONERIDANI_SOURCE_BINDING": json.dumps(binding),
+                        "EPSILONERIDANI_FORGEJO_ORIGIN": "https://git.example.org",
+                        "EPSILONERIDANI_FORGEJO_TOKEN_FILE": str(token),
                     },
                     clear=True,
                 ),
-                patch("tauceti_tools.review_source.Forgejo", return_value=api),
+                patch("epsiloneridani_tools.review_source.Forgejo", return_value=api),
             ):
                 self.assertEqual(source_for("Owner/Project").repository.forge.url, "https://git.example.org")
 

@@ -2,8 +2,8 @@
 
 import unittest
 
-from tauceti_tools.forge import Forge, Incomplete, PrincipalRef
-from tauceti_tools.source_identity import SourceActor
+from epsiloneridani_tools.forge import Forge, Incomplete, PrincipalRef
+from epsiloneridani_tools.source_identity import SourceActor
 
 
 class Actors(unittest.TestCase):

@@ -1,7 +1,7 @@
 # Stage 1 protected GitHub callers
 
 Copy these two workflows into the protected GitHub execution repository alongside
-its trusted `tauceti.toml` and `.tauceti/ci-source.json`. They connect the
+its trusted `epsiloneridani.toml` and `.epsiloneridani/ci-source.json`. They connect the
 human-operated Forgejo candidate path to the existing reusable sandboxed CI.
 They do not install an autonomous queue or mirror source branches before testing.
 
@@ -37,7 +37,7 @@ with its actual commit SHA. Updating the caller makes old frozen requests stale;
 prepare a new request rather than editing its recorded workflow revision.
 
 The operator setup, review, promotion, and recovery commands are documented in
-`TauCetiWorker/docs/forgejo-stage1-operator.md`. Native branch protection, the main
+`EpsilonEridaniWorker/docs/forgejo-stage1-operator.md`. Native branch protection, the main
 push mirror, post-merge cache/docs workflows, and tested backups/rollback remain
 required before production cutover; installing these callers alone is insufficient.
 
@@ -60,8 +60,8 @@ docs = true`, and matching source/execution branch names. It refuses other proje
 layouts rather than installing workflows for absent projects:
 
 ```sh
-python -m tauceti_tools.ci_mirror_workflow generate \
-  --configuration /absolute/path/tauceti.toml \
+python -m epsiloneridani_tools.ci_mirror_workflow generate \
+  --configuration /absolute/path/epsiloneridani.toml \
   --policy /absolute/path/ci-source.json \
   --destination /absolute/path/review-checkout
 ```

@@ -11,7 +11,7 @@ import sys
 import unittest
 from unittest.mock import MagicMock, patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tauceti_tools/assets/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "epsiloneridani_tools/assets/scripts"))
 import github_api as api
 import github_app_token as app
 import finalize_batch as finalizer
@@ -126,7 +126,7 @@ class FinalizerStaleness(unittest.TestCase):
     def intent(self):
         return finalizer.status_intent(dict(STATUS_SHA="a" * 40, GITHUB_RUN_ID="12", GITHUB_RUN_ATTEMPT="2"),
             dict(state="success", context="build", description="ok",
-                 target_url="https://github.com/TauCetiProject/TauCeti/actions/runs/12"))
+                 target_url="https://github.com/eic/EpsilonEridani/actions/runs/12"))
 
     def test_new_attempt_during_quota_wait_cannot_be_overwritten(self):
         now = [0]

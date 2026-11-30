@@ -1,5 +1,5 @@
 {
-  "schema": "tauceti-ci.member-manifest-transport-validation/v1",
+  "schema": "epsiloneridani-ci.member-manifest-transport-validation/v1",
   "date": "2026-11-07",
   "scope": "Isolated local transport and member-policy tests; no production changes or capacity claim. Each synthetic member has a distinct Git commit, sharing its base and tree. The two disposable profiles ran concurrently on one local host. No source approval, hosted candidate build or full fleet load is demonstrated here.",
   "retention": {

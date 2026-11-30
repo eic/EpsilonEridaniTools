@@ -1,9 +1,9 @@
 import unittest
 from unittest.mock import Mock
 
-from tauceti_tools.forge import AmbiguousWrite, Forge, ForgeError, Incomplete, RepositoryRef, Unsupported
-from tauceti_tools.forge_command import parse_command
-from tauceti_tools.forge_write import ForgejoWriter
+from epsiloneridani_tools.forge import AmbiguousWrite, Forge, ForgeError, Incomplete, RepositoryRef, Unsupported
+from epsiloneridani_tools.forge_command import parse_command
+from epsiloneridani_tools.forge_write import ForgejoWriter
 
 
 class Parsing(unittest.TestCase):

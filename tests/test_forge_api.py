@@ -5,9 +5,9 @@ import unittest
 import urllib.parse
 from unittest.mock import Mock
 
-from tauceti_tools.forge import Forge, ForgeError, Incomplete, RepositoryRef, Unsupported
-from tauceti_tools.forge_api import _commit_tree, _tree, execute, plan
-from tauceti_tools.forge_command import parse_command
+from epsiloneridani_tools.forge import Forge, ForgeError, Incomplete, RepositoryRef, Unsupported
+from epsiloneridani_tools.forge_api import _commit_tree, _tree, execute, plan
+from epsiloneridani_tools.forge_command import parse_command
 
 EMPTY_TREE = hashlib.sha1(b"tree 0\0").hexdigest()
 RAW_COMMIT = f"tree {EMPTY_TREE}\nauthor Operator <operator@example.invalid> 0 +0000\ncommitter Operator <operator@example.invalid> 0 +0000\n\nProof commit\n".encode()

@@ -157,7 +157,7 @@ pg('legacy SQL cursors, complete versus observed coverage, timestamps and condit
 pg('stored survey hydration batches large histories without GitHub calls',async()=>{
  const f=await postgresFixture();try {
   await f.state.put('pr','7',{number:7,state:'OPEN'});
-  const rows=Array.from({length:1100},(_,i)=>({id:String(i+1),body:i===0?'<!--tauceti-rubric:reuse -->':'contest',in_reply_to_id:i===0?null:'1'}));
+  const rows=Array.from({length:1100},(_,i)=>({id:String(i+1),body:i===0?'<!--epsiloneridani-rubric:reuse -->':'contest',in_reply_to_id:i===0?null:'1'}));
   await f.admin.query(`INSERT INTO ${f.schema}.resources(kind,id,parent,data,updated,observed,revision,tombstone) VALUES `+rows.map((_,i)=>`('review_comments',$${i*2+1},'7',$${i*2+2},'',0,0,0)`).join(','),rows.flatMap(row=>[row.id,JSON.stringify(row)]));
   await f.admin.query(`INSERT INTO ${f.schema}.members(collection,id) SELECT 'review_comments:{"number":7}',id FROM ${f.schema}.resources WHERE kind='review_comments'`);
   let calls=0;f.state.store=intercept(f.store,()=>calls++);
@@ -247,7 +247,7 @@ pg('the first large event can prepare its blob before repository metadata exists
  const f=await postgresFixture({configured:false});try{
   await event(f,'first-large',{issue:{number:7},comment:{id:'42',body:'x'.repeat(1600000),created_at:'2026-10-19T00:00:00Z'}});
   assert.equal((await f.store.exec('SELECT COUNT(*) n FROM deliveries')).one().n,1);assert.equal((await f.state.meta('repository')).id,repo.id);
-  const pointer=JSON.parse((await f.store.exec("SELECT data FROM resources WHERE kind='issue_comments' AND id='42'")).one().data);assert.ok(pointer.__tauceti_received_at);
+  const pointer=JSON.parse((await f.store.exec("SELECT data FROM resources WHERE kind='issue_comments' AND id='42'")).one().data);assert.ok(pointer.__epsiloneridani_received_at);
   await f.store.exec('INSERT INTO retired_objects VALUES(?,?)',pointer.$r2,Date.now()-40*86400000);
   assert.equal((await (await f.state.fetch(new Request('https://internal/retained-object?key='+encodeURIComponent(pointer.$r2)))).json()).retained,true,'archived webhook data and pinned exports cannot be retired');
  }finally{await f.close();}

@@ -12,11 +12,11 @@ floor (`github_background_floor`, 1,000), so the sweeper always stops before the
 reads pause, and those stop before landing, dispatch and commands run short.
 
 Install an immutable copy of this Tools checkout under
-`~/TauCetiCIRecovery/releases/<revision>` and point `~/TauCetiCIRecovery/current`
+`~/EpsilonEridaniCIRecovery/releases/<revision>` and point `~/EpsilonEridaniCIRecovery/current`
 at it. Copy the service and timer to `~/.config/systemd/user/`, reload the user
 manager, and enable/start the timer. The wrapper requires the queue checkout and
-its Python environment at `~/TauCetiQueue` (override its import path with
-`TAUCETI_QUEUE_CHECKOUT`) and uses the queue host's existing GitHub App files.
+its Python environment at `~/EpsilonEridaniQueue` (override its import path with
+`EPSILONERIDANI_QUEUE_CHECKOUT`) and uses the queue host's existing GitHub App files.
 Every request uses an installation token of the queue App minted per pass; it is never written
 into the release or journal, and the host's personal `gh` login is not used.
 
@@ -114,16 +114,16 @@ both interrupted, and that carry none of the final-state labels (`awaiting-autho
 `needs-human-review`, `merge-conflict`, `hold`, `wip`, `keep`, `on-hold`). It reuses the pass's PR
 inventory and live-run snapshot, so it costs no extra requests. The journal gets one JSON line per
 stuck head (`stuck_head`, `reason`, `hours`) and a `stuck heads: N, oldest Xh` line. The wrapper
-writes the same list to `~/.local/state/tauceti-ci-recovery/stuck-heads.json`
-(`TAUCETI_CI_STUCK_REPORT` or `--stuck-report` names another path); the merge queue on this host
-shows it in `tauceti-queue status` and sends one direct message when the count stays above zero for
+writes the same list to `~/.local/state/epsiloneridani-ci-recovery/stuck-heads.json`
+(`EPSILONERIDANI_CI_STUCK_REPORT` or `--stuck-report` names another path); the merge queue on this host
+shows it in `epsiloneridani-queue status` and sends one direct message when the count stays above zero for
 six hours. The report keeps `stuck_since`, the first pass of the current stuck period, across passes
 up to three hours apart.
 
 Recovery dispatches the ordinary trusted default-branch build. It never approves
 or merges a PR, and it never fabricates a successful status.
 
-Inspect `journalctl --user -u tauceti-ci-recovery.service` and
-`systemctl --user list-timers tauceti-ci-recovery.timer` for progress. The final
+Inspect `journalctl --user -u epsiloneridani-ci-recovery.service` and
+`systemctl --user list-timers epsiloneridani-ci-recovery.timer` for progress. The final
 line records how many missing builds the pass dispatched. Keep the Actions
 fallback, which shares live-run checks with the host process.

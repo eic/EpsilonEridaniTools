@@ -2,7 +2,7 @@
 
 This covers SQLite/R2 and PostgreSQL prevention for [Worker
 #317](https://github.com/TauCetiProject/TauCetiWorker/issues/317). The PostgreSQL
-implementation uses the store delivered in [TauCetiTools
+implementation uses the store delivered in [EpsilonEridaniTools
 #5](https://github.com/TauCetiProject/TauCetiTools/pull/5), which completed Worker
 #308. Recovery/replay remains owned by the existing scheduled ingress controller
 (Worker #336). Production migration and backend selection remain Worker #316's
@@ -220,7 +220,7 @@ override set. R2 prefix overrides apply conservatively across all configured
 repositories sharing the bucket.
 
 ```sh
-cd /path/to/TauCetiWorker
+cd /path/to/EpsilonEridaniWorker
 S=services/github-state/scripts/storage_recovery.py
 uv run python "$S" --environment test retention
 uv run python "$S" --environment test retention --mode dry_run
@@ -263,7 +263,7 @@ check prepared observation age, and expedite [Worker #316](https://github.com/Ta
 if reusable headroom is inadequate. For critical: preserve cached reads, confirm
 parked durability, disable a faulty class, prove writable headroom and replay using
 [the Worker recovery
-runbook](https://github.com/TauCetiProject/TauCetiWorker/blob/main/docs/github-state-recovery.md).
+runbook](https://github.com/eic/EpsilonEridaniWorker/blob/main/docs/github-state-recovery.md).
 Stop if a reference cannot be accounted for,
 parking cannot be proven durable, or cleanup stops advancing. Never clear coverage,
 delete PR histories, bootstrap from GitHub, or inject production faults to complete

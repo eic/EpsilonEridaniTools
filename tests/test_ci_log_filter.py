@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / "tauceti_tools/assets/scripts/ci_log_filter.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "epsiloneridani_tools/assets/scripts/ci_log_filter.py"
 spec = importlib.util.spec_from_file_location("log_filter", SCRIPT)
 log_filter = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(log_filter)
@@ -20,7 +20,7 @@ class LogFilterTests(unittest.TestCase):
         return out.getvalue()
 
     def test_cache_success_noise_collapses_but_errors_and_misses_survive(self):
-        item = ("info: TauCetiProject/TauCeti: downloaded artifact 1234567890abcdef\n"
+        item = ("info: eic/EpsilonEridani: downloaded artifact 1234567890abcdef\n"
                 "  local path: /cache/archive.ltar\n  remote URL: https://cache.test/archive\n")
         errors = "warning: slow transfer\nerror: hash mismatch\nerror: no outputs found\n"
         out = self.filtered(item * 24000 + errors, "cache")
@@ -31,10 +31,10 @@ class LogFilterTests(unittest.TestCase):
 
     def test_cloudflare_challenge_records_collapse_to_a_count_and_one_sample(self):
         page = '<!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title></head></html>'
-        record = ("error: TauCetiProject/TauCeti: failed to download artifact {0} (status code: 403)\n"
+        record = ("error: eic/EpsilonEridani: failed to download artifact {0} (status code: 403)\n"
                   "  local path: /cache/{0}.ltar\n  remote URL: https://cache.test/{0}.art\n"
                   "unexpected response:\n" + page + "\n")
-        other = ("error: TauCetiProject/TauCeti: failed to download artifact ffffffffffffffff (status code: 403)\n"
+        other = ("error: eic/EpsilonEridani: failed to download artifact ffffffffffffffff (status code: 403)\n"
                  "  local path: /cache/f.ltar\n  remote URL: https://cache.test/f.art\n"
                  "unexpected response:\nAccess denied\n")
         text = "".join(record.format(f"{n:016x}") for n in range(3000)) + other + "error: failed to download some artifacts\n"
@@ -51,24 +51,24 @@ class LogFilterTests(unittest.TestCase):
         self.assertTrue(self.filtered(partial, "cache").startswith(partial))
 
     def test_build_cascade_is_sampled_without_hiding_primary_or_unknown_output(self):
-        primary = "error: TauCeti/Analysis/Matrix/OrthogonalRows.lean:44:34: unsolved goals\n  x = y\n"
-        imports = "error: TauCeti/Other.lean: bad import 'Mathlib.Other'\n" * 43000
-        targets = log_filter.HEADER + "\n" + "- TauCeti.Other\n" * 24000 + "error: build failed\n"
+        primary = "error: EpsilonEridani/Analysis/Matrix/OrthogonalRows.lean:44:34: unsolved goals\n  x = y\n"
+        imports = "error: EpsilonEridani/Other.lean: bad import 'Mathlib.Other'\n" * 43000
+        targets = log_filter.HEADER + "\n" + "- EpsilonEridani.Other\n" * 24000 + "error: build failed\n"
         out = self.filtered(primary + imports + targets + "unfamiliar finding\n", "build")
         self.assertIn(primary, out)
         self.assertIn("bad imports=43000", out)
-        self.assertIn("TAUCETI-DIAGNOSTICS-SAMPLED failed-targets total=24000", out)
+        self.assertIn("EPSILONERIDANI-DIAGNOSTICS-SAMPLED failed-targets total=24000", out)
         self.assertIn("error: build failed\nunfamiliar finding\n", out)
         self.assertLess(len(out.splitlines()), 25)
 
     def test_paired_progress_and_canceled_cascade_are_summarized(self):
-        text = ("✖ [12/100] Running TauCeti.Other\nerror: TauCeti/Other.lean: bad import 'TauCeti.Before'\n") * 1000
-        text += "⊘ [13/100] Canceled TauCeti.Later\n" * 1000
-        text += "✖ [14/100] Running TauCeti.Real\nerror: TauCeti/Real.lean:1:1: actual error\n"
-        text += log_filter.HEADER + "\n- TauCeti.A\n\ufeff2026-11-02T20:01:25.19Z - TauCeti.B\n" + "- TauCeti.C\n" * 100
+        text = ("✖ [12/100] Running EpsilonEridani.Other\nerror: EpsilonEridani/Other.lean: bad import 'EpsilonEridani.Before'\n") * 1000
+        text += "⊘ [13/100] Canceled EpsilonEridani.Later\n" * 1000
+        text += "✖ [14/100] Running EpsilonEridani.Real\nerror: EpsilonEridani/Real.lean:1:1: actual error\n"
+        text += log_filter.HEADER + "\n- EpsilonEridani.A\n\ufeff2026-11-02T20:01:25.19Z - EpsilonEridani.B\n" + "- EpsilonEridani.C\n" * 100
         out = self.filtered(text, "build")
         self.assertLess(len(out.splitlines()), 30)
-        self.assertIn("Running TauCeti.Real\nerror: TauCeti/Real.lean:1:1: actual error", out)
+        self.assertIn("Running EpsilonEridani.Real\nerror: EpsilonEridani/Real.lean:1:1: actual error", out)
         self.assertIn("bad imports=1000", out)
         self.assertIn("canceled targets: total=1000", out)
         self.assertIn("failed-targets total=102", out)
@@ -78,7 +78,7 @@ class LogFilterTests(unittest.TestCase):
         self.assertEqual(self.filtered(text, "build"), text)
 
     def test_small_target_list_remains_complete(self):
-        text = log_filter.HEADER + "\n- TauCeti.A\nerror: build failed\n"
+        text = log_filter.HEADER + "\n- EpsilonEridani.A\nerror: build failed\n"
         self.assertEqual(self.filtered(text, "build"), text)
 
     def test_log_filter_failure_cannot_change_lake_exit_status(self):
@@ -103,12 +103,12 @@ class LogFilterTests(unittest.TestCase):
                     (trusted / 'thread_exhaustion.py').write_text((SCRIPT.parent / 'thread_exhaustion.py').read_text())
                     lake = root / 'bin/lake'
                     lake.write_text('#!/usr/bin/env bash\n'
-                        f'if [ "$1" = build ]; then echo "error: TauCeti/A.lean:1:1: example"; exit {status}; fi\n'
+                        f'if [ "$1" = build ]; then echo "error: EpsilonEridani/A.lean:1:1: example"; exit {status}; fi\n'
                         'shift\nexec "$@"\n')
                     lake.chmod(0o755)
                     result = subprocess.run(['bash', str(scripts / 'sandbox-build.sh')], cwd=root,
                         env={**os.environ, 'PATH': f'{root}/bin:'+os.environ['PATH'],
-                            'TAUCETI_TRUSTED_SCRIPTS': str(trusted), 'WATCHDOG_TOOLCHAIN': str(root/'watchdog'),
+                            'EPSILONERIDANI_TRUSTED_SCRIPTS': str(trusted), 'WATCHDOG_TOOLCHAIN': str(root/'watchdog'),
                             'LINT_DRIVER_EXE': str(root/'lint-env-driver'), 'IS_BATCH': 'true', 'STAGE_LAKE_CACHE': ''},
                         capture_output=True, text=True)
                     self.assertEqual(result.returncode, status, result.stdout+result.stderr)
@@ -124,7 +124,7 @@ class LogFilterTests(unittest.TestCase):
                 lake.write_text("#!/usr/bin/env bash\n"
                     "n=$(cat \"$RUNNER_TEMP/calls\" 2>/dev/null || echo 0); n=$((n+1)); echo $n > \"$RUNNER_TEMP/calls\"\n"
                     "test -f .lake/cache/verified || exit 20\n"
-                    "echo 'info: TauCetiProject/TauCeti: downloaded artifact 1234567890abcdef'\n"
+                    "echo 'info: eic/EpsilonEridani: downloaded artifact 1234567890abcdef'\n"
                     "echo '  local path: /cache/archive'; echo '  remote URL: https://cache.test/a'\n"
                     "case $SCENARIO in\n"
                     "success) exit 0;; miss) echo 'error: no outputs found'; exit 1;;\n"

@@ -1,18 +1,18 @@
 # PR-status reconciliation with shared evidence
 
-The shared reader is opt-in through `TAUCETI_PR_STATUS_SHARED_EVIDENCE=true`.
+The shared reader is opt-in through `EPSILONERIDANI_PR_STATUS_SHARED_EVIDENCE=true`.
 It uses the existing GitHub-state service, the pinned readiness reducer and the
-existing batch checkpoint. It does not import TauCetiWorker or fall back to
+existing batch checkpoint. It does not import EpsilonEridaniWorker or fall back to
 per-PR GitHub enumeration when shared coverage is unavailable.
 
-Reads send `X-TauCeti-Observe-Only: true`. The service retains authentication and
+Reads send `X-EpsilonEridani-Observe-Only: true`. The service retains authentication and
 repository scope, while using its existing observation-only query path: warm
 reads do not revive verification jobs or create repair demand. A genuinely cold
 resource can request repair through the normal authenticated query path. Each
 batch coalesces those requests and permits at most five distinct resource
 demands. A request for repair is not complete evidence.
 
-The service's `X-TauCeti-Checked-Revision` header records the boundary through
+The service's `X-EpsilonEridani-Checked-Revision` header records the boundary through
 which an unchanged selected resource was revalidated. It leaves the cached JSON
 representation and its ETag unchanged. The reader uses that boundary for its
 head/base/comment/status fences. Inventory grace responses retain their older
@@ -24,8 +24,8 @@ a missing reference has a single-reference repair recipe.
 
 1. Deploy and verify the service contract, preserving the running bundle's
    unrelated production fixes and settings.
-2. Pin the merged Tools revision in TauCeti's trusted main workflows. Supply the
-   existing service client credential as `TAUCETI_GITHUB_STATE_CLIENT_TOKEN`.
+2. Pin the merged Tools revision in EpsilonEridani's trusted main workflows. Supply the
+   existing service client credential as `EPSILONERIDANI_GITHUB_STATE_CLIENT_TOKEN`.
    This is a service credential, not a GitHub installation token.
 3. Dispatch `pr-labels.yml` for a selected PR with `shared_evidence=true`. The
    default remains the existing reader until the canary has been checked.

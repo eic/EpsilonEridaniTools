@@ -1,4 +1,4 @@
-name: Prepare shared Tau Ceti tools
+name: Prepare shared Epsilon Eridani tools
 description: Run this action's own shared tools and materialize trusted scripts using base-owned configuration
 inputs:
   tools-repository:
@@ -50,24 +50,24 @@ runs:
         project_directory="$GITHUB_WORKSPACE/$PROJECT_DIRECTORY"
         # Helper checkouts must never be swept into a caller's generated commit.
         if git -C "$project_directory" rev-parse --git-dir >/dev/null 2>&1; then
-          (cd "$project_directory"; printf '%s\n' '.tauceti-tools/' '.tauceti-project/' '.tauceti-rubrics/' >> "$(git rev-parse --git-path info/exclude)")
+          (cd "$project_directory"; printf '%s\n' '.epsiloneridani-tools/' '.epsiloneridani-project/' '.epsiloneridani-rubrics/' >> "$(git rev-parse --git-path info/exclude)")
         fi
         export PYTHONPATH="$tools_directory${PYTHONPATH:+:$PYTHONPATH}"
         if [ "$SOURCE_MIRROR_ENABLED" = true ]; then
-          python3 -m tauceti_tools.ci_mirror_workflow bootstrap \
-            --configuration "$project_directory/tauceti.toml" \
-            --policy "$project_directory/.tauceti/ci-source.json" \
-            --scripts "$RUNNER_TEMP/tauceti-shared-scripts" --policy-dir "$project_directory/scripts" \
+          python3 -m epsiloneridani_tools.ci_mirror_workflow bootstrap \
+            --configuration "$project_directory/epsiloneridani.toml" \
+            --policy "$project_directory/.epsiloneridani/ci-source.json" \
+            --scripts "$RUNNER_TEMP/epsiloneridani-shared-scripts" --policy-dir "$project_directory/scripts" \
             --github-env "$GITHUB_ENV" --provenance "$RUNNER_TEMP/source-mirror-context.json" \
             --harness-repository "$TOOLS_REPOSITORY"
         elif [ "$SOURCE_MIRROR_ENABLED" = false ]; then
-          python3 -m tauceti_tools config environment --conf "$project_directory/tauceti.toml" --github-env "$GITHUB_ENV"
-          python3 -m tauceti_tools materialize "$RUNNER_TEMP/tauceti-shared-scripts" --conf "$project_directory/tauceti.toml" --policy-dir "$project_directory/scripts"
+          python3 -m epsiloneridani_tools config environment --conf "$project_directory/epsiloneridani.toml" --github-env "$GITHUB_ENV"
+          python3 -m epsiloneridani_tools materialize "$RUNNER_TEMP/epsiloneridani-shared-scripts" --conf "$project_directory/epsiloneridani.toml" --policy-dir "$project_directory/scripts"
         else
           echo '::error::source-mirror-enabled must be an explicit true or false'
           exit 1
         fi
-        cp -a "$RUNNER_TEMP/tauceti-shared-scripts/." "$project_directory/scripts/"
+        cp -a "$RUNNER_TEMP/epsiloneridani-shared-scripts/." "$project_directory/scripts/"
         echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
     - if: ${{ inputs.source-mirror-enabled == 'true' }}
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

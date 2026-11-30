@@ -13,16 +13,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
-from tauceti_tools.system import atomic
-from tauceti_tools.system import ensure_ssl_cert_file
+from epsiloneridani_tools.system import atomic
+from epsiloneridani_tools.system import ensure_ssl_cert_file
 
 
 def health(environment):
     suffix = "-test" if environment == "test" else ""
-    token = (Path.home() / (".config/tauceti-github-state" + suffix) / "client-token").read_text().strip()
+    token = (Path.home() / (".config/epsiloneridani-github-state" + suffix) / "client-token").read_text().strip()
     req = urllib.request.Request(
         "https://github-state" + suffix + ".taucetiproject.org/v1/health?repository=TauCetiProject/TauCeti",
-        headers={"Authorization": "Bearer " + token, "User-Agent": "TauCetiWorker/1.0"},
+        headers={"Authorization": "Bearer " + token, "User-Agent": "EpsilonEridaniWorker/1.0"},
     )
     with urllib.request.urlopen(req, timeout=20) as response:
         return json.load(response)
@@ -85,7 +85,7 @@ def main():
     parser.add_argument("--interval", type=float, default=60)
     parser.add_argument("--resume", action="store_true", help="Resume saved samples, excluding unobserved gaps")
     parser.add_argument(
-        "--state-dir", type=Path, default=Path.home() / ".local/state/tauceti/github-state-reconciliation"
+        "--state-dir", type=Path, default=Path.home() / ".local/state/epsiloneridani/github-state-reconciliation"
     )
     args = parser.parse_args()
     if args.hours <= 0 or args.interval < 10:

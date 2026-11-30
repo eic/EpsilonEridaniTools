@@ -12,15 +12,15 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tauceti_tools import self_tested as policy
+from epsiloneridani_tools import self_tested as policy
 
-SCRIPTS = Path(__file__).parents[1] / "tauceti_tools/assets/scripts"
+SCRIPTS = Path(__file__).parents[1] / "epsiloneridani_tools/assets/scripts"
 sys.path.insert(0, str(SCRIPTS))
 spec = importlib.util.spec_from_file_location("local_route", SCRIPTS / "self_tested.py")
 route = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(route)
 
-REPO = "TauCetiProject/TauCeti"
+REPO = "eic/EpsilonEridani"
 HEAD = "a" * 40
 
 
@@ -35,7 +35,7 @@ class API:
             head=dict(ref="fix/math", sha=HEAD, repo=dict(full_name=REPO)),
             changed_files=1,
         )
-        self.files = [dict(filename="TauCeti/A.lean", status="modified")]
+        self.files = [dict(filename="EpsilonEridani/A.lean", status="modified")]
         self.calls = []
 
     def request(self, method, path, *args, **kwargs):
@@ -98,7 +98,7 @@ class PersistentRouteTests(unittest.TestCase):
                     self.api.pr["changed_files"] = 0
                 elif change == "old-rename-path":
                     self.api.files = [
-                        dict(filename="TauCeti/A.lean", status="renamed", previous_filename="scripts/tool.py")
+                        dict(filename="EpsilonEridani/A.lean", status="renamed", previous_filename="scripts/tool.py")
                     ]
                 elif change == "base":
                     self.api.pr["base"]["ref"] = "other"
@@ -118,7 +118,7 @@ class PersistentRouteTests(unittest.TestCase):
         self.assertTrue(self.decide(rows=[dict(context="self-tested/7", state="failure")]))
 
     def test_existing_diff_is_reused_by_inline_admission(self):
-        self.assertTrue(self.decide(pr=self.api.pr, paths=["TauCeti/A.lean"]))
+        self.assertTrue(self.decide(pr=self.api.pr, paths=["EpsilonEridani/A.lean"]))
         self.assertFalse(any("/files" in p or "/pulls/" in p for _, p in self.api.calls))
 
     def test_incomplete_files_never_grant_admission(self):
@@ -134,12 +134,12 @@ class PersistentRouteTests(unittest.TestCase):
 
     def test_only_the_configured_repository_honours_the_label(self):
         def eligible(repo):
-            return policy.eligible(self.api.pr, repo, paths=["TauCeti/A.lean"], read=lambda p: self.api.request("GET", p))
+            return policy.eligible(self.api.pr, repo, paths=["EpsilonEridani/A.lean"], read=lambda p: self.api.request("GET", p))
 
         with patch.dict(os.environ, {}, clear=True):
             self.assertFalse(eligible("Other/Project"))
             self.assertTrue(eligible(REPO))
-        with patch.dict(os.environ, TAUCETI_SELF_TESTED_REPO="Other/Project"):
+        with patch.dict(os.environ, EPSILONERIDANI_SELF_TESTED_REPO="Other/Project"):
             self.assertTrue(eligible("Other/Project"))
             self.assertFalse(eligible(REPO))
 
@@ -194,9 +194,9 @@ class BumpTransportTests(unittest.TestCase):
         self.error = None
         self.malformed = False
         self.no_change = False
-        self.environment = patch.dict(os.environ, TAUCETI_CONF_SNAPSHOT='', TAUCETI_SOURCE_CANDIDATE='',
-                                      TAUCETI_REPO=REPO, GH_READ_TOKEN='', GH_TOKEN='fixture-token',
-                                      TAUCETI_GITHUB_WRITE_ROLE='test-bump-read')
+        self.environment = patch.dict(os.environ, EPSILONERIDANI_CONF_SNAPSHOT='', EPSILONERIDANI_SOURCE_CANDIDATE='',
+                                      EPSILONERIDANI_REPO=REPO, GH_READ_TOKEN='', GH_TOKEN='fixture-token',
+                                      EPSILONERIDANI_GITHUB_WRITE_ROLE='test-bump-read')
         self.environment.start()
         self.addCleanup(self.environment.stop)
 
@@ -222,7 +222,7 @@ class BumpTransportTests(unittest.TestCase):
             if filename == 'lakefile.lean':
                 raise route.APIError(method, path, 404, {})
             manifest = self.pr if path.endswith(HEAD) and not self.no_change else self.base
-            content = {'lakefile.toml': 'name = "TauCeti"\n', 'lake-manifest.json': json.dumps(manifest),
+            content = {'lakefile.toml': 'name = "EpsilonEridani"\n', 'lake-manifest.json': json.dumps(manifest),
                        'lean-toolchain': 'leanprover/lean4:v4.31.0\n'}[filename]
         return {'type': 'file', 'encoding': 'base64', 'content': base64.b64encode(content.encode()).decode()}
 
@@ -283,9 +283,9 @@ class BumpTransportTests(unittest.TestCase):
 
     def test_real_guard_cached_quota_refusal_updates_shared_hold_and_stops_upstream_dispatch(self):
         self.environment.stop()
-        self.environment = patch.dict(os.environ, TAUCETI_CONF_SNAPSHOT='', TAUCETI_SOURCE_CANDIDATE='',
-                                      TAUCETI_REPO=REPO, GH_READ_TOKEN='fixture-read-token',
-                                      GH_TOKEN='fixture-write-token', TAUCETI_GITHUB_READ_ROLE='test-bump-read')
+        self.environment = patch.dict(os.environ, EPSILONERIDANI_CONF_SNAPSHOT='', EPSILONERIDANI_SOURCE_CANDIDATE='',
+                                      EPSILONERIDANI_REPO=REPO, GH_READ_TOKEN='fixture-read-token',
+                                      GH_TOKEN='fixture-write-token', EPSILONERIDANI_GITHUB_READ_ROLE='test-bump-read')
         self.environment.start()
         self.addCleanup(self.environment.stop)
         client = route.GitHub(max_wait=0)

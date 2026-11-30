@@ -6,20 +6,20 @@ from pathlib import Path
 
 import yaml
 
-from tauceti_tools.project import load
-from tauceti_tools.scaffold import initial_configuration
-from tauceti_tools.templates import write_project
+from epsiloneridani_tools.project import load
+from epsiloneridani_tools.scaffold import initial_configuration
+from epsiloneridani_tools.templates import write_project
 
 
 class MaintenanceControlRunnersTests(unittest.TestCase):
     def test_canonical_control_jobs_use_priority_capacity_and_downstream_keeps_github(self):
-        for repository in ("TauCetiProject/TauCeti", "other/Project"):
+        for repository in ("eic/EpsilonEridani", "other/Project"):
             with self.subTest(repository=repository), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
-                config = root / "tauceti.toml"
+                config = root / "epsiloneridani.toml"
                 text = initial_configuration(repository, "human").replace("zulip = false", "zulip = true")
-                text += '\n[tools.tools]\nrepo="TauCetiProject/TauCetiTools"\nref="' + "a" * 40 + '"\n'
-                text += '[tools.review]\nrepo="TauCetiProject/TauCetiReview"\nref="' + "b" * 40 + '"\n'
+                text += '\n[tools.tools]\nrepo="eic/EpsilonEridaniTools"\nref="' + "a" * 40 + '"\n'
+                text += '[tools.review]\nrepo="eic/EpsilonEridaniReview"\nref="' + "b" * 40 + '"\n'
                 config.write_text(text)
                 write_project(load(str(config)), root)
                 for workflow in (root / ".github/workflows").glob("*.yml"):
@@ -39,7 +39,7 @@ class MaintenanceControlRunnersTests(unittest.TestCase):
                 events = merge.get("on", merge.get(True))
                 self.assertIn("labeled", events["pull_request_target"]["types"])
                 self.assertIn("github.event.label.name == 'ready-to-merge'", merge_text)
-                if repository == "TauCetiProject/TauCeti":
+                if repository == "eic/EpsilonEridani":
                     update = yaml.safe_load((root / ".github/workflows/update.yml").read_text())
                     runners = status_runners + [job["runs-on"] for job in update["jobs"].values()]
                     for runner in runners:

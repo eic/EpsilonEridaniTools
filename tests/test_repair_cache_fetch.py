@@ -26,9 +26,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tauceti_tools.project import ConfigError, parse
-from tauceti_tools.scaffold import initial_configuration
-from tauceti_tools.templates import materialize
+from epsiloneridani_tools.project import ConfigError, parse
+from epsiloneridani_tools.scaffold import initial_configuration
+from epsiloneridani_tools.templates import materialize
 
 HEAD = "0123456789abcdef0123456789abcdef01234567"
 REV_B = "b" * 40
@@ -62,7 +62,7 @@ case "$FAKE_LAKE_MODE" in
     # The public service's revisions are published under `public/`.
     rev="${*: -1}"; rev="${rev#--rev=}"
     published="$FAKE_REPAIR"
-    case " $* " in *" --service tauceti-public "*) published="$FAKE_REPAIR/public" ;; esac
+    case " $* " in *" --service epsiloneridani-public "*) published="$FAKE_REPAIR/public" ;; esac
     [ -f "$published/$rev" ] || { echo "error: one/Project: outputs not found for revision $rev"; exit 1; }
     mkdir -p "$out" "$LAKE_CACHE_DIR/artifacts"
     while read -r record artifact content; do
@@ -99,7 +99,7 @@ class RepairCacheConfig(unittest.TestCase):
 
     def test_configured_service_renders_name_and_url(self):
         cfg, script = self.services({"mode": "custom", "name": "project-repair", "url": "https://repair.example.org/"})
-        self.assertIn('cache.defaultService = "tauceti-public"', cfg)
+        self.assertIn('cache.defaultService = "epsiloneridani-public"', cfg)
         self.assertIn('name = "project-repair"', cfg)
         self.assertIn('artifactEndpoint = "https://repair.example.org/artifacts"', cfg)
         self.assertIn('revisionEndpoint = "https://repair.example.org/revisions"', cfg)
@@ -107,7 +107,7 @@ class RepairCacheConfig(unittest.TestCase):
 
     def test_default_name_and_absent_service(self):
         cfg, _ = self.services({"mode": "hosted", "url": "https://repair.example.org"})
-        self.assertIn('name = "tauceti-repair"', cfg)
+        self.assertIn('name = "epsiloneridani-repair"', cfg)
         for repair in (None, {"mode": "off", "url": "https://repair.example.org"}):
             with self.subTest(repair=repair):
                 cfg, _ = self.services(repair)
@@ -166,8 +166,8 @@ class RepairCacheFetch(FetchHarness):
         self.assertEqual(env, {"REPAIR_OUTPUTS_STATE": "absent", "REPAIR_OUTPUTS_REUSED": "0"})
         self.assertEqual(self.records(), before)
         argv = (self.root / "argv").read_text().splitlines()
-        self.assertEqual(argv, [f"cache get --service tauceti-repair --repo one/Project --rev={HEAD}",
-                                f"cache get --service tauceti-public --repo one/Project --rev={HEAD}"])
+        self.assertEqual(argv, [f"cache get --service epsiloneridani-repair --repo one/Project --rev={HEAD}",
+                                f"cache get --service epsiloneridani-public --repo one/Project --rev={HEAD}"])
         config = Path((self.root / "argv.config").read_text().split()[0]).read_text()
         self.assertIn('artifactEndpoint = "https://repair.example.org/artifacts"', config)
         self.assertIn("no repair outputs", (self.root / "summary").read_text())
@@ -246,7 +246,7 @@ class RepairCacheCandidates(FetchHarness):
         directory.mkdir(exist_ok=True)
         (directory / rev).write_text("".join(" ".join(m) + "\n" for m in mapping))
 
-    def requested(self, service="tauceti-repair"):
+    def requested(self, service="epsiloneridani-repair"):
         return [line.rsplit("--rev=", 1)[1] for line in (self.root / "argv").read_text().splitlines()
                 if f"--service {service} " in line]
 
@@ -256,13 +256,13 @@ class RepairCacheCandidates(FetchHarness):
         self.assertEqual(env, {"REPAIR_OUTPUTS_STATE": "used", "REPAIR_OUTPUTS_REUSED": "1",
                                "REPAIR_OUTPUTS_REVS_USED": HEAD})
         self.assertEqual(self.requested(), [HEAD])
-        self.assertEqual(self.requested("tauceti-public"), [HEAD])
+        self.assertEqual(self.requested("epsiloneridani-public"), [HEAD])
         self.assertEqual(self.records()["1111111111111111.json"], "staged-1\n")
 
     def test_a_revision_in_the_repair_cache_is_not_asked_of_the_public_one(self):
         self.publish(HEAD, ("1111111111111111", "aaaa", "head-1"))
         self.fetch("revs", revs=(HEAD,))
-        self.assertEqual(self.requested("tauceti-public"), [])
+        self.assertEqual(self.requested("epsiloneridani-public"), [])
 
     def downloads(self):
         path = self.root / "argv.downloads"

@@ -7,9 +7,9 @@ import unittest
 
 import yaml
 
-from tauceti_tools.project import load
-from tauceti_tools.scaffold import initial_configuration
-from tauceti_tools.templates import write_project
+from epsiloneridani_tools.project import load
+from epsiloneridani_tools.scaffold import initial_configuration
+from epsiloneridani_tools.templates import write_project
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,13 +28,13 @@ class ContentCISeparationTests(unittest.TestCase):
                     self.assertNotRegex(step.get('run', ''), REGRESSION_COMMAND)
 
     def test_generated_projects_do_not_install_tooling_regression_suites(self):
-        for repo in ('one/Project', 'TauCetiProject/TauCeti'):
+        for repo in ('one/Project', 'eic/EpsilonEridani'):
             with self.subTest(repo=repo), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
-                config = root / 'tauceti.toml'
+                config = root / 'epsiloneridani.toml'
                 config.write_text(initial_configuration(repo, 'human') +
-                                  '\n[tools.tools]\nrepo="TauCetiProject/TauCetiTools"\nref="' + 'a' * 40 +
-                                  '"\n[tools.review]\nrepo="TauCetiProject/TauCetiReview"\nref="' + 'b' * 40 + '"\n')
+                                  '\n[tools.tools]\nrepo="eic/EpsilonEridaniTools"\nref="' + 'a' * 40 +
+                                  '"\n[tools.review]\nrepo="eic/EpsilonEridaniReview"\nref="' + 'b' * 40 + '"\n')
                 project = load(str(config))
                 # An existing project may own its own independent test workflow.
                 owned = root / '.github/workflows/infrastructure-tests.yml'

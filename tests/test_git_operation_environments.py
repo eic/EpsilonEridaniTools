@@ -6,8 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tauceti_tools.forge import Forge
-from tauceti_tools.git_credentials import scoped_git_environment
+from epsiloneridani_tools.forge import Forge
+from epsiloneridani_tools.git_credentials import scoped_git_environment
 
 
 class OperationEnvironments(unittest.TestCase):

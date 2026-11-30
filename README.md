@@ -1,21 +1,31 @@
-# Tau Ceti Tools
+# Epsilon Eridani Tools
 
-Shared configuration, CI and administration for Lean projects using the Tau Ceti workflow.
-This repository is independent of the example [worker harness](https://github.com/TauCetiProject/TauCetiWorker).
-[Review](https://github.com/TauCetiProject/TauCetiReview),
-[Progress](https://github.com/TauCetiProject/TauCetiProgress) and
+Shared configuration, CI and administration for Lean projects using the Epsilon Eridani workflow.
+This repository is independent of the example [worker harness](https://github.com/eic/EpsilonEridaniWorker).
+[Review](https://github.com/eic/EpsilonEridaniReview),
+[Progress](https://github.com/eic/EpsilonEridaniProgress) and
 [Bors](https://github.com/TauCetiProject/bors-ng) remain separate implementations.
+
+This is the eic fork of [TauCetiTools](https://github.com/TauCetiProject/TauCetiTools), renamed to
+match the other Epsilon Eridani forks: `TauCeti*` → `EpsilonEridani*`, `TAUCETI_*` →
+`EPSILONERIDANI_*`, `tauceti*` → `epsiloneridani*`, and `TauCetiProject` → `eic`. Unchanged on
+purpose: `TauCeti` where it is a Lake dependency, the services hosted at `*.taucetiproject.org`
+and their `tauceti-github-state` App, `TauCetiProject/bors-ng` and `TauCetiProject/forgejo`,
+citations of upstream issues and pull requests, and the recorded evidence under `docs/evidence/`
+and `services/github-state/validation/`. No project, `eic/EpsilonEridani` included, defaults to
+the hosted github-state mirror, which serves upstream Tau Ceti. The live project configuration
+is [`examples/epsiloneridani.toml`](examples/epsiloneridani.toml).
 
 **[Architecture and manual setup](docs/project-setup.md)** documents the installation from scratch,
 including repositories, ownership, workflows, Apps, credentials, merge rules and optional services.
 It does not require doctor.
 
 ```sh
-uv tool install git+https://github.com/TauCetiProject/TauCetiTools
-tauceti-tools doctor
-tauceti-tools init --repo YOUR_ORG/YOUR_PROJECT --owner-login YOUR_LOGIN
-tauceti-tools doctor
-tauceti-tools doctor --no-extras
+uv tool install git+https://github.com/eic/EpsilonEridaniTools
+epsiloneridani-tools doctor
+epsiloneridani-tools init --repo YOUR_ORG/YOUR_PROJECT --owner-login YOUR_LOGIN
+epsiloneridani-tools doctor
+epsiloneridani-tools doctor --no-extras
 ```
 
 Select immutable tool versions in the generated configuration before installing workflows.
@@ -38,9 +48,9 @@ use that has not been checked yet. A successful rerun can verify credentials eve
 original workflow run predates the credential update.
 
 Configuration is selected in this order: explicit `--conf PATH_OR_HTTPS_URL`,
-`TAUCETI_CONF`, `tauceti.toml` in the current directory, then `tauceti.toml` at the
+`EPSILONERIDANI_CONF`, `epsiloneridani.toml` in the current directory, then `epsiloneridani.toml` at the
 current Git checkout's root. This works from subdirectories and Git worktrees too.
-Without any project configuration, `tauceti doctor` checks the worker host.
+Without any project configuration, `epsiloneridani doctor` checks the worker host.
 
 Worker and engine commands use the same `--conf PATH_OR_HTTPS_URL`. A worker keeps a local
 configuration snapshot for its process tree and adopts online edits only on restart or explicit refresh.
@@ -55,41 +65,41 @@ with real immutable tool and Mathlib pins. It does not create repositories or en
 
 ## Callers of these workflows
 
-`.github/workflow-contract.yml` lists each reusable workflow and the TauCeti workflows that call
-it. `workflow-contract.yml` checks every change here, and every three hours, against TauCeti main
-and TauCetiFleet main: inputs, secrets and outputs match, no job asks for a permission its caller
+`.github/workflow-contract.yml` lists each reusable workflow and the EpsilonEridani workflows that call
+it. `workflow-contract.yml` checks every change here, and every three hours, against EpsilonEridani main
+and EpsilonEridaniFleet main: inputs, secrets and outputs match, no job asks for a permission its caller
 did not grant, caller and callee never share a concurrency group, callers keep the triggers and
 names the contract lists, and every job that can reach a workflow-restricted runner group is
 defined in a file the group's Fleet policy admits. It also runs actionlint on the workflows here.
-Run it locally with `python3 tests/workflow_contract.py TAUCETI_CHECKOUT FLEET_CHECKOUT`.
+Run it locally with `python3 tests/workflow_contract.py EPSILONERIDANI_CHECKOUT FLEET_CHECKOUT`.
 
-Moving a workflow here from TauCeti: add it to the contract with its caller marked `pending`,
-merge, convert TauCeti's file to a stub calling it at `@main`, then drop `pending`. A job that
+Moving a workflow here from EpsilonEridani: add it to the contract with its caller marked `pending`,
+merge, convert EpsilonEridani's file to a stub calling it at `@main`, then drop `pending`. A job that
 runs on a restricted Fleet group needs the Fleet policy and the GitHub runner group to admit the
 file here before the stub lands.
 
 ## If `main` breaks CI
 
-Projects that call these workflows and actions at `@main` (TauCeti does) run every new commit on
+Projects that call these workflows and actions at `@main` (EpsilonEridani does) run every new commit on
 `main` immediately. If a commit breaks their CI, an administrator reverts it directly on `main`
 (`git revert <commit> && git push`); branch protection does not bind administrators. The revert
-takes effect on the next CI run, and on the next deploy for services that install TauCetiTools
+takes effect on the next CI run, and on the next deploy for services that install EpsilonEridaniTools
 (the merge queue, repair workers and fleet hosts). Fix the change and re-land it through a normal PR.
 
 ## Worker admission contract
 
 The merge queue applies this repository's policies (`self_tested`, `ci_candidate` and others)
-when it admits and verifies pull requests, and it installs TauCetiTools main on every deploy.
-`worker-contract.yml` therefore runs TauCetiWorker main's `queue_admission` and
+when it admits and verifies pull requests, and it installs EpsilonEridaniTools main on every deploy.
+`worker-contract.yml` therefore runs EpsilonEridaniWorker main's `queue_admission` and
 `queue_admission_adapter` tests against every pull request and every push to `main` here. It is not
-a required check yet. TauCetiWorker's own CI tests a pinned Tools commit (`tools-rev` in its
+a required check yet. EpsilonEridaniWorker's own CI tests a pinned Tools commit (`tools-rev` in its
 `pyproject.toml`), so a red `worker-contract` here does not turn Worker CI red; it says the next
 queue deploy would run code those tests reject.
 
 A change that alters a policy those tests assert on purpose, as "honour self-tested from any author"
 did, lands in two steps:
 
-1. Open the TauCetiTools pull request. Then open a TauCetiWorker pull request that updates the
+1. Open the EpsilonEridaniTools pull request. Then open a EpsilonEridaniWorker pull request that updates the
    Worker's tests and code, and sets `tools-rev` to the Tools pull request's head commit. Tools
    merges with merge commits, so that commit stays on Tools `main` after the merge. The Worker pull
    request's CI tests the new policy.
@@ -128,7 +138,7 @@ only fixed phases, validated module names and numeric counters are sent. The
 reporter never sends raw logs, paths, commands or environment values.
 
 Publication uses a short-lived GitHub OIDC grant with audience
-`tauceti-operations-progress`. The CI receiver binds the signed repository,
+`epsiloneridani-operations-progress`. The CI receiver binds the signed repository,
 run/attempt and check-run identity to its existing stored job facts, and treats
 these counters as observations only. OIDC request credentials stay outside
 bwrap's `env -i` environment and mounts. Telemetry/authentication/network failure
@@ -157,7 +167,7 @@ The package suite runs the shipped checkout fixtures. With stock Lean/Lake and
 bubblewrap installed, run the native offline fixture explicitly:
 
 ```sh
-python tauceti_tools/assets/scripts/test_ci_checkout.py --integration
+python epsiloneridani_tools/assets/scripts/test_ci_checkout.py --integration
 ```
 
 It verifies that hiding the source store breaks ancestry reads and that exposing

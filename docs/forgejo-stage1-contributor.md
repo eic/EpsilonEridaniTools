@@ -1,6 +1,6 @@
 # Stage 1 contributor commands
 
-Stage 1 keeps familiar `gh` commands through `tauceti-gh`, with native GitHub CLI
+Stage 1 keeps familiar `gh` commands through `epsiloneridani-gh`, with native GitHub CLI
 delegation for CI. The migration operator supplies the approved immutable Tools
 revision, its installed environment, trusted project configuration, source and
 execution repository identities, and the supported Forgejo origin. Supporting
@@ -24,7 +24,7 @@ Set `pr_number` to an existing native PR number and `run_id` to a GitHub run ID
 for the read examples below.
 
 Run this in a subshell. Capture the native executable **before** adding the shim
-to `PATH`, and supply `TAUCETI_REAL_GH` so delegated GitHub commands cannot recurse.
+to `PATH`, and supply `EPSILONERIDANI_REAL_GH` so delegated GitHub commands cannot recurse.
 Keep the existing native GitHub authentication; source credentials stay separate.
 
 ```sh
@@ -32,15 +32,15 @@ Keep the existing native GitHub authentication; source credentials stay separate
   set -eu
   real_gh=$(command -v gh) || { echo 'Native gh is missing' >&2; exit 1; }
   case "$real_gh" in /*) ;; *) echo 'Use an absolute native gh executable' >&2; exit 1 ;; esac
-  test -x "$tools_environment/bin/tauceti-gh" || { echo 'Installed tauceti-gh is missing' >&2; exit 1; }
+  test -x "$tools_environment/bin/epsiloneridani-gh" || { echo 'Installed epsiloneridani-gh is missing' >&2; exit 1; }
   private_bin=$(mktemp -d)
   trap 'rm -f "$private_bin/gh"; rmdir "$private_bin"' EXIT
-  ln -s "$tools_environment/bin/tauceti-gh" "$private_bin/gh"
-  export TAUCETI_REAL_GH="$real_gh"
-  export TAUCETI_CONF="$trusted_configuration"
-  export TAUCETI_FORGEJO_ORIGIN="$source_origin"
-  export TAUCETI_FORGEJO_TOKEN_FILE="$source_token_file"
-  export TAUCETI_FORGEJO_USER_ID="$source_user_id"
+  ln -s "$tools_environment/bin/epsiloneridani-gh" "$private_bin/gh"
+  export EPSILONERIDANI_REAL_GH="$real_gh"
+  export EPSILONERIDANI_CONF="$trusted_configuration"
+  export EPSILONERIDANI_FORGEJO_ORIGIN="$source_origin"
+  export EPSILONERIDANI_FORGEJO_TOKEN_FILE="$source_token_file"
+  export EPSILONERIDANI_FORGEJO_USER_ID="$source_user_id"
   export PATH="$private_bin:$PATH"
   unset GH_HOST GH_REPO
 
@@ -70,15 +70,15 @@ the native PR URL; use that number in the read example above.
   set -eu
   real_gh=$(command -v gh) || { echo 'Native gh is missing' >&2; exit 1; }
   case "$real_gh" in /*) ;; *) echo 'Use an absolute native gh executable' >&2; exit 1 ;; esac
-  test -x "$tools_environment/bin/tauceti-gh" || { echo 'Installed tauceti-gh is missing' >&2; exit 1; }
+  test -x "$tools_environment/bin/epsiloneridani-gh" || { echo 'Installed epsiloneridani-gh is missing' >&2; exit 1; }
   private_bin=$(mktemp -d)
   trap 'rm -f "$private_bin/gh"; rmdir "$private_bin"' EXIT
-  ln -s "$tools_environment/bin/tauceti-gh" "$private_bin/gh"
-  export TAUCETI_REAL_GH="$real_gh"
-  export TAUCETI_CONF="$trusted_configuration"
-  export TAUCETI_FORGEJO_ORIGIN="$source_origin"
-  export TAUCETI_FORGEJO_TOKEN_FILE="$source_token_file"
-  export TAUCETI_FORGEJO_USER_ID="$source_user_id"
+  ln -s "$tools_environment/bin/epsiloneridani-gh" "$private_bin/gh"
+  export EPSILONERIDANI_REAL_GH="$real_gh"
+  export EPSILONERIDANI_CONF="$trusted_configuration"
+  export EPSILONERIDANI_FORGEJO_ORIGIN="$source_origin"
+  export EPSILONERIDANI_FORGEJO_TOKEN_FILE="$source_token_file"
+  export EPSILONERIDANI_FORGEJO_USER_ID="$source_user_id"
   export PATH="$private_bin:$PATH"
   unset GH_HOST GH_REPO
 

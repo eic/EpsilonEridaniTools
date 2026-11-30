@@ -1,6 +1,6 @@
 import { Query } from './protocol';
 import { comment, issue, pr, status } from './normalize';
-import catalog from '../../../tauceti_tools/github_catalog.json';
+import catalog from '../../../epsiloneridani_tools/github_catalog.json';
 export interface Recipe { operation?: string; api: 'core' | 'graphql'; path: string; query?: string; variables?: Record<string, unknown>; cost: number; connection?: string[]; normalize: (x: any) => any; collection: boolean }
 export class UpstreamDataError extends Error {}
 const PR = catalog.fields.pr;

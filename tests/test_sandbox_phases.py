@@ -10,7 +10,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / 'tauceti_tools/assets/scripts/sandbox-build.sh'
+SCRIPT = ROOT / 'epsiloneridani_tools/assets/scripts/sandbox-build.sh'
 WORKFLOW = ROOT / '.github/workflows/pr-build.yml'
 
 STUB = '''#!/usr/bin/env python3
@@ -54,7 +54,7 @@ class SandboxPhases(unittest.TestCase):
             for name in ('bin', 'trusted', 'drivers', 'watchdog/bin', '.lake/tmp'):
                 (root / name).mkdir(parents=True)
             scope = root / 'modules.txt'
-            scope.write_text('TauCeti.Changed\n')
+            scope.write_text('EpsilonEridani.Changed\n')
             (root / 'lakefile.toml').write_text('platformIndependent = true\n')
             for name, key in (('lint-env.sh', 'LINT_ENV_STATUS'), ('lint-style.sh', 'LINT_STYLE_STATUS'),
                               ('declaration-names.sh', None)):
@@ -81,7 +81,7 @@ class SandboxPhases(unittest.TestCase):
             # The sandbox starts from `env -i`, so nothing outside sets the leantar thread count.
             inherited = {key: value for key, value in os.environ.items() if key != 'RAYON_NUM_THREADS'}
             env = dict(inherited, PATH=str(root / 'bin') + ':' + os.environ['PATH'],
-                       CALLS=str(root / 'calls.jsonl'), TAUCETI_TRUSTED_SCRIPTS=str(root / 'trusted'),
+                       CALLS=str(root / 'calls.jsonl'), EPSILONERIDANI_TRUSTED_SCRIPTS=str(root / 'trusted'),
                        WATCHDOG_TOOLCHAIN=str(root / 'watchdog'),
                        LINT_DRIVER_EXE=str(root / 'drivers/lint-env-driver'),
                        AXIOMS_ONLY_MODULES=str(scope) if scoped else '',
@@ -123,9 +123,9 @@ class SandboxPhases(unittest.TestCase):
 
     def test_a_build_failed_by_thread_exhaustion_exits_75(self):
         # pr-build.yml turns status 75 from the build phase into an infrastructure failure.
-        unpacking = ('✖ [2/3] Unpacking TauCeti.B\nThreadPoolBuildError { kind: IOError(Os { code: 11, '
+        unpacking = ('✖ [2/3] Unpacking EpsilonEridani.B\nThreadPoolBuildError { kind: IOError(Os { code: 11, '
                      'kind: WouldBlock, message: "Resource temporarily unavailable" }) }\n')
-        for output, expected in ((unpacking, 75), (unpacking + '✖ [3/3] Building TauCeti.C\n', 1), ('', 1)):
+        for output, expected in ((unpacking, 75), (unpacking + '✖ [3/3] Building EpsilonEridani.C\n', 1), ('', 1)):
             with self.subTest(output=output):
                 status, _, _ = self.run_sandbox([['build']], BUILD_STATUS=1, BUILD_OUTPUT=output)
                 self.assertEqual(status, expected)
@@ -316,9 +316,9 @@ class WorkflowPhaseSteps(unittest.TestCase):
         import sys
         from unittest import mock
 
-        from tauceti_tools.collector import classify
+        from epsiloneridani_tools.collector import classify
 
-        scripts = ROOT / 'tauceti_tools/assets/scripts'
+        scripts = ROOT / 'epsiloneridani_tools/assets/scripts'
         spec = importlib.util.spec_from_file_location('ci_daily_graphs', scripts / 'ci_daily_graphs.py')
         graphs = importlib.util.module_from_spec(spec)
         with mock.patch.object(sys, 'path', [str(scripts), *sys.path]):

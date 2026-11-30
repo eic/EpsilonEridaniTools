@@ -44,9 +44,9 @@ test('compact roadmap snapshot updates on comment edit/delete without reading fu
    await state.put('pr',String(number),{number,state:'OPEN',headRefOid:'a'.repeat(40),labels:[{name:'roadmap/'+area}],body:'private description '.repeat(2000)});
    await state.membership('open_prs:{}',String(number),true);await complete('issue_comments',{number});await complete('review_comments',{number});
   }
-  const board={id:'100',body:'<!--tauceti-scoreboard-->\n<!--tauceti-meta:v1 '+JSON.stringify({head_sha:'a'.repeat(40),runs:[{provider:'claude',verdict:'approve',tok:{in:200}}]})+'-->',updated_at:'2026-10-13T00:00:00Z'};
+  const board={id:'100',body:'<!--epsiloneridani-scoreboard-->\n<!--epsiloneridani-meta:v1 '+JSON.stringify({head_sha:'a'.repeat(40),runs:[{provider:'claude',verdict:'approve',tok:{in:200}}]})+'-->',updated_at:'2026-10-13T00:00:00Z'};
   await state.put('issue_comments','100',board,Date.now(),false,'7');await state.membership('issue_comments:{"number":7}','100',true);
-  await state.put('review_comments','101',{id:'101',body:'<!--tauceti-rubric:reuse -->'},Date.now(),false,'7');await state.membership('review_comments:{"number":7}','101',true);
+  await state.put('review_comments','101',{id:'101',body:'<!--epsiloneridani-rubric:reuse -->'},Date.now(),false,'7');await state.membership('review_comments:{"number":7}','101',true);
   await state.put('review_comments','102',{id:'102',in_reply_to_id:'101',body:'contest',created_at:'now'},Date.now(),false,'7');await state.membership('review_comments:{"number":7}','102',true);
   await state.hydrateSurvey('7');
   const q={repository:repo,operation:'survey',args:{roadmap:'PDE',skip:'',numbers:''}};
@@ -100,7 +100,7 @@ test('compact roadmap snapshot updates on comment edit/delete without reading fu
   assert.equal(legacy(explicit).status,0,'an unhydrated survey row remains accepted by the unchanged client');
   const prior=result.revision;
   await state.put('issue_comments','100',{...board,updated_at:'2026-10-13T01:00:00Z',body:'edited; scoreboard removed'},Date.now(),false,'7');
-  await state.put('review_comments','101',{id:'101',body:'<!--tauceti-rubric:reuse -->'},Date.now(),true,'7');
+  await state.put('review_comments','101',{id:'101',body:'<!--epsiloneridani-rubric:reuse -->'},Date.now(),true,'7');
   result=await state.query(q);assert.ok(result.revision>prior);assert.equal(result.data[0].review.meta,null);assert.equal(result.data[0].review.contest,null);
   const rows=state.rows.bind(state);state.rows=async(query)=>{assert.ok(!['issue_comments','review_comments'].includes(query.operation),'full histories were read by a warm query');return rows(query);};
   await state.query(q);
@@ -115,7 +115,7 @@ test('large inventory filters before statuses and serves compact facts in one pa
   const hydrated=db.prepare('INSERT INTO survey_hydrated VALUES(?,?)');
   for(let i=1;i<=5000;i++) {
    const row={number:i,state:'OPEN',headRefOid:'a'.repeat(40),labels:[{name:'roadmap/'+(i<=20?'PDE':'Topology')}],target_focuses:[]},data=JSON.stringify(row);
-   await resource.run('pr',String(i),'',data,'',Date.now(),0,0);await inventory.run(String(i),data);await member.run('open_prs:{}',String(i));await hydrated.run(String(i),'tauceti-survey-facts/v1:completed-scoreboards:queue-recovery');
+   await resource.run('pr',String(i),'',data,'',Date.now(),0,0);await inventory.run(String(i),data);await member.run('open_prs:{}',String(i));await hydrated.run(String(i),'epsiloneridani-survey-facts/v1:completed-scoreboards:queue-recovery');
   }
   let statusReads=0;const rows=state.statusRows.bind(state);state.statusRows=async(...args)=>{statusReads++;return rows(...args);};
   const result=await state.query({repository:'org/repo',operation:'survey',args:{roadmap:'PDE'}});
@@ -147,7 +147,7 @@ test('comment bursts coalesce projection rebuilds and malformed reply IDs do not
   await db.prepare('INSERT INTO collections VALUES(?,?,?,?,?,?,?)').run('open_prs:{}','open_prs','{}',1,Date.now(),0,null);
   await state.put('issue_comments','50',{id:'50',body:'plain comment'},Date.now(),false,'7');await state.membership('issue_comments:{"number":7}','50',true);
   await state.hydrateSurvey('7');let rebuilds=0;const rebuild=state.rebuildSurvey.bind(state);state.rebuildSurvey=function(n){rebuilds++;return rebuild(n);};
-  await state.put('review_comments','100',{id:'100',body:'<!--tauceti-rubric:reuse -->'},Date.now(),false,'7');await state.membership('review_comments:{"number":7}','100',true);
+  await state.put('review_comments','100',{id:'100',body:'<!--epsiloneridani-rubric:reuse -->'},Date.now(),false,'7');await state.membership('review_comments:{"number":7}','100',true);
   for(let i=101;i<121;i++) {await state.put('review_comments',String(i),{id:String(i),in_reply_to_id:'100',body:'contest'},Date.now(),false,'7');await state.membership('review_comments:{"number":7}',String(i),true);}
   await state.put('review_comments','null',{id:null,in_reply_to_id:'100',body:'contest'},Date.now(),false,'7');await state.membership('review_comments:{"number":7}','null',true);
   assert.equal(rebuilds,0);const q={repository:'org/repo',operation:'survey',args:{roadmap:'PDE'}};
@@ -419,7 +419,7 @@ test('webhook freshness evidence stays on its resource without permanent per-inp
   assert.equal(await state.put('issue_comments','1',{id:'1',body:'obsolete'},99,false,'7',true),false);
   assert.equal((await db.prepare("SELECT COUNT(*) n FROM meta WHERE key LIKE 'input:%'").get()).n,0);
   const stored=await db.prepare("SELECT data FROM resources WHERE kind='issue_comments' AND id='1'").get();
-  assert.equal(JSON.parse(stored.data).__tauceti_received_at,100);assert.deepEqual(await state.decode(stored.data),{id:'1',body:'retained'});
+  assert.equal(JSON.parse(stored.data).__epsiloneridani_received_at,100);assert.deepEqual(await state.decode(stored.data),{id:'1',body:'retained'});
  }finally{await db.close();}
 });
 
@@ -573,21 +573,21 @@ test('existing init fragments are rebuilt from cached comments without GitHub re
   await state.put('pr','7',{number:7,state:'OPEN',headRefOid:'new',labels:[]});
   await state.membership('open_prs:{}','7',true);
   for(const [id,meta] of [['100',{head_sha:'old',states:{reuse:'green'},runs:[]}],['101',{head_sha:'new',mode:'init',states:{reuse:'blocking_request'},runs:[]}]]) {
-   await state.put('issue_comments',id,{id,updated_at:id,body:'<!--tauceti-scoreboard--> <!--tauceti-meta:v1 '+JSON.stringify(meta)+'-->'},Date.now(),false,'7');
+   await state.put('issue_comments',id,{id,updated_at:id,body:'<!--epsiloneridani-scoreboard--> <!--epsiloneridani-meta:v1 '+JSON.stringify(meta)+'-->'},Date.now(),false,'7');
    await state.membership('issue_comments:{"number":7}',id,true);
   }
   // Reproduce the old projection, which discarded mode and treated init as completed.
   await db.prepare('INSERT INTO survey_fragments VALUES(?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET parent=excluded.parent,data=excluded.data').run('issue_comments','101','7',JSON.stringify({id:'101',updated:'101',meta:{head_sha:'new',states:{reuse:'blocking_request'},runs:[]},marker:null,rebase_heads:[]}));
-  await db.prepare('INSERT INTO survey_hydrated VALUES(?,?) ON CONFLICT(number) DO UPDATE SET contract=excluded.contract').run('7','tauceti-survey-facts/v1');
+  await db.prepare('INSERT INTO survey_hydrated VALUES(?,?) ON CONFLICT(number) DO UPDATE SET contract=excluded.contract').run('7','epsiloneridani-survey-facts/v1');
   assert.equal(JSON.parse(await state.projectedSurvey('7')).meta.head_sha,'new');
   await state.maintenance();
   assert.equal(JSON.parse(await state.projectedSurvey('7')).meta.head_sha,'old');
   const marker=(await db.prepare('SELECT contract FROM survey_hydrated WHERE number=?').get('7')).contract;
-  assert.equal(marker,'tauceti-survey-facts/v1:completed-scoreboards:queue-recovery');
-  assert.equal((await state.surveyHealth()).contract,'tauceti-survey-facts/v1','public contract remains compatible');
+  assert.equal(marker,'epsiloneridani-survey-facts/v1:completed-scoreboards:queue-recovery');
+  assert.equal((await state.surveyHealth()).contract,'epsiloneridani-survey-facts/v1','public contract remains compatible');
   await state.prepareDiagnostics();
   assert.equal(state.diagnostics.survey.hydrated,1,'prepared health uses the internal index marker');
-  assert.equal(state.diagnostics.survey.contract,'tauceti-survey-facts/v1');
+  assert.equal(state.diagnostics.survey.contract,'epsiloneridani-survey-facts/v1');
  }finally{globalThis.fetch=oldFetch;await db.close();}
 });
 
@@ -846,12 +846,12 @@ test('cached merge-queue recovery requests are reprojected when the queue become
   await state.setMeta('repository',{id:'100',name:'org/repo',installation:'200'});
   await state.put('pr','8',{number:8,state:'OPEN',headRefOid:head,labels:[{name:'needs-rebase'}]});
   await state.membership('open_prs:{}','8',true);
-  const body='Merge-queue recovery for head `ccccccc`: this PR conflicts with `main`.\n\n<!--tauceti-rebase:v1 '+head+'-->';
-  await state.put('issue_comments','300',{id:'300',updated_at:'300',user:{login:'tauceti-queue[bot]'},body},Date.now(),false,'8');
+  const body='Merge-queue recovery for head `ccccccc`: this PR conflicts with `main`.\n\n<!--epsiloneridani-rebase:v1 '+head+'-->';
+  await state.put('issue_comments','300',{id:'300',updated_at:'300',user:{login:'epsiloneridani-queue[bot]'},body},Date.now(),false,'8');
   await state.membership('issue_comments:{"number":8}','300',true);
   // The previous index discarded the queue's comment as irrelevant and marked the PR hydrated.
   await db.prepare('DELETE FROM survey_fragments WHERE kind=? AND id=?').run('issue_comments','300');
-  await db.prepare('INSERT INTO survey_hydrated VALUES(?,?) ON CONFLICT(number) DO UPDATE SET contract=excluded.contract').run('8','tauceti-survey-facts/v1:completed-scoreboards');
+  await db.prepare('INSERT INTO survey_hydrated VALUES(?,?) ON CONFLICT(number) DO UPDATE SET contract=excluded.contract').run('8','epsiloneridani-survey-facts/v1:completed-scoreboards');
   assert.deepEqual(JSON.parse(await state.projectedSurvey('8')).rebase_heads,[]);
   await state.maintenance();
   assert.deepEqual(JSON.parse(await state.projectedSurvey('8')).rebase_heads,[head]);

@@ -58,7 +58,7 @@ unavailable; `/v1/health` reports admissions, sheds and timings per class under
 Resource changes, memberships, projections, repair jobs, change revisions and
 the final delivery receipt commit together. R2 writes finish before their
 references commit. Original input receipt times are stored as the internal resource JSON field
-`__tauceti_received_at` (removed on decode), rather than a permanent metadata row
+`__epsiloneridani_received_at` (removed on decode), rather than a permanent metadata row
 for every resource. They fence reordered webhooks;
 observation times also guard slow upstream responses. Lease replacement aborts
 the entire publication transaction. Claims and retirement check the selected
@@ -108,7 +108,7 @@ queue acknowledgement still requires an applied receipt or durable parked input.
 ## Provisioning and credentials
 
 The dated [provisioning receipt](validation/neon-provisioning-2026-10-20.json)
-records the independent `tauceti-github-state` project in TauCetiProject:
+records the independent `epsiloneridani-github-state` project in eic:
 PostgreSQL 18, `aws-us-east-2`, always-on 0.5–2 CU, seven-day history, and
 1 TiB of effective growing storage. The API's project quota is 1,099,511,627,776
 bytes, its account branch allowance is 16 TiB, and PostgreSQL reports
@@ -197,11 +197,11 @@ Run the stored-read performance gate with the pre-change baseline commit and the
 same isolated test credentials:
 
 ```sh
-BASELINE_REF=<pre-change-TauCetiTools-commit> npm run benchmark:postgres
+BASELINE_REF=<pre-change-EpsilonEridaniTools-commit> npm run benchmark:postgres
 ```
 
-For the original Worker baseline, set `BASELINE_REPOSITORY` to a TauCetiWorker
-checkout and `BASELINE_REF=5d5f4b870`. The service now lives in TauCetiTools; its
+For the original Worker baseline, set `BASELINE_REPOSITORY` to a EpsilonEridaniWorker
+checkout and `BASELINE_REF=5d5f4b870`. The service now lives in EpsilonEridaniTools; its
 source migration/export protocol and frozen-mirror recovery behavior remain in
 place. The [migration runbook](../../docs/github-state-migration.md) defines the supervised target import and production acceptance gates.
 
@@ -219,7 +219,7 @@ These diagnostic timings do not use the warm relative gate. Cold timings are als
 workers and node:sqlite; it does not establish deployed Worker latency. A
 representative Worker/region comparison is required before production cutover.
 The [recorded local run](validation/stored-reads-2026-10-20.json), against
-TauCetiTools baseline `26da8f5`, passed the warm gate: PostgreSQL/SQLite p95 ratios
+EpsilonEridaniTools baseline `26da8f5`, passed the warm gate: PostgreSQL/SQLite p95 ratios
 were 0.832 for surveys, 0.827 for first history pages, and 0.917 for continuations.
 The uncached first-history diagnostic measured 3.22 seconds p95 at eight concurrent
 reads; byte-bounded SQL pages keep transfers at 2 MiB per batch (with one oversized

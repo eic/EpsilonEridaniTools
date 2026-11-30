@@ -125,7 +125,7 @@ else:
             (scripts / name).write_text(stub)
         values = {
             "github.event_name": event,
-            "github.event.action": "tauceti-bors-staging" if event == "repository_dispatch" else "",
+            "github.event.action": "epsiloneridani-bors-staging" if event == "repository_dispatch" else "",
             "github.repository": "owner/Project",
             "github.event.merge_group.head_sha": "a" * 40,
             "github.event.merge_group.base_sha": "b" * 40,
@@ -414,7 +414,7 @@ else:
                 self.assertEqual((root / "out").exists(), allowed)
 
     def test_generated_wrapper_exposes_optional_credential_configuration(self):
-        wrapper = (ROOT / "tauceti_tools/assets/project/.github/workflows/pr-build.yml").read_text()
+        wrapper = (ROOT / "epsiloneridani_tools/assets/project/.github/workflows/pr-build.yml").read_text()
         source = WORKFLOW.read_text()
         # Reusable workflow titles are ignored: the generated caller must carry the identity too.
         title = next(line for line in source.splitlines() if line.startswith("run-name:"))
@@ -423,10 +423,10 @@ else:
             self.assertIn(name + ": {required: false}", source)
             self.assertIn(name + ": ${{ secrets." + name + " }}", wrapper)
         self.assertNotIn("TOOLS_CI_REVISION", source)
-        self.assertIn("uses: ./.tauceti-tools/.github/actions/ci-credentials", source)
+        self.assertIn("uses: ./.epsiloneridani-tools/.github/actions/ci-credentials", source)
         self.assertNotIn("gh api", source)
         self.assertIn("inputs.source_candidate_enabled && fromJSON(inputs.source_candidate_control_runner)", source)
-        retry = (ROOT / "tauceti_tools/assets/project/.github/workflows/retry-ci-status.yml").read_text()
+        retry = (ROOT / "epsiloneridani_tools/assets/project/.github/workflows/retry-ci-status.yml").read_text()
         self.assertIn("workflows: [pr-build]", retry)
         self.assertIn("__TOOLS_REPO__/.github/workflows/retry-ci-status.yml@__TOOLS_REF__", retry)
         self.assertNotIn("now=$(python3 gate/scripts/github_api.py", source)
@@ -449,7 +449,7 @@ class ParsingContextWorkflowTests(unittest.TestCase):
         self.assertNotIn("Save main's dot-notation", text)
 
     def test_template_saves_context_only_from_the_default_branch(self):
-        text = (ROOT / "tauceti_tools/assets/project/.github/workflows/ci.yml").read_text()
+        text = (ROOT / "epsiloneridani_tools/assets/project/.github/workflows/ci.yml").read_text()
         start = text.index("      - name: Save main's dot-notation parsing context")
         step = text[start:].split("\n      - name:", 1)[0]
         self.assertIn("if: github.ref_name == github.event.repository.default_branch", step)
@@ -463,7 +463,7 @@ class ParsingContextWorkflowTests(unittest.TestCase):
 
 class DotContextProducerTests(unittest.TestCase):
     def test_main_produces_fresh_context_before_building(self):
-        workflow = ROOT / "tauceti_tools/assets/project/.github/workflows/ci.yml"
+        workflow = ROOT / "epsiloneridani_tools/assets/project/.github/workflows/ci.yml"
         text = workflow.read_text()
         self.assertNotIn("Restore dot-notation parsing context", text)
         self.assertIn("rm -rf .ci-dot-notation-context", text)
@@ -478,7 +478,7 @@ class UntrustedValueTests(unittest.TestCase):
         [
             *(ROOT / ".github/workflows").glob("*.yml"),
             *(ROOT / ".github/actions").glob("*/action.yml"),
-            *(ROOT / "tauceti_tools/assets/project/.github/workflows").glob("*.yml"),
+            *(ROOT / "epsiloneridani_tools/assets/project/.github/workflows").glob("*.yml"),
         ]
     )
 
@@ -527,7 +527,7 @@ class UntrustedValueTests(unittest.TestCase):
         self.assertNotIn("stop-commands", WORKFLOW.read_text())
 
     def test_wrapper_stops_commands_for_both_streams_and_keeps_the_status(self):
-        script = ROOT / "tauceti_tools/assets/scripts/without-workflow-commands.sh"
+        script = ROOT / "epsiloneridani_tools/assets/scripts/without-workflow-commands.sh"
         result = subprocess.run(
             ["bash", str(script), "bash", "-c", 'echo "::set-output name=x::y"; echo "##[add-mask]z" >&2; exit 3'],
             capture_output=True, text=True,
@@ -585,7 +585,7 @@ class PreflightScopeTests(unittest.TestCase):
                 with tempfile.TemporaryDirectory() as temp:
                     root = Path(temp)
                     modules = root / "modules"
-                    modules.write_text("TauCeti.Changed\n")
+                    modules.write_text("EpsilonEridani.Changed\n")
                     if unmatched is not None:
                         (root / "unmatched.txt").write_text(unmatched)
                     envfile = root / "env"
@@ -675,9 +675,9 @@ class PickerJobKindTests(unittest.TestCase):
         self.assertEqual(self.classify(**{"github.event_name": "merge_group"})[0], "other")
         self.assertEqual(self.classify(**{"github.event_name": "workflow_dispatch"})[0], "other")
         self.assertEqual(self.classify(**{"github.event_name": "repository_dispatch",
-                                          "github.event.action": "tauceti-bors-staging"})[0], "staging")
+                                          "github.event.action": "epsiloneridani-bors-staging"})[0], "staging")
         self.assertEqual(self.classify(**{"github.event_name": "repository_dispatch",
-                                          "github.event.action": "tauceti-main-integration"})[0], "main-integration")
+                                          "github.event.action": "epsiloneridani-main-integration"})[0], "main-integration")
 
 
 if __name__ == "__main__":

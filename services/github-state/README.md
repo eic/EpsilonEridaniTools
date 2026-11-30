@@ -1,7 +1,7 @@
 # Shared GitHub state
 
-The production Tau Ceti mirror publishes `/v1/query` and `/v1/query_batch` reads
-for `TauCetiProject/TauCeti` without a client token. Ordinary Tau Ceti workers
+The production Epsilon Eridani mirror publishes `/v1/query` and `/v1/query_batch` reads
+for `eic/EpsilonEridani` without a client token. Ordinary Epsilon Eridani workers
 therefore need no state-service configuration. `PUBLIC_READ_REPOSITORIES` is an
 explicit JSON list of public repository names, intersected with the installed
 `ALLOWED_REPOSITORIES`; it is empty unless the operator configures it. Private
@@ -30,7 +30,7 @@ parameter and starting discovery.
 
 
 Reporting clients can use authenticated `POST /v1/activity` with
-`{"repository":"TauCetiProject/TauCeti","numbers":[1,2]}` (maximum 500 numbers).
+`{"repository":"eic/EpsilonEridani","numbers":[1,2]}` (maximum 500 numbers).
 It returns stored PR headers, original observation timestamps and missing IDs.
 `review_passes` estimates participation by summing the cumulative `round`
 counter on each cached scoreboard comment. It requires a complete cached issue
@@ -47,8 +47,8 @@ without cached merge evidence have no landing timestamp. See
 data or unknowns when unavailable, without direct GitHub fallback.
 
 The Cloudflare service receives GitHub webhooks and serves repository state to
-TauCeti clients. Production and test each use a separate private, read-only
-GitHub App installation on `TauCetiProject/TauCeti`. The service owns those read
+EpsilonEridani clients. Production and test each use a separate private, read-only
+GitHub App installation on `eic/EpsilonEridani`. The service owns those read
 quotas. Authoring and commenting continue with the workers' existing credentials.
 
 ```mermaid
@@ -58,7 +58,7 @@ flowchart LR
   W --> Q[Cloudflare Queue and dead letter queue]
   Q --> D[Repository Durable Object]
   D --> SQL[Selected SQLite or PostgreSQL store]
-  C[TauCeti clients] --> W
+  C[EpsilonEridani clients] --> W
   W --> D
   D --> I[Installation Durable Object]
   I --> A[GitHub REST and GraphQL]
@@ -171,7 +171,7 @@ replay input or an explicit invalid-event disposition exists. There are no daily
 R2 archives; any left from earlier versions expire. Staging pages after one day, and query cursors after ten minutes. R2 cursor
 objects expire after a one-minute grace period and have their own retention sweep.
 At the SQLite size limit, stored reads keep working and ingestion parks durably in R2
-until headroom returns. The [storage recovery runbook](https://github.com/TauCetiProject/TauCetiWorker/blob/main/docs/github-state-recovery.md)
+until headroom returns. The [storage recovery runbook](https://github.com/eic/EpsilonEridaniWorker/blob/main/docs/github-state-recovery.md)
 describes the admin endpoints and the example harness's recovery commands. Active resource spill objects
 remain readable while referenced by the SQL state. The existing minute cron now
 retries held and parked input, reconciles retained raw/DLQ deliveries, and probes
@@ -506,13 +506,13 @@ connection and SQL-phase times up to cancellation.
 
 ## Client behavior
 
-Authenticated consumers may send `X-TauCeti-Observe-Only: true` to use the
+Authenticated consumers may send `X-EpsilonEridani-Observe-Only: true` to use the
 existing observation-only query path without the public query rate limit.
 Authentication and repository scope still apply. These reads do not create
 repair demand or revive dormant verification; consumers can request bounded
 repair separately through an ordinary authenticated query when coverage is
 missing. Cached selected-resource responses expose
-`X-TauCeti-Checked-Revision`, the boundary through which their unchanged evidence
+`X-EpsilonEridani-Checked-Revision`, the boundary through which their unchanged evidence
 was revalidated. The JSON representation and ETag remain unchanged. Inventory
 grace responses do not claim a newer verified boundary.
 
@@ -523,7 +523,7 @@ existing direct facade. A shared circuit breaker bounds repeated outage probes.
 Healthy pagination can exceed the initial five-second outage interval; each
 request and stalled interval remains bounded. Partial histories never become
 empty results. The direct facade and service share the field/route catalog in
-`tauceti_worker/github_catalog.json`.
+`epsiloneridani_worker/github_catalog.json`.
 
 Worker surveys use a materialized, roadmap-filtered fact snapshot instead of
 fetching every PR's full comment histories. The scheduling cascade remains in
@@ -538,7 +538,7 @@ is replaced once, after which ordinary conditional reads return 304 again.
 ```toml
 max_open_prs = 128
 github_state_url = "https://github-state.taucetiproject.org"
-github_state_token_file = "/home/kim/.config/tauceti-github-state/client-token"
+github_state_token_file = "/home/kim/.config/epsiloneridani-github-state/client-token"
 ```
 
 The cutoff defaults to eight and must be a positive integer. Read-policy
@@ -548,7 +548,7 @@ including copied body files, so replay does not repeat paid authoring. Ambiguous
 creates reconcile with GitHub before replay; opaque ambiguous mutations remain
 pending rather than being blindly duplicated.
 
-Shared host snapshots of TauCetiRoadmap refresh hourly and review references
+Shared host snapshots of EpsilonEridaniRoadmaps refresh hourly and review references
 every fifteen minutes. These are immutable, self-contained read-only checkouts
 with leases for active users. A fetch failure can reuse the existing snapshot.
 
@@ -561,7 +561,7 @@ permissions, and subscriptions. Register production and test separately:
 - https://github-state-test.taucetiproject.org/setup/register
 
 Exchange the one-use manifest code on stdin. Credentials stay under the private
-`~/.config/tauceti-github-state[-test]` directory. Node converts GitHub's RSA key
+`~/.config/epsiloneridani-github-state[-test]` directory. Node converts GitHub's RSA key
 to PKCS8 when system OpenSSL is unavailable. `finish-exchange` can recover from
 a conversion failure without consuming another registration code.
 
@@ -614,37 +614,37 @@ mints an independent installation token or spends quota outside that owner.
 
 ### Pausing and resuming the test deployment
 
-The test deployment (`tauceti-github-state-test`) is paused while no migration
+The test deployment (`epsiloneridani-github-state-test`) is paused while no migration
 or release rehearsal needs it. Run continuously, it cost about $70 a month in
 Worker requests and R2 operations, almost all of it from the test App's
-webhooks for every TauCeti event. It was paused on 2026-11-25 by:
+webhooks for every EpsilonEridani event. It was paused on 2026-11-25 by:
 
 - detaching the `github-state-test.taucetiproject.org` custom domain, so the
   test App's webhook deliveries fail at GitHub and never reach Cloudflare;
 - clearing the test script's cron schedule and removing the Worker consumers
-  of `tauceti-github-state-test-events` and its dead letter queue;
-- stopping and disabling the `tauceti-github-state-shadow` user unit on
+  of `epsiloneridani-github-state-test-events` and its dead letter queue;
+- stopping and disabling the `epsiloneridani-github-state-shadow` user unit on
   chungus2, which compared the two mirrors every five minutes.
 
-**Do not suspend or uninstall the `tauceti-github-state-test` App to pause
-this deployment.** TauCeti CI mints installation tokens from the same App
+**Do not suspend or uninstall the `epsiloneridani-github-state-test` App to pause
+this deployment.** EpsilonEridani CI mints installation tokens from the same App
 (`pr-build / sandboxed-build`, "Select CI API credentials" and "Refresh CI
 reporting credentials"), so suspending its installation fails every PR build.
 For the same reason, leave the App's webhook settings and credentials alone.
 
 The Worker script, its secrets, its Durable Objects and the
-`tauceti-github-state-test` R2 bucket are kept. The paused script has no
+`epsiloneridani-github-state-test` R2 bucket are kept. The paused script has no
 route, cron or queue consumer. Durable Object alarms that were already
 scheduled can still wake retained objects until their repair work runs out,
 so confirm with the GraphQL Analytics API that the script's requests and the
 bucket's R2 operations have fallen to near zero. The production Worker
-(`tauceti-github-state`) is unaffected.
+(`epsiloneridani-github-state`) is unaffected.
 
 To resume, from `services/github-state` on current `main`:
 
 1. `npm ci && npm run deploy -- --env test` restores the custom domain, the
    cron trigger and both queue consumers from `wrangler.jsonc`. Check that its
-   output names `tauceti-github-state-test`, never `tauceti-github-state`.
+   output names `epsiloneridani-github-state-test`, never `epsiloneridani-github-state`.
    Webhook deliveries resume once the domain resolves again.
 2. Webhooks sent during the pause failed and GitHub does not retry them, so
    the mirror is stale. Failed deliveries can be redelivered manually for
@@ -656,7 +656,7 @@ To resume, from `services/github-state` on current `main`:
    [migration runbook](../../docs/github-state-migration.md)) and check
    coverage before relying on it.
 3. If the comparison sampler is wanted again, run
-   `systemctl --user enable --now tauceti-github-state-shadow.service` on
+   `systemctl --user enable --now epsiloneridani-github-state-shadow.service` on
    chungus2.
 
 ### Retiring a repository
@@ -680,7 +680,7 @@ because of `keep_vars`, deleting the variable would leave the deployed value in
 place. The next cron tick wakes the object, which resumes from its retained data,
 and delta reconciliation catches up the webhooks it missed.
 
-Production retires `TauCetiProject/TauCetiRoadmap`. Its only reader, the
+Production retires `eic/EpsilonEridaniRoadmaps`. Its only reader, the
 worker's intentions board, reads GitHub directly.
 
 
@@ -694,7 +694,7 @@ responses, durable demand, fixed-cohort repair and companion claims; upstream
 responses are fixtures and it makes no GitHub requests. See
 [the method and results](HISTORY-DEMAND-PERFORMANCE.md) for scope and limitations.
 The example worker's process-manager rollout and shadow commands live in
-[TauCetiWorker/services/github-state/scripts](https://github.com/TauCetiProject/TauCetiWorker/tree/main/services/github-state/scripts).
+[EpsilonEridaniWorker/services/github-state/scripts](https://github.com/eic/EpsilonEridaniWorker/tree/main/services/github-state/scripts).
 Downstream deployment and credential setup are documented in the
 [manual](../../docs/project-setup.md#github-state).
 

@@ -1,8 +1,8 @@
 import unittest
 from unittest.mock import Mock
 
-from tauceti_tools.forge import Forge, Incomplete, RepositoryRef, Unsupported
-from tauceti_tools.forge_read import ForgejoReader, pull_record
+from epsiloneridani_tools.forge import Forge, Incomplete, RepositoryRef, Unsupported
+from epsiloneridani_tools.forge_read import ForgejoReader, pull_record
 
 
 class ReadContracts(unittest.TestCase):

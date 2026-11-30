@@ -38,9 +38,9 @@ class Handoff(unittest.TestCase):
     def workspace(self, attempt=1):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "gate/.tauceti").mkdir(parents=True)
-            (root / "gate/tauceti.toml").write_bytes(b"trusted configuration")
-            (root / "gate/.tauceti/ci-source.json").write_text(json.dumps(self.policy.record(with_config=False)))
+            (root / "gate/.epsiloneridani").mkdir(parents=True)
+            (root / "gate/epsiloneridani.toml").write_bytes(b"trusted configuration")
+            (root / "gate/.epsiloneridani/ci-source.json").write_text(json.dumps(self.policy.record(with_config=False)))
             env = {
                 "REQUEST": json.dumps(self.request.record()),
                 "GITHUB_REPOSITORY": "team/Execution",

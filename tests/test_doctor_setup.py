@@ -10,26 +10,24 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from tauceti_tools.doctor import GitHub, diagnose, render
-from tauceti_tools.project import parse
-from tauceti_tools.scaffold import initial_configuration
+from epsiloneridani_tools.doctor import GitHub, diagnose, render
+from epsiloneridani_tools.project import parse
+from epsiloneridani_tools.scaffold import initial_configuration
 
 
 class DoctorSetupTests(unittest.TestCase):
-    def test_public_tau_ceti_mirror_needs_no_token_or_enrollment(self):
-        from tauceti_tools.doctor import extra_findings
-        project = parse(initial_configuration("TauCetiProject/TauCeti", "human").encode(), "/tmp/tauceti.toml")
+    def test_canonical_project_is_not_offered_the_upstream_mirror(self):
+        from epsiloneridani_tools.doctor import extra_findings
+        project = parse(initial_configuration("eic/EpsilonEridani", "human").encode(), "/tmp/epsiloneridani.toml")
         for absent in (False, True):
             if absent:
                 project.raw["services"].pop("github_state")
-            with patch("tauceti_tools.github_state_setup.client_token_file", side_effect=AssertionError("no token needed")):
-                findings = extra_findings(project, GitHub(), "again")
+            findings = extra_findings(project, GitHub(), "again")
             finding = next(f for f in findings if f.id == "services.github_state")
-            self.assertEqual(finding.status, "ready")
-            self.assertIn("no client token", finding.summary)
+            self.assertEqual(finding.status, "disabled")
 
     def setUp(self):
-        self.project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/tauceti.toml")
+        self.project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/epsiloneridani.toml")
         self.responses = {}
         for repo in ("one/Project", "one/ProjectRoadmap"):
             self.responses[f"repos/{repo}"] = {
@@ -45,7 +43,7 @@ class DoctorSetupTests(unittest.TestCase):
         return subprocess.CompletedProcess(command, 0, json.dumps([response] if "--slurp" in command else response), "")
 
     def findings(self):
-        with patch("tauceti_tools.doctor.subprocess.run", side_effect=self.api):
+        with patch("epsiloneridani_tools.doctor.subprocess.run", side_effect=self.api):
             return {f.id: f for f in diagnose(self.project, extras=False, github=GitHub())}
 
     def publish_package(self, repo, *, lakefile="lakefile.toml"):
@@ -57,7 +55,7 @@ class DoctorSetupTests(unittest.TestCase):
 
     def test_missing_files_are_failed_and_identify_the_published_branch(self):
         rows = self.findings()
-        for name in ("lean.content", "lean.roadmap", "files.tauceti.toml", "roadmap.workflows"):
+        for name in ("lean.content", "lean.roadmap", "files.epsiloneridani.toml", "roadmap.workflows"):
             with self.subTest(name=name):
                 self.assertEqual(rows[name].status, "failed")
                 self.assertIn("Missing file:", rows[name].summary)
@@ -75,7 +73,7 @@ class DoctorSetupTests(unittest.TestCase):
             with self.subTest(endpoint=endpoint, code=code):
                 previous = self.responses.get(endpoint)
                 self.responses[endpoint] = code
-                with patch("tauceti_tools.doctor.subprocess.run", side_effect=self.api):
+                with patch("epsiloneridani_tools.doctor.subprocess.run", side_effect=self.api):
                     _, error = GitHub().read("repos/one/Project/contents/lean-toolchain?ref=main")
                 self.assertIn("inaccessible does not establish absence", error)
                 if previous is None:
@@ -84,7 +82,7 @@ class DoctorSetupTests(unittest.TestCase):
                     self.responses[endpoint] = previous
 
     def test_revision_access_is_cached_across_missing_files(self):
-        with patch("tauceti_tools.doctor.subprocess.run", side_effect=self.api) as run:
+        with patch("epsiloneridani_tools.doctor.subprocess.run", side_effect=self.api) as run:
             gh = GitHub()
             gh.read("repos/one/Project/contents/lean-toolchain?ref=main")
             gh.read("repos/one/Project/contents/lake-manifest.json?ref=main")

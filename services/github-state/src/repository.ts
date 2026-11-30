@@ -676,7 +676,7 @@ export class RepositoryState extends DurableObject<Env> {
   async decode(text: string): Promise<any> {
     const data = JSON.parse(text);
     if (data?.$r2) { const object = await (this.store.transactional && this.store.backend==='postgres'?this.transactionArchive:this.env.ARCHIVE).get(data.$r2); if (!object) throw new Error('resource unavailable'); return object.json(); }
-    if(data && typeof data==='object' && !Array.isArray(data))delete data.__tauceti_received_at;
+    if(data && typeof data==='object' && !Array.isArray(data))delete data.__epsiloneridani_received_at;
     return data;
   }
   async *decodeRows(rows:{data:string}[]):AsyncGenerator<any> {
@@ -698,7 +698,7 @@ export class RepositoryState extends DurableObject<Env> {
       return this.atomic(state=>RepositoryState.prototype.put.call(state,kind,id,data,started,deleted,parent,fromEvent,encoded));
     }
     let old = (await this.store.exec<any>('SELECT * FROM resources WHERE kind=? AND id=?',kind,id)).toArray()[0];
-    const oldStored=old?JSON.parse(old.data):null,received=oldStored?.__tauceti_received_at || 0;
+    const oldStored=old?JSON.parse(old.data):null,received=oldStored?.__epsiloneridani_received_at || 0;
     if(fromEvent && received>started)return false;
     const updated = data?.updatedAt || data?.updated_at || data?.created_at || data?.startedAt || '';
     // A response begun before a webhook cannot overwrite that event, even if HTTP finishes later.
@@ -716,9 +716,9 @@ export class RepositoryState extends DurableObject<Env> {
     }
     const plain = prepared && kind!=='pr'?prepared:await this.encode(data);
     const stored=JSON.parse(plain),inputReceived=fromEvent?started:received;
-    if(inputReceived && stored && typeof stored==='object' && !Array.isArray(stored))stored.__tauceti_received_at=inputReceived;
+    if(inputReceived && stored && typeof stored==='object' && !Array.isArray(stored))stored.__epsiloneridani_received_at=inputReceived;
     const encoded=JSON.stringify(stored);
-    if(oldStored && typeof oldStored==='object')delete oldStored.__tauceti_received_at;
+    if(oldStored && typeof oldStored==='object')delete oldStored.__epsiloneridani_received_at;
     // R2 encoding yields: repeat the guard against events received during that await.
     if(!this.store.transactional)old=(await this.store.exec<any>('SELECT * FROM resources WHERE kind=? AND id=?',kind,id)).toArray()[0];
     if (!fromEvent && old && (old.observed>started || commentKind && received>0 && old.observed===started) || (kind!=='pr' || fromEvent) && old?.updated && updated && old.updated>updated || old?.updated && updated===old.updated && old.tombstone && !deleted) return false;
@@ -1034,7 +1034,7 @@ export class RepositoryState extends DurableObject<Env> {
     await this.setAlarm(Date.now()+100);
   }
   async recordReviewStart(comment:any,received:number):Promise<void> {
-    const marker=String(comment.body || '').match(/<!--tauceti-review-in-progress (.*?)-->/s);
+    const marker=String(comment.body || '').match(/<!--epsiloneridani-review-in-progress (.*?)-->/s);
     if(!marker || !comment.id)return;
     // ingest() already deduplicates GitHub delivery GUIDs, including redeliveries.
     // A cached/deleted comment may precede its create webhook; it must not hide a start.
@@ -1043,7 +1043,7 @@ export class RepositoryState extends DurableObject<Env> {
     const parsed=Date.parse(comment.created_at || '');const at=Number.isFinite(parsed)?parsed:received;
     if(at<now-7*86400000 || at>now+300000)return;
     const key=String(Math.floor(at/hour)*hour),bucket=history.buckets[key] || {dual:0,legacy:0,unknown:0,git_held:0};
-    const kind=data.coordination_protocol==='git+comment/v1'?'dual':data.coordination_protocol===undefined && data.schema==='tauceti-review-in-progress/v1'?'legacy':'unknown';
+    const kind=data.coordination_protocol==='git+comment/v1'?'dual':data.coordination_protocol===undefined && data.schema==='epsiloneridani-review-in-progress/v1'?'legacy':'unknown';
     bucket[kind]++;if(kind==='dual' && data.git_claim===true)bucket.git_held++;
     if(kind==='legacy' && Number.isFinite(data.expires_at))bucket.legacy_until=Math.max(bucket.legacy_until || 0,Math.min(data.expires_at*1000,at+3600000));
     history.buckets[key]=bucket;
@@ -3039,7 +3039,7 @@ export class RepositoryState extends DurableObject<Env> {
   }
   async refreshActivityLandings(): Promise<void> {
     const configured=await this.meta('repository'),receiptURL=configured?.bors_receipts_url;
-    if(!receiptURL && !(configured?.name==='TauCetiProject/TauCeti' && this.env.BORS_ACTIVITY))return;
+    if(!receiptURL && !(configured?.name==='eic/EpsilonEridani' && this.env.BORS_ACTIVITY))return;
     if(receiptURL && (!receiptURL.startsWith('https://') || new URL(receiptURL).username || new URL(receiptURL).password))throw Error('Bors receipts require an approved HTTPS URL');
     const now=Date.now(),token=crypto.randomUUID();
     // A failed speculative read does not replace the authoritative reservation.
@@ -3711,8 +3711,8 @@ export class RepositoryState extends DurableObject<Env> {
       const response=await this.repositoryFetch(req);
       if(path==='/query') {
         const dispatched=Number(req.headers.get('x-query-dispatched-at'));
-        response.headers.set('X-TauCeti-Query-Ms',String(Date.now()-started));
-        if(dispatched>0)response.headers.set('X-TauCeti-Input-Wait-Ms',String(Math.max(0,started-dispatched)));
+        response.headers.set('X-EpsilonEridani-Query-Ms',String(Date.now()-started));
+        if(dispatched>0)response.headers.set('X-EpsilonEridani-Input-Wait-Ms',String(Math.max(0,started-dispatched)));
       }
       return response;
     } finally {if(tracked) this.owner.activeOperations--;}
@@ -3835,12 +3835,12 @@ export class RepositoryState extends DurableObject<Env> {
         if(q.cursor && !readOnly)this.backgroundDemand(q);
         const changed=await this.frozenSince();
         const planned=this.migrationHeld() || this.migrationState?.phase==='replaying';
-        if(changed!==null && !planned){requestUnavailable=true;return json({...await this.unavailable(q,'mirror_frozen'),frozen_since:changed},200,{'X-TauCeti-Storage':'degraded'});}
+        if(changed!==null && !planned){requestUnavailable=true;return json({...await this.unavailable(q,'mirror_frozen'),frozen_since:changed},200,{'X-EpsilonEridani-Storage':'degraded'});}
         // Replace a cached markerless survey even when stored data has not
         // changed. Clients treat validators as opaque; revisions stay numeric.
         const tag=(revision:number)=>'"'+(q.operation==='survey'?SURVEY_ETAG_PREFIX:'')+revision+'"';
-        const etag=tag(await this.revision()),headers:Record<string,string>=this.degraded?{'X-TauCeti-Storage':'degraded'}:{};
-        if(this.migrationUnavailable && this.store.backend==='sqlite') {headers['X-TauCeti-Read-Fallback']='last-known-source';const frozen=this.localMeta('backend_owner')?.frozen_at;if(frozen)headers['X-TauCeti-Source-Frozen-At']=String(frozen);}
+        const etag=tag(await this.revision()),headers:Record<string,string>=this.degraded?{'X-EpsilonEridani-Storage':'degraded'}:{};
+        if(this.migrationUnavailable && this.store.backend==='sqlite') {headers['X-EpsilonEridani-Read-Fallback']='last-known-source';const frozen=this.localMeta('backend_owner')?.frozen_at;if(frozen)headers['X-EpsilonEridani-Source-Frozen-At']=String(frozen);}
         if (!q.cursor && matchesETag(req.headers.get('if-none-match'),etag) && q.operation!=='progress' && (await this.store.exec('SELECT key FROM collections WHERE key=? AND complete=1',queryKey(q))).toArray().length) {
           if(!readOnly)this.backgroundDemand(q);
           return new Response(null,{status:304,headers:{ETag:etag,...headers}});
@@ -3854,7 +3854,7 @@ export class RepositoryState extends DurableObject<Env> {
           requestCoverage=cached.result.coverage || 'unknown';
           if(!readOnly)this.backgroundDemand(q);
           return json(cached.result,200,{ETag:tag(cached.result.revision),
-            ...(!['survey','open_prs','open_issues'].includes(q.operation)?{'X-TauCeti-Checked-Revision':String(checkedRevision)}:{}),...headers});
+            ...(!['survey','open_prs','open_issues'].includes(q.operation)?{'X-EpsilonEridani-Checked-Revision':String(checkedRevision)}:{}),...headers});
         }
         let pending=this.inflightQueries.get(key);
         if (!pending) {

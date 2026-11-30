@@ -14,7 +14,7 @@ from unittest.mock import patch
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "tauceti_tools/assets/scripts/shared_tree.py"
+SCRIPT = ROOT / "epsiloneridani_tools/assets/scripts/shared_tree.py"
 WORKFLOW = ROOT / ".github/workflows/pr-build.yml"
 spec = importlib.util.spec_from_file_location("shared_tree", SCRIPT)
 shared_tree = importlib.util.module_from_spec(spec)
@@ -25,7 +25,7 @@ KEY = dict(schema=1, toolchain="leanprover/lean4:v4.37.0", lean_sha256="a" * 64)
 
 
 def key_tool(directory, key=KEY, digest=DIGEST, status=0):
-    tool = Path(tempfile.mkdtemp(dir=directory)) / "tauceti_ci_tree.py"
+    tool = Path(tempfile.mkdtemp(dir=directory)) / "epsiloneridani_ci_tree.py"
     tool.write_text(textwrap.dedent(f"""\
         import json, sys
         assert sys.argv[1:2] == ["key"]
@@ -40,19 +40,19 @@ def build_entry(root):
     tree = root / "tree"
     lake = tree / "lake"
     files = {
-        "build/lib/lean/TauCeti.olean": "root",
-        "build/lib/lean/TauCeti.trace": "{}",
-        "build/lib/lean/TauCeti/A.olean": "a",
-        "build/lib/lean/TauCeti/A.olean.server": "a",
-        "build/lib/lean/TauCeti/A.olean.hash": "0123456789abcdef",
-        "build/lib/lean/TauCeti/A.trace": "{}",
-        "build/lib/lean/TauCeti/Gone.olean": "gone",
-        "build/lib/lean/TauCeti/Gone.ilean": "gone",
-        "build/lib/lean/TauCeti/Gone.trace": "{}",
-        "build/lib/lean/TauCeti/Old/Deep.olean": "deep",
-        "build/ir/TauCeti/A.c": "a",
-        "build/ir/TauCeti/Gone.c": "gone",
-        "build/ir/TauCeti/Gone.c.hash": "0123456789abcdef",
+        "build/lib/lean/EpsilonEridani.olean": "root",
+        "build/lib/lean/EpsilonEridani.trace": "{}",
+        "build/lib/lean/EpsilonEridani/A.olean": "a",
+        "build/lib/lean/EpsilonEridani/A.olean.server": "a",
+        "build/lib/lean/EpsilonEridani/A.olean.hash": "0123456789abcdef",
+        "build/lib/lean/EpsilonEridani/A.trace": "{}",
+        "build/lib/lean/EpsilonEridani/Gone.olean": "gone",
+        "build/lib/lean/EpsilonEridani/Gone.ilean": "gone",
+        "build/lib/lean/EpsilonEridani/Gone.trace": "{}",
+        "build/lib/lean/EpsilonEridani/Old/Deep.olean": "deep",
+        "build/ir/EpsilonEridani/A.c": "a",
+        "build/ir/EpsilonEridani/Gone.c": "gone",
+        "build/ir/EpsilonEridani/Gone.c.hash": "0123456789abcdef",
         "cache/artifacts/0123456789abcdef.olean": "a",
         "packages/mathlib/.lake/build/lib/lean/Mathlib/Gone.olean": "kept: not the root package",
         "tmp/.keep": "",
@@ -63,9 +63,9 @@ def build_entry(root):
     (tree / "ready.json").write_text(json.dumps(dict(version=1, id="20261125T120000Z-cccccccccccc-00000001",
                                                      commit="c" * 40, key=KEY, key_digest=DIGEST)))
     project = root / "work/pr"
-    (project / "TauCeti").mkdir(parents=True)
-    (project / "TauCeti.lean").write_text("")
-    (project / "TauCeti/A.lean").write_text("")
+    (project / "EpsilonEridani").mkdir(parents=True)
+    (project / "EpsilonEridani.lean").write_text("")
+    (project / "EpsilonEridani/A.lean").write_text("")
     (project / ".lake").mkdir()
     return tree, project
 
@@ -141,11 +141,11 @@ class Mount(unittest.TestCase):
         self.assertIn(f"upperdir={self.overlay / 'upper'},workdir={self.overlay / 'work'}", options)
         lake = self.project / ".lake"
         remaining = sorted(str(p.relative_to(lake)) for p in lake.rglob("*") if p.is_file())
-        self.assertNotIn("build/lib/lean/TauCeti/Gone.olean", remaining)
-        self.assertNotIn("build/lib/lean/TauCeti/Old/Deep.olean", remaining)
-        self.assertNotIn("build/ir/TauCeti/Gone.c.hash", remaining)
-        for kept in ("build/lib/lean/TauCeti.olean", "build/lib/lean/TauCeti/A.olean.server",
-                     "build/lib/lean/TauCeti/A.olean.hash", "build/ir/TauCeti/A.c",
+        self.assertNotIn("build/lib/lean/EpsilonEridani/Gone.olean", remaining)
+        self.assertNotIn("build/lib/lean/EpsilonEridani/Old/Deep.olean", remaining)
+        self.assertNotIn("build/ir/EpsilonEridani/Gone.c.hash", remaining)
+        for kept in ("build/lib/lean/EpsilonEridani.olean", "build/lib/lean/EpsilonEridani/A.olean.server",
+                     "build/lib/lean/EpsilonEridani/A.olean.hash", "build/ir/EpsilonEridani/A.c",
                      "packages/mathlib/.lake/build/lib/lean/Mathlib/Gone.olean", "cache/artifacts/0123456789abcdef.olean"):
             self.assertIn(kept, remaining)
 
@@ -241,12 +241,12 @@ class Mount(unittest.TestCase):
         self.assertNotIn("upper_bytes", value)
 
     def test_module_stem(self):
-        self.assertEqual(shared_tree.module_stem("TauCeti/A/B.olean.server.hash"), "TauCeti/A/B")
-        self.assertEqual(shared_tree.module_stem("TauCeti.trace"), "TauCeti")
+        self.assertEqual(shared_tree.module_stem("EpsilonEridani/A/B.olean.server.hash"), "EpsilonEridani/A/B")
+        self.assertEqual(shared_tree.module_stem("EpsilonEridani.trace"), "EpsilonEridani")
         self.assertFalse(shared_tree.has_source(self.project, "Other/A"))
         self.assertFalse(shared_tree.has_source(self.project, ""))
-        (self.project / "TauCeti/L.lean").symlink_to(self.project / "TauCeti/A.lean")
-        self.assertFalse(shared_tree.has_source(self.project, "TauCeti/L"))
+        (self.project / "EpsilonEridani/L.lean").symlink_to(self.project / "EpsilonEridani/A.lean")
+        self.assertFalse(shared_tree.has_source(self.project, "EpsilonEridani/L"))
 
 
 REAL_OVERLAY = r"""
@@ -261,13 +261,13 @@ subprocess.run(["mount", "-o", "remount,bind,ro", tree], check=True)
 status = shared_tree.mount(project, root / "watchdog", root / "work/_shared-tree-overlay", root / "record.json",
                            tree=tree, key_tool=Path(sys.argv[3]), sudo=())
 lake = project / ".lake"
-olean = lake / "build/lib/lean/TauCeti/A.olean"
+olean = lake / "build/lib/lean/EpsilonEridani/A.olean"
 os.chmod(olean, 0o644)
 olean.write_text("poisoned")
-(lake / "build/lib/lean/TauCeti/A.trace").unlink()
-(lake / "build/lib/lean/TauCeti/New.olean").write_text("new")
+(lake / "build/lib/lean/EpsilonEridani/A.trace").unlink()
+(lake / "build/lib/lean/EpsilonEridani/New.olean").write_text("new")
 print(json.dumps(dict(status=status, record=json.loads((root / "record.json").read_text()),
-                      merged=olean.read_text(), gone=(lake / "build/lib/lean/TauCeti/Gone.olean").exists())))
+                      merged=olean.read_text(), gone=(lake / "build/lib/lean/EpsilonEridani/Gone.olean").exists())))
 """
 
 
@@ -295,9 +295,9 @@ class RealOverlay(unittest.TestCase):
             after = {str(p.relative_to(tree)): p.read_bytes() for p in tree.rglob("*") if p.is_file()}
             self.assertEqual(after, before)
             upper = root / "work/_shared-tree-overlay/upper"
-            self.assertEqual((upper / "build/lib/lean/TauCeti/A.olean").read_text(), "poisoned")
-            self.assertTrue((upper / "build/lib/lean/TauCeti/New.olean").is_file())
-            self.assertTrue((upper / "build/lib/lean/TauCeti/Gone.olean").is_char_device())
+            self.assertEqual((upper / "build/lib/lean/EpsilonEridani/A.olean").read_text(), "poisoned")
+            self.assertTrue((upper / "build/lib/lean/EpsilonEridani/New.olean").is_file())
+            self.assertTrue((upper / "build/lib/lean/EpsilonEridani/Gone.olean").is_char_device())
 
 
 class Workflow(unittest.TestCase):
@@ -320,7 +320,7 @@ class Workflow(unittest.TestCase):
         step = next(s for s in self.steps() if s.get("id") == "shared_tree")
         condition = step["if"]
         for term in ("env.IS_BATCH != 'true'", "env.BUMP != '1'", "startsWith(runner.name, 'fleet-')",
-                     "vars.TAUCETI_SHARED_TREE != 'off'", "env.INFRA != '1'"):
+                     "vars.EPSILONERIDANI_SHARED_TREE != 'off'", "env.INFRA != '1'"):
             self.assertIn(term, condition)
         self.assertIn("_shared-tree-overlay", step["run"])
 
@@ -330,7 +330,7 @@ class Workflow(unittest.TestCase):
         for step in self.steps():
             if "bwrap" in (step.get("run") or ""):
                 self.assertNotIn("SHARED_TREE_OVERLAY", step["run"])
-                self.assertNotIn("/opt/tauceti-shared-tree", step["run"])
+                self.assertNotIn("/opt/epsiloneridani-shared-tree", step["run"])
 
     def test_the_sandbox_learns_of_a_hit(self):
         build = next(s for s in self.steps() if s.get("id") == "sandbox_build")

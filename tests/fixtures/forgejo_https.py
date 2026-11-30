@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 from unittest.mock import patch
 
-from tauceti_tools.forge import Forge, ForgeError, Forgejo, RepositoryRef
+from epsiloneridani_tools.forge import Forge, ForgeError, Forgejo, RepositoryRef
 
 
 @contextlib.contextmanager

@@ -1,7 +1,7 @@
-"""Every place a TauCeti build runs leantar raises its stack limit first.
+"""Every place a EpsilonEridani build runs leantar raises its stack limit first.
 
 leantar 0.1.21 (Lean v4.37.0-rc1) recurses once per object in an olean's longest chain. For
-TauCeti.Algebra.Lie.F4.ModularLattice that needs about 11 MiB of stack to unpack and 14 MiB to
+EpsilonEridani.Algebra.Lie.F4.ModularLattice that needs about 11 MiB of stack to unpack and 14 MiB to
 pack, so at Linux's default 8 MiB it exits 139. A workflow step that missed the raise broke every
 API docs run for days (Nov 2026). The static checks below find any `lake build` that may restore or
 pack artifacts without the raise; the integration check (LEANTAR_STACK_INTEGRATION=1, with the
@@ -26,7 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
-SANDBOX_BUILD = ROOT / "tauceti_tools" / "assets" / "scripts" / "sandbox-build.sh"
+SANDBOX_BUILD = ROOT / "epsiloneridani_tools" / "assets" / "scripts" / "sandbox-build.sh"
 FIXTURE = ROOT / "tests" / "fixtures" / "leantar" / "9dc0e2c61f2c8dc3.ltar"
 FIXTURE_OLEAN_SHA256 = "774331ee38d09b184eff691d9b5c27801b06dc8c18c3ca731554310d6e99d1fc"
 RAISE = 'ulimit -s unlimited 2>/dev/null || ulimit -s "$(ulimit -H -s)" 2>/dev/null || true'
@@ -109,12 +109,12 @@ class RealArchive(unittest.TestCase):
     def unpack(self, prelude):
         tool = leantar()
         if tool is None:
-            self.fail("no leantar on PATH's toolchain; install TauCeti's toolchain first")
+            self.fail("no leantar on PATH's toolchain; install EpsilonEridani's toolchain first")
         work = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, work, True)
         (work / "lib").mkdir()
         (work / "ir").mkdir()
-        # Archives in TauCeti's cache are packed without their input hash; Lake supplies one.
+        # Archives in EpsilonEridani's cache are packed without their input hash; Lake supplies one.
         request = json.dumps([{"file": str(FIXTURE), "hash": "0000000000000001"}])
         script = f'{prelude}\nexec "$0" -C lib -C ir -x -j -'
         result = subprocess.run(["bash", "-c", script, str(tool)], cwd=work, input=request, text=True,

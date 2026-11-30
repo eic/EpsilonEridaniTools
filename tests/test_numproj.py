@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Numeric-projection rewriting (`tauceti-tools numproj`).
+"""Numeric-projection rewriting (`epsiloneridani-tools numproj`).
 
 The text rewriting runs everywhere. Set LEAN to an installed toolchain to also compile the scanner
 and run it on a core-only fixture."""
@@ -14,7 +14,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "tauceti_tools/assets/scripts/numproj_fix.py"
+SCRIPT = ROOT / "epsiloneridani_tools/assets/scripts/numproj_fix.py"
 LEAN = os.environ.get("LEAN") or shutil.which("lean")
 tool = runpy.run_path(str(SCRIPT))
 
@@ -223,7 +223,7 @@ class Scanner(unittest.TestCase):
         prefix = Path(subprocess.check_output([LEAN, "--print-prefix"], text=True).strip())
         cache = Path(cls.work.name) / "cache"
         cache.mkdir(mode=0o700)
-        with patch.dict(os.environ, TAUCETI_NUMPROJ_CACHE=str(cache), PATH=f"{prefix / 'bin'}:{os.environ['PATH']}"):
+        with patch.dict(os.environ, EPSILONERIDANI_NUMPROJ_CACHE=str(cache), PATH=f"{prefix / 'bin'}:{os.environ['PATH']}"):
             cls.binary = tool["scanner"]()
 
     @classmethod
@@ -406,7 +406,7 @@ class Scanner(unittest.TestCase):
 
 class Command(unittest.TestCase):
     def test_options_reach_the_script(self):
-        from tauceti_tools import cli
+        from epsiloneridani_tools import cli
 
         with patch("subprocess.call", return_value=0) as call:
             self.assertEqual(cli.main(["numproj", "--jobs", "2", "--base", "HEAD"]), 0)

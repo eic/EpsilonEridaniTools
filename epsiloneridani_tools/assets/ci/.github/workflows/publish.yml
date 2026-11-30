@@ -1,0 +1,46 @@
+name: publish
+
+# After collection (plus a three-hour fallback): rebuild the database and publish the `db` release's
+# `ci.sqlite.gz`, which the EpsilonEridani site's CI page downloads. The database is derived; the
+# records in git are the source of truth.
+
+on:
+  workflow_run:
+    workflows: [collect, backfill]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "50 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Build the database
+        run: |
+          python3 -m collector.build_db --out db/ci.sqlite
+          sqlite3 db/ci.sqlite "SELECT 'runs', COUNT(*) FROM runs UNION ALL SELECT 'jobs', COUNT(*) FROM jobs;" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          gzip -9 -k db/ci.sqlite
+          python3 -m analysis.report --db db/ci.sqlite --out db/REPORT.md
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view db >/dev/null 2>&1 \
+            || gh release create db --title "CI database" \
+                 --notes "SQLite database of every recorded CI run. Rebuilt after collection from records/; see README."
+          gh release upload db db/ci.sqlite.gz db/REPORT.md --clobber

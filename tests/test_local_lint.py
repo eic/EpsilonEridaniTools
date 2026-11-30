@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import importlib.machinery
 import importlib.util
 
-HELPER = Path(__file__).resolve().parents[1] / "tauceti_tools/assets/scripts/local_lint.py"
+HELPER = Path(__file__).resolve().parents[1] / "epsiloneridani_tools/assets/scripts/local_lint.py"
 loader = importlib.machinery.SourceFileLoader("local_lint", str(HELPER))
 spec = importlib.util.spec_from_loader(loader.name, loader)
 lint = importlib.util.module_from_spec(spec)
@@ -47,11 +47,11 @@ class LocalLint(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as t:
             directory = Path(t)
-            shutil.copyfile(HELPER, directory / "tauceti-local-lint")
+            shutil.copyfile(HELPER, directory / "epsiloneridani-local-lint")
             modules = directory / "modules.txt"
             modules.write_text("\n")
             result = subprocess.run(
-                [sys.executable, "-I", str(directory / "tauceti-local-lint"), "--modules", str(modules)],
+                [sys.executable, "-I", str(directory / "epsiloneridani-local-lint"), "--modules", str(modules)],
                 cwd=directory,
                 env={"PATH": os.environ["PATH"]},
                 capture_output=True,
@@ -92,10 +92,10 @@ class LocalLint(unittest.TestCase):
                 os.chdir(before)
 
 
-@unittest.skipUnless(os.environ.get("TAUCETI_LOCAL_LINT_FIXTURE"), "set a cached Lean project for native checks")
+@unittest.skipUnless(os.environ.get("EPSILONERIDANI_LOCAL_LINT_FIXTURE"), "set a cached Lean project for native checks")
 class NativeLint(unittest.TestCase):
     def test_real_scoped_documentation_and_environment_checks(self):
-        project = Path(os.environ["TAUCETI_LOCAL_LINT_FIXTURE"])
+        project = Path(os.environ["EPSILONERIDANI_LOCAL_LINT_FIXTURE"])
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)
             batteries = (project / ".lake/packages/batteries").resolve()
@@ -128,7 +128,7 @@ class NativeLint(unittest.TestCase):
                 "import Batteries.Tactic.Lint\nnamespace Foreign\n/-- Documented definition with a new exemption. -/\n@[nolint unusedArguments] def nolintDef : Nat := 5\nend Foreign\n"
             )
             (root / "Fixture/Unrelated.lean").write_text("this file must never be imported or built\n")
-            env = dict(os.environ, TAUCETI_LOCAL_LINT_CACHE=str(root / "checker-cache"))
+            env = dict(os.environ, EPSILONERIDANI_LOCAL_LINT_CACHE=str(root / "checker-cache"))
             (root / ".lake/packages").mkdir(parents=True)
             (root / ".lake/packages/batteries").symlink_to(batteries, target_is_directory=True)
             subprocess.run(

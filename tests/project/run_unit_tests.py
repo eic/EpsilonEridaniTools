@@ -1,9 +1,9 @@
-"""Run this revision's script unit tests inside a TauCeti checkout.
+"""Run this revision's script unit tests inside a EpsilonEridani checkout.
 
 Usage: python3 tests/project/run_unit_tests.py PROJECT
 
-PROJECT is a TauCeti checkout whose `scripts/` already holds this revision's materialized scripts
-(the `setup` action does that). The tests in `tauceti/` check workflows that stay in TauCeti; they
+PROJECT is a EpsilonEridani checkout whose `scripts/` already holds this revision's materialized scripts
+(the `setup` action does that). The tests in `epsiloneridani/` check workflows that stay in EpsilonEridani; they
 are copied into `PROJECT/scripts/` and run against PROJECT's own `.github/`.
 
 Tests that need Lean, Lake or bwrap (`test_check_imports.py`, `test_ci_checkout.py`,
@@ -41,10 +41,10 @@ pr_status/test_pr_labels.py pr_status/test_readiness.py
 pr_status/test_zulip.py
 """.split()
 
-TAUCETI_TESTS = sorted(path.name for path in (HERE / "tauceti").glob("test_*.py"))
+EPSILONERIDANI_TESTS = sorted(path.name for path in (HERE / "epsiloneridani").glob("test_*.py"))
 
-# These cases assert TauCeti workflow YAML or TauCeti source that no longer matches this
-# revision's copy of the test. TauCeti's own diverged copies of these files are being deleted.
+# These cases assert EpsilonEridani workflow YAML or EpsilonEridani source that no longer matches this
+# revision's copy of the test. EpsilonEridani's own diverged copies of these files are being deleted.
 DESELECTED = {
     "test_bors_scope_approval.py": ["WorkflowTests.test_human_approval_only_waives_paths"],
     "test_check_expired_mathlib_shims.py": [
@@ -66,7 +66,7 @@ DESELECTED = {
         "Recovery.test_workflow_preserves_app_writes_and_filters_title_edits"],
 }
 
-# These cases assert the literal text of TauCeti's own pr-build.yml (its `TauCeti` paths, triggers,
+# These cases assert the literal text of EpsilonEridani's own pr-build.yml (its `EpsilonEridani` paths, triggers,
 # title and local action paths). Once that file is a stub, they would read this revision's
 # parameterised copy instead, which tests/test_*.py check directly.
 STUB_DESELECTED = {
@@ -106,21 +106,21 @@ sys.exit(not unittest.TextTestRunner().run(suite).wasSuccessful())
 
 def stubs(project):
     """This repository's workflows that the project calls, where the project's file of the same name
-    is absent or itself only calls ours (pr-build.yml, or nightly-verify.yml once TauCeti's
+    is absent or itself only calls ours (pr-build.yml, or nightly-verify.yml once EpsilonEridani's
     nightly-verify-schedule.yml calls it here)."""
     workflows = project / ".github/workflows"
     called = set()
     for path in workflows.glob("*.yml"):
-        called.update(re.findall(r"TauCetiTools/\.github/workflows/([\w.-]+\.yml)@", path.read_text()))
+        called.update(re.findall(r"EpsilonEridaniTools/\.github/workflows/([\w.-]+\.yml)@", path.read_text()))
     return sorted(name for name in called if not (workflows / name).exists()
-                  or f"TauCetiTools/.github/workflows/{name}@" in (workflows / name).read_text())
+                  or f"EpsilonEridaniTools/.github/workflows/{name}@" in (workflows / name).read_text())
 
 
 def use_this_revisions_workflows(project):
     """Test this revision's workflows in place of the project's stubs that call them.
 
     The workflow tests read `.github/workflows/<name>.yml` from the project. When the project calls
-    TauCetiTools' `<name>.yml` and its own file of that name is a stub or absent, put this
+    EpsilonEridaniTools' `<name>.yml` and its own file of that name is a stub or absent, put this
     revision's copy (and, for pr-build, the actions it uses) there, so the tests check what the
     project runs.
     """
@@ -149,11 +149,11 @@ def main(project):
         for name, cases in STUB_DESELECTED.items():
             deselected[name] = deselected.get(name, []) + cases
     scripts = project / "scripts"
-    for path in sorted((HERE / "tauceti").iterdir()):
+    for path in sorted((HERE / "epsiloneridani").iterdir()):
         shutil.copyfile(path, scripts / path.name)
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(["scripts", ".", os.environ.get("PYTHONPATH", "")]))
     commands = []
-    for name in TOOLS_TESTS + TAUCETI_TESTS:
+    for name in TOOLS_TESTS + EPSILONERIDANI_TESTS:
         path = f"scripts/{name}"
         skip = deselected.get(name)
         commands.append([sys.executable, "-c", FILTERED, path, *skip] if skip else [sys.executable, path])

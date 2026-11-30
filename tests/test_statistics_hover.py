@@ -9,7 +9,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "tauceti_tools/assets/scripts"
+SCRIPTS = Path(__file__).resolve().parents[1] / "epsiloneridani_tools/assets/scripts"
 sys.path.insert(0, str(SCRIPTS))
 import chart_style
 import loc_graph

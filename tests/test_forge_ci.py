@@ -15,10 +15,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tauceti_tools.forge import ForgeError, Unsupported
-from tauceti_tools.forge_cli import run
-from tauceti_tools.forge_command import parse_command
-from tauceti_tools.project import ConfigError
+from epsiloneridani_tools.forge import ForgeError, Unsupported
+from epsiloneridani_tools.forge_cli import run
+from epsiloneridani_tools.forge_command import parse_command
+from epsiloneridani_tools.project import ConfigError
 
 CONFIG = '''schema_version = 2
 [forges.source]
@@ -40,13 +40,13 @@ class CIRouting(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.config = Path(self.temp.name) / "project.toml"
         self.config.write_text(CONFIG)
-        self.env = {"TAUCETI_FORGEJO_TOKEN_FILE": "/must-not-open"}
+        self.env = {"EPSILONERIDANI_FORGEJO_TOKEN_FILE": "/must-not-open"}
 
     def invoke(self, argv, env=None):
         with (
-            patch("tauceti_tools.forge_cli._delegate", return_value=17) as delegate,
-            patch("tauceti_tools.forge_cli.Forgejo") as forgejo,
-            patch("tauceti_tools.forge_cli._checkout_repository") as checkout,
+            patch("epsiloneridani_tools.forge_cli._delegate", return_value=17) as delegate,
+            patch("epsiloneridani_tools.forge_cli.Forgejo") as forgejo,
+            patch("epsiloneridani_tools.forge_cli._checkout_repository") as checkout,
         ):
             result = run(["--conf", str(self.config), *argv], environment=self.env if env is None else env)
         self.assertEqual(result, 17)
@@ -58,8 +58,8 @@ class CIRouting(unittest.TestCase):
 
     def refuse(self, argv, env=None, error=Unsupported, message=""):
         with (
-            patch("tauceti_tools.forge_cli._delegate") as delegate,
-            patch("tauceti_tools.forge_cli.Forgejo") as forgejo,
+            patch("epsiloneridani_tools.forge_cli._delegate") as delegate,
+            patch("epsiloneridani_tools.forge_cli.Forgejo") as forgejo,
             self.assertRaisesRegex(error, message),
         ):
             run(["--conf", str(self.config), *argv], environment=self.env if env is None else env)
@@ -90,7 +90,7 @@ class CIRouting(unittest.TestCase):
                 env = self.invoke(argv)
                 self.assertEqual(env["GH_HOST"], "github.com")
                 self.assertEqual(env["GH_REPO"], "github.com/one/Project")
-                self.assertEqual(self.env, {"TAUCETI_FORGEJO_TOKEN_FILE": "/must-not-open"})
+                self.assertEqual(self.env, {"EPSILONERIDANI_FORGEJO_TOKEN_FILE": "/must-not-open"})
 
     def test_source_backed_command_cases(self):
         cases = json.loads((Path(__file__).parent / "fixtures" / "forge_ci_commands.json").read_text())
@@ -186,15 +186,15 @@ class CIRouting(unittest.TestCase):
         )
         argv = ["run", "view", "123", "-R", "ghe.example.org/one/Project"]
         env = {**self.env, "GH_ENTERPRISE_TOKEN": "test-only-sentinel"}
-        self.refuse(argv, env, error=ForgeError, message="TAUCETI_GITHUB_ORIGIN")
-        self.refuse(argv, {**env, "TAUCETI_GITHUB_ORIGIN": "https://github.com"}, error=ForgeError, message="TAUCETI_GITHUB_ORIGIN")
-        delegated = self.invoke(argv, {**env, "TAUCETI_GITHUB_ORIGIN": "https://ghe.example.org"})
+        self.refuse(argv, env, error=ForgeError, message="EPSILONERIDANI_GITHUB_ORIGIN")
+        self.refuse(argv, {**env, "EPSILONERIDANI_GITHUB_ORIGIN": "https://github.com"}, error=ForgeError, message="EPSILONERIDANI_GITHUB_ORIGIN")
+        delegated = self.invoke(argv, {**env, "EPSILONERIDANI_GITHUB_ORIGIN": "https://ghe.example.org"})
         self.assertEqual(delegated["GH_HOST"], "ghe.example.org")
 
     def test_all_github_projects_retain_unrestricted_native_commands(self):
         self.config.write_text(CONFIG.replace('kind = "forgejo"', 'kind = "github"').replace('https://git.example.org', 'https://github.com'))
         argv = ["run", "future-command", "--future-flag"]
-        with patch("tauceti_tools.forge_cli._delegate", return_value=0) as delegate:
+        with patch("epsiloneridani_tools.forge_cli._delegate", return_value=0) as delegate:
             self.assertEqual(run(["--conf", str(self.config), *argv], environment={}), 0)
         delegate.assert_called_once_with(argv, {})
 
@@ -209,8 +209,8 @@ sys.exit(7)
         native.chmod(0o700)
         argv = ["workflow", "run", "build.yml", "--json", "-Rgithub.com/one/Project"]
         result = subprocess.run(
-            [sys.executable, "-m", "tauceti_tools.forge_cli", "--conf", str(self.config), *argv],
-            env={"PATH": os.defpath, **self.env, "TAUCETI_REAL_GH": str(native)},
+            [sys.executable, "-m", "epsiloneridani_tools.forge_cli", "--conf", str(self.config), *argv],
+            env={"PATH": os.defpath, **self.env, "EPSILONERIDANI_REAL_GH": str(native)},
             cwd=Path(__file__).resolve().parents[1],
             input='{"request":"--repo=git.example.org/attacker/project"}\n', text=True, capture_output=True,
         )
@@ -222,15 +222,15 @@ sys.exit(7)
         })
 
     def test_interrupt_before_native_execution_is_clean(self):
-        from tauceti_tools.forge_cli import main
+        from epsiloneridani_tools.forge_cli import main
 
         stderr = io.StringIO()
         with (
-            patch("tauceti_tools.forge_cli.load", side_effect=KeyboardInterrupt),
-            patch("sys.argv", ["tauceti-gh", "--conf", str(self.config), "run", "watch", "123"]),
-            patch("tauceti_tools.forge_cli.os.execvpe", side_effect=AssertionError("unexpected native exec")),
-            patch("tauceti_tools.forge_cli.signal.signal") as disposition,
-            patch("tauceti_tools.forge_cli.os.kill") as terminate,
+            patch("epsiloneridani_tools.forge_cli.load", side_effect=KeyboardInterrupt),
+            patch("sys.argv", ["epsiloneridani-gh", "--conf", str(self.config), "run", "watch", "123"]),
+            patch("epsiloneridani_tools.forge_cli.os.execvpe", side_effect=AssertionError("unexpected native exec")),
+            patch("epsiloneridani_tools.forge_cli.signal.signal") as disposition,
+            patch("epsiloneridani_tools.forge_cli.os.kill") as terminate,
             contextlib.redirect_stderr(stderr),
         ):
             self.assertEqual(main(), 130)
@@ -255,8 +255,8 @@ else:
         for mode, status in [("TERM", -signal.SIGTERM), ("INT", -signal.SIGINT)]:
             with self.subTest(mode=mode):
                 result = subprocess.run(
-                    [sys.executable, "-m", "tauceti_tools.forge_cli", "--conf", str(self.config), "run", "watch", "123"],
-                    env={"PATH": os.defpath, "TAUCETI_REAL_GH": str(native), "TEST_NATIVE_SIGNAL": mode},
+                    [sys.executable, "-m", "epsiloneridani_tools.forge_cli", "--conf", str(self.config), "run", "watch", "123"],
+                    env={"PATH": os.defpath, "EPSILONERIDANI_REAL_GH": str(native), "TEST_NATIVE_SIGNAL": mode},
                     cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, timeout=15,
                 )
                 self.assertEqual(result.returncode, status, result.stderr)
@@ -274,8 +274,8 @@ time.sleep(60)
         native.chmod(0o700)
         for termination in [signal.SIGTERM, signal.SIGKILL]:
             with self.subTest(termination=termination), subprocess.Popen(
-                [sys.executable, "-m", "tauceti_tools.forge_cli", "--conf", str(self.config), "run", "watch", "123"],
-                env={"PATH": os.defpath, "TAUCETI_REAL_GH": str(native)},
+                [sys.executable, "-m", "epsiloneridani_tools.forge_cli", "--conf", str(self.config), "run", "watch", "123"],
+                env={"PATH": os.defpath, "EPSILONERIDANI_REAL_GH": str(native)},
                 cwd=Path(__file__).resolve().parents[1], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                 start_new_session=True,
             ) as process:
@@ -306,10 +306,10 @@ time.sleep(60)
             self.skipTest("native cat unavailable")
         native.write_text("#!/bin/sh\nexec " + shlex.quote(cat) + " /proc/self/status\n")
         native.chmod(0o700)
-        env = {"PATH": os.defpath, "TAUCETI_REAL_GH": str(native)}
+        env = {"PATH": os.defpath, "EPSILONERIDANI_REAL_GH": str(native)}
         direct = subprocess.run([str(native)], env=env, capture_output=True, text=True, check=True, timeout=10)
         delegated = subprocess.run(
-            [sys.executable, "-m", "tauceti_tools.forge_cli", "--conf", str(self.config), "run", "list"],
+            [sys.executable, "-m", "epsiloneridani_tools.forge_cli", "--conf", str(self.config), "run", "list"],
             env=env, cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, check=True, timeout=10,
         )
 

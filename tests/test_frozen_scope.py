@@ -10,7 +10,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-SCRIPTS = Path(__file__).resolve().parents[1] / 'tauceti_tools/assets/scripts'
+SCRIPTS = Path(__file__).resolve().parents[1] / 'epsiloneridani_tools/assets/scripts'
 sys.path.insert(0, str(SCRIPTS))
 import bors_observation as authority
 import bors_scope_approval as policy
@@ -29,11 +29,11 @@ class FrozenTests(unittest.TestCase):
         self.objects = {}
         self.calls = []
         self.admin = True
-        self.data = dict(schema='tauceti-bors.observation/v1', repo=policy.REPO, base='main',
+        self.data = dict(schema='epsiloneridani-bors.observation/v1', repo=policy.REPO, base='main',
             scope_approvals=[], requested_batch=dict(id=37, state='running', base='main',
                 base_sha=BASE, head_sha=TIP, members=[dict(pr=1, head_sha=HEAD)]))
-        self.files(BASE, {'scripts/x': ('old', '100644'), 'TauCeti/Old.lean': ('old', '100644')})
-        self.files(HEAD, {'scripts/x': ('new', '100644'), 'TauCeti/New.lean': ('new', '100644')})
+        self.files(BASE, {'scripts/x': ('old', '100644'), 'EpsilonEridani/Old.lean': ('old', '100644')})
+        self.files(HEAD, {'scripts/x': ('new', '100644'), 'EpsilonEridani/New.lean': ('new', '100644')})
         self.approve()
         self.refresh = lambda: (copy.deepcopy(self.data), authority.FROZEN_ADMISSION)
 
@@ -120,14 +120,14 @@ class FrozenTests(unittest.TestCase):
 
     def test_tree_diff_modes_renames_deletions_symlinks_and_submodules(self):
         cases = [
-            ({'scripts/x': ('x', '100644')}, {'TauCeti/X': ('x', '100644')}, {'scripts/x'}),
+            ({'scripts/x': ('x', '100644')}, {'EpsilonEridani/X': ('x', '100644')}, {'scripts/x'}),
             ({'.github/x': ('x', '100644')}, {}, {'.github/x'}),
             ({'scripts/x': ('x', '100644')}, {'scripts/x': ('x', '100755')}, {'scripts/x'}),
-            ({}, {'root-link': ('TauCeti/X', '120000')}, {'root-link'}),
+            ({}, {'root-link': ('EpsilonEridani/X', '120000')}, {'root-link'}),
             ({'scripts/x': ('x', '100644')}, {'scripts/x/child': ('x', '100644')}, {'scripts/x', 'scripts/x/child'}),
             ({}, {'dependency': ('commit', '160000')}, {'dependency'}),
             ({}, {'docbuild/docs/references.bib': ('x', '100644'), 'docbuild/other': ('x', '100644')}, {'docbuild/other'}),
-            ({'TauCeti': ('x', '120000')}, {'TauCeti/X': ('x', '100644')}, {'TauCeti'}),
+            ({'EpsilonEridani': ('x', '120000')}, {'EpsilonEridani/X': ('x', '100644')}, {'EpsilonEridani'}),
             ({'lean-toolchain': ('x', '100644')}, {'lean-toolchain/child': ('x', '100644')}, {'lean-toolchain/child'}),
         ]
         for before, after, expected in cases:
@@ -136,13 +136,13 @@ class FrozenTests(unittest.TestCase):
             self.assertEqual(policy.ImmutablePaths(self.api).changed(HEAD, BASE), expected)
 
     def test_unapproved_restricted_member_rejected_even_with_over_300_files(self):
-        self.files(HEAD, {**{f'TauCeti/F{i}.lean': ('x', '100644') for i in range(3500)},
+        self.files(HEAD, {**{f'EpsilonEridani/F{i}.lean': ('x', '100644') for i in range(3500)},
                           'scripts/x': ('new', '100644')})
         self.assertTrue(self.verify())
         self.data['scope_approvals'] = []
         self.assertFalse(self.verify())
-        self.files(BASE, {}); self.files(HEAD, {f'TauCeti/F{i}': ('x', '100644') for i in range(3500)})
-        self.assertTrue(self.verify(paths=['TauCeti/F3499']))
+        self.files(BASE, {}); self.files(HEAD, {f'EpsilonEridani/F{i}': ('x', '100644') for i in range(3500)})
+        self.assertTrue(self.verify(paths=['EpsilonEridani/F3499']))
 
     def test_truncated_invalid_or_duplicate_tree_entries_fail_closed(self):
         root = self.objects[f'git/commits/{HEAD}']['tree']['sha']
@@ -165,20 +165,20 @@ class FrozenTests(unittest.TestCase):
 
     def test_large_batch_shared_objects_are_cached_and_every_member_checked(self):
         self.data['requested_batch']['members'] = [dict(pr=n, head_sha=HEAD) for n in range(1, 1201)]
-        self.files(BASE, {}); self.files(HEAD, {'TauCeti/x': ('x', '100644')})
+        self.files(BASE, {}); self.files(HEAD, {'EpsilonEridani/x': ('x', '100644')})
         self.data['scope_approvals'] = []
-        self.assertTrue(self.verify(paths=['TauCeti/x']))
+        self.assertTrue(self.verify(paths=['EpsilonEridani/x']))
         self.assertEqual(sum(p.startswith('compare/') for p in self.calls), 1200)
         self.assertLess(len(self.calls), 1210)
         self.data['requested_batch']['members'][-1]['head_sha'] = 'invalid'
-        self.assertFalse(self.verify(paths=['TauCeti/x']))
+        self.assertFalse(self.verify(paths=['EpsilonEridani/x']))
 
     def distinct_members(self, count):
         self.files(BASE, {})
         heads = []
         for n in range(1, count + 1):
             head = oid(f'member-{n}')
-            self.files(head, {f'TauCeti/M{n}.lean': ('x', '100644')})
+            self.files(head, {f'EpsilonEridani/M{n}.lean': ('x', '100644')})
             heads.append(head)
         self.data['requested_batch']['members'] = [dict(pr=n, head_sha=h) for n, h in enumerate(heads, 1)]
         self.data['scope_approvals'] = []
@@ -196,15 +196,15 @@ class FrozenTests(unittest.TestCase):
             finally:
                 with lock:
                     active[0] -= 1
-        self.assertTrue(self.verify(paths=['TauCeti/M1.lean'], api=slow))
+        self.assertTrue(self.verify(paths=['EpsilonEridani/M1.lean'], api=slow))
         self.assertGreater(peak[0], 1)
         self.assertEqual(sum(p.startswith('compare/') for p in self.calls), 40)
         self.assertEqual(len(self.calls), len(set(self.calls)))
 
     def test_unchanged_member_trees_are_not_prefetched(self):
-        self.files(BASE, {'TauCeti/X.lean': ('same', '100644')})
-        self.files(HEAD, {'TauCeti/X.lean': ('same', '100644')})
-        self.assertTrue(self.verify(paths=['TauCeti/X.lean']))
+        self.files(BASE, {'EpsilonEridani/X.lean': ('same', '100644')})
+        self.files(HEAD, {'EpsilonEridani/X.lean': ('same', '100644')})
+        self.assertTrue(self.verify(paths=['EpsilonEridani/X.lean']))
         self.assertFalse(any(p.startswith('git/trees/') for p in self.calls))
 
     def test_prefetched_outcomes_replay_exactly_as_serial_reads(self):
@@ -221,14 +221,14 @@ class FrozenTests(unittest.TestCase):
                 return self.api(path)
             self.calls.clear()
             with self.assertRaises(expected):
-                self.verify(paths=['TauCeti/M1.lean'], api=once)
+                self.verify(paths=['EpsilonEridani/M1.lean'], api=once)
         for comparison in [None, dict(merge_base_commit=['invalid']), dict(merge_base_commit=None)]:
             def odd(path, comparison=comparison):
                 if path == f'compare/{BASE}...{heads[3]}?per_page=1':
                     return comparison
                 return self.api(path)
             with self.assertRaises(ValueError):
-                self.verify(paths=['TauCeti/M1.lean'], api=odd)
+                self.verify(paths=['EpsilonEridani/M1.lean'], api=odd)
 
     def test_no_speculative_reads_after_a_failure_or_for_a_malformed_batch(self):
         heads = self.distinct_members(200)
@@ -239,16 +239,16 @@ class FrozenTests(unittest.TestCase):
             time.sleep(0.002)
             return self.api(path)
         with self.assertRaises(APIError):
-            self.verify(paths=['TauCeti/M1.lean'], api=failing)
+            self.verify(paths=['EpsilonEridani/M1.lean'], api=failing)
         self.assertLess(sum(p.startswith('compare/') for p in self.calls), 100)
         self.calls.clear()
         self.data['requested_batch']['members'][0]['head_sha'] = 'invalid'
-        self.assertFalse(self.verify(paths=['TauCeti/M1.lean']))
+        self.assertFalse(self.verify(paths=['EpsilonEridani/M1.lean']))
         self.assertEqual(self.calls, [])
 
 class AuthorityTests(unittest.TestCase):
     def test_header_only_capability_redirect_and_duplicates(self):
-        data = dict(schema='tauceti-bors.observation/v1', repo=policy.REPO, base='main',
+        data = dict(schema='epsiloneridani-bors.observation/v1', repo=policy.REPO, base='main',
                     frozen_admission=authority.FROZEN_ADMISSION)
         with patch.object(authority.urllib.request, 'urlopen') as opened:
             response = opened.return_value.__enter__.return_value

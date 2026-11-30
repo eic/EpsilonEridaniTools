@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tauceti_tools.git_inputs import _git, changed_paths, snapshot, merge_base
+from epsiloneridani_tools.git_inputs import _git, changed_paths, snapshot, merge_base
 
 
 class GitInputs(unittest.TestCase):
@@ -41,7 +41,7 @@ class GitInputs(unittest.TestCase):
             def warm(repo, args, *a, **kw):
                 self.assertNotEqual(args[0], 'fetch', 'verified cached ancestry must need no network')
                 return _git(repo, args, *a, **kw)
-            with patch('tauceti_tools.git_inputs._git', side_effect=warm):
+            with patch('epsiloneridani_tools.git_inputs._git', side_effect=warm):
                 self.assertEqual(merge_base(source, main, head, cache_dir=cache), base)
                 self.assertEqual(merge_base(source, first, head, cache_dir=cache), first)
             git('checkout', '-q', 'main')
@@ -70,8 +70,8 @@ class GitInputs(unittest.TestCase):
             git("-C", source, "commit", "-qam", "first head")
             first = git("-C", source, "rev-parse", "HEAD")
             with snapshot(str(source), base, first, cache_dir=cache, complete=True) as (repo, env):
-                self.assertEqual(_git(repo, ["rev-parse", "refs/tauceti/review/head"], env, 10).decode().strip(), first)
-                self.assertEqual(_git(repo, ["rev-list", "--count", "refs/tauceti/review/base"], env, 10).strip(), b"1")
+                self.assertEqual(_git(repo, ["rev-parse", "refs/epsiloneridani/review/head"], env, 10).decode().strip(), first)
+                self.assertEqual(_git(repo, ["rev-list", "--count", "refs/epsiloneridani/review/base"], env, 10).strip(), b"1")
 
             def objects():
                 values = dict(line.split(": ", 1) for line in git("-C", cache, "count-objects", "-v").splitlines())
@@ -83,7 +83,7 @@ class GitInputs(unittest.TestCase):
             second = git("-C", source, "rev-parse", "HEAD")
             with snapshot(str(source), base, second, cache_dir=cache, complete=True) as (repo, env):
                 self.assertEqual(
-                    _git(repo, ["rev-parse", "refs/tauceti/review/head"], env, 10).decode().strip(), second
+                    _git(repo, ["rev-parse", "refs/epsiloneridani/review/head"], env, 10).decode().strip(), second
                 )
             self.assertLess(objects() - before, 10, "second review transferred the unchanged snapshot again")
 
@@ -114,7 +114,7 @@ class GitInputs(unittest.TestCase):
             second = commit("second")
             with snapshot(str(source), base, second, cache_dir=cache, complete=True) as (repo, env):
                 self.assertEqual(
-                    _git(repo, ["rev-parse", "refs/tauceti/review/head"], env, 10).decode().strip(), second
+                    _git(repo, ["rev-parse", "refs/epsiloneridani/review/head"], env, 10).decode().strip(), second
                 )
             self.assertFalse((cache / "shallow.lock").exists())
 
@@ -142,7 +142,7 @@ class GitInputs(unittest.TestCase):
                     sys.executable,
                     "-c",
                     "import sys\n"
-                    "from tauceti_tools.git_inputs import _git, snapshot\n"
+                    "from epsiloneridani_tools.git_inputs import _git, snapshot\n"
                     "with snapshot(sys.argv[1], sys.argv[2], sys.argv[2], cache_dir=sys.argv[3]) as (repo, env):\n"
                     "    _git(repo, ['hold'], env, None, config=(f'alias.hold=!echo $$ > {sys.argv[4]}; exec sleep 60',))\n",
                     str(source),

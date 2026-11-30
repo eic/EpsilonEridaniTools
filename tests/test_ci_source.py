@@ -16,9 +16,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
-from tauceti_tools.forge import GITHUB, Forge, RepositoryRef
+from epsiloneridani_tools.forge import GITHUB, Forge, RepositoryRef
 
-SCRIPTS = Path(__file__).parents[1] / "tauceti_tools/assets/scripts"
+SCRIPTS = Path(__file__).parents[1] / "epsiloneridani_tools/assets/scripts"
 sys.path.insert(0, str(SCRIPTS))
 checkout = importlib.import_module("ci_checkout")
 ci_git = importlib.import_module("ci_git")

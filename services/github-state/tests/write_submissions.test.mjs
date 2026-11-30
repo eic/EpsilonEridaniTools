@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {fixture} from './pr_refresh_fixture.mjs';
 const transport='service-binding-v2',url='https://bors.test/receipts';
-const receipts=()=>Response.json({schema:'tauceti-bors.candidates/v1',repo:'org/repo',base:'main',timestamp_unit:'unix_microseconds',candidates:[]});
+const receipts=()=>Response.json({schema:'epsiloneridani-bors.candidates/v1',repo:'org/repo',base:'main',timestamp_unit:'unix_microseconds',candidates:[]});
 async function configured(){
  const f=await fixture();await f.state.setMeta('repository',{id:'100',name:'org/repo',installation:'200',bors_receipts_url:url});
  let reads=0;

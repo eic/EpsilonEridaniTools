@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "tauceti_tools/assets/scripts"
+SCRIPTS = Path(__file__).resolve().parents[1] / "epsiloneridani_tools/assets/scripts"
 sys.path.insert(0, str(SCRIPTS))
 import github_api as api
 import finalize_batch as finalizer
@@ -82,7 +82,7 @@ class CIAPI(unittest.TestCase):
                     api.GitHub(max_wait=180).request("GET", "repos/o/r/actions/runs/1")
             request.assert_called_once()
             sleep.assert_not_called()
-            self.assertEqual(envfile.read_text(), "TAUCETI_CI_QUOTA_UNAVAILABLE=1\n")
+            self.assertEqual(envfile.read_text(), "EPSILONERIDANI_CI_QUOTA_UNAVAILABLE=1\n")
 
     def test_invalid_reset_never_licenses_fast_retry(self):
         for reset in ["broken", "nan", "inf"]:
@@ -133,13 +133,13 @@ class CIAPI(unittest.TestCase):
                    PUBLICATION_REQUIRED="true", BORS_STAGING="false")
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "intent.json"
-            with patch.dict(os.environ, dict(env, TAUCETI_STATUS_INTENT=str(path)), clear=True), \
+            with patch.dict(os.environ, dict(env, EPSILONERIDANI_STATUS_INTENT=str(path)), clear=True), \
                  patch.object(finalizer, "terminal_state", side_effect=api.Deferred("ci-read", api.time.time() + 4000)), \
                  patch.object(finalizer, "publish") as publish, contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(finalizer.main(), 75)
             publish.assert_not_called()
             intent = json.loads(path.read_text())
-            self.assertEqual(intent["schema"], "tauceti-ci.finalization-intent/v1")
+            self.assertEqual(intent["schema"], "epsiloneridani-ci.finalization-intent/v1")
             self.assertEqual(intent["evidence"]["BUILD_STATE"], "success")
             with patch.dict(os.environ, CI_STATUS_SOURCE_RUN_ID="13"), \
                  patch.object(finalizer, "terminal_state") as evidence, self.assertRaises(ValueError):
@@ -167,7 +167,7 @@ class CIAPI(unittest.TestCase):
     def test_required_status_retries_without_rebuilding(self):
         env = dict(STATUS_SHA="a" * 40, GITHUB_RUN_ID="12", GITHUB_RUN_ATTEMPT="2")
         payload = dict(state="success", context="build", description="ok",
-                       target_url="https://github.com/TauCetiProject/TauCeti/actions/runs/12")
+                       target_url="https://github.com/eic/EpsilonEridani/actions/runs/12")
         intent = finalizer.status_intent(env, payload)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "intent.json"

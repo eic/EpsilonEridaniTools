@@ -2,7 +2,7 @@
 import sys
 import unittest
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tauceti_tools/assets/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "epsiloneridani_tools/assets/scripts"))
 import test_ci_graphs
 
 
@@ -13,9 +13,9 @@ def load_tests(loader, tests, pattern):
 
 class RunnerIdentityTests(unittest.TestCase):
     def test_older_runner_names_and_conflicting_evidence(self):
-        from tauceti_tools.assets.scripts.ci_runners import reporting_kind
+        from epsiloneridani_tools.assets.scripts.ci_runners import reporting_kind
         name = "fleet-11e2756fc110-5b75de8785749239"
-        self.assertEqual(reporting_kind("self-hosted", ["tauceti-fleet"], name), "leanfro")
+        self.assertEqual(reporting_kind("self-hosted", ["epsiloneridani-fleet"], name), "leanfro")
         self.assertEqual(reporting_kind("self-hosted", ["fleet-host-chris-server"], name), "self-hosted")
         self.assertEqual(reporting_kind("github", [], name), "github")
         self.assertEqual(reporting_kind("self-hosted", [], "not-a-fleet-runner"), "self-hosted")
@@ -24,14 +24,14 @@ class RunnerIdentityTests(unittest.TestCase):
         import sqlite3
         import tempfile
         from unittest.mock import patch
-        from tauceti_tools.collector import build_db
-        record = {"repo": "TauCeti", "run_id": 1, "run_attempt": 1,
+        from epsiloneridani_tools.collector import build_db
+        record = {"repo": "EpsilonEridani", "run_id": 1, "run_attempt": 1,
                   "workflow": ".github/workflows/pr-build.yml", "event": "pull_request", "trigger": "pr",
                   "head_sha": "a" * 40, "conclusion": "success",
                   "updated_at": "2026-10-22T10:00:00Z",
                   "created_at": "2026-10-22T10:00:00Z", "jobs": [
                       {"id": 10, "name": "sandboxed-build", "runner_kind": "self-hosted",
-                       "labels": ["self-hosted", "tauceti-fleet"],
+                       "labels": ["self-hosted", "epsiloneridani-fleet"],
                        "runner_name": "fleet-11e2756fc110-0123456789abcdef"}]}
         with tempfile.TemporaryDirectory() as directory:
             out = Path(directory) / "ci.sqlite"

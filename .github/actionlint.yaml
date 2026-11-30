@@ -1,13 +1,13 @@
 # actionlint configuration for this repository's workflows (run by workflow-contract.yml).
 self-hosted-runner:
   labels:
-    - tauceti-fleet-pr
-    - tauceti-fleet-staging
-    - tauceti-fleet-queue-control
-    - tauceti-fleet-pr-status
-    - tauceti-fleet-infra
-    - tauceti-fleet-docs
-    - tauceti-fleet-nightly
+    - epsiloneridani-fleet-pr
+    - epsiloneridani-fleet-staging
+    - epsiloneridani-fleet-queue-control
+    - epsiloneridani-fleet-pr-status
+    - epsiloneridani-fleet-infra
+    - epsiloneridani-fleet-docs
+    - epsiloneridani-fleet-nightly
     - fleet-*
 paths:
   .github/workflows/**/*.{yml,yaml}:

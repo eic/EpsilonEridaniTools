@@ -1,0 +1,627 @@
+"""One declarative project configuration, shared by CLI, workers and CI.
+
+Import-time bootstrap is intentional: legacy engines import repository constants.
+An entrypoint calls bootstrap before importing those engines, and its subprocesses
+inherit the saved configuration path rather than fetching mutable online content.
+"""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+from .forge import GITHUB, RepositoryRef, resolve_repository
+
+try:
+    import tomllib
+except ModuleNotFoundError:
+    import tomli as tomllib
+
+CANONICAL = "eic/EpsilonEridani"
+DOCS = "https://github.com/eic/EpsilonEridaniTools/blob/main/docs/project-setup.md"
+REPO_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
+REF_RE = re.compile(r"[0-9a-f]{40}\Z")
+QUALIFIED_ONLY = "qualified-only:unavailable"
+QUALIFIED_CONTEXT_VARIABLES = (
+    "EPSILONERIDANI_QUALIFIED_ONLY", "EPSILONERIDANI_SOURCE_CANDIDATE", "CLAIM_REPO", "CLAIM_GIT_URL",
+    "EPSILONERIDANI_CACHE_REPOSITORY", "EPSILONERIDANI_SOURCE_REPOSITORY", "EPSILONERIDANI_CI_EXECUTION_REPOSITORY",
+    "EPSILONERIDANI_CI_GITHUB_READ_REPOSITORIES", "MERGE_BACKEND", "SELF_TESTED_MERGE_BACKEND",
+)
+_active: Project | None = None
+
+
+class ConfigError(ValueError):
+    pass
+
+
+def _check_project_export_context():
+    if os.environ.get("EPSILONERIDANI_SOURCE_CANDIDATE") == "true":
+        raise ConfigError("Project exports cannot replace a source-candidate CI context; use the trusted CI bootstrap")
+
+
+def _table(raw: dict, key: str) -> dict:
+    value = raw.get(key, {})
+    if not isinstance(value, dict):
+        raise ConfigError(f"[{key}] must be a table")
+    return value
+
+
+def _path(value: str, where: str) -> str:
+    if not isinstance(value, str) or not value or "\\" in value or any(c in value for c in "\n\r\0"):
+        raise ConfigError(f"{where} must be a relative repository path")
+    path = PurePosixPath(value)
+    if path.is_absolute() or ".." in path.parts or value.startswith("-"):
+        raise ConfigError(f"{where} must stay within the repository")
+    return value.rstrip("/")
+
+
+def repository(value: str, where: str) -> str:
+    if not isinstance(value, str) or not REPO_RE.fullmatch(value) or value.endswith(".git"):
+        raise ConfigError(f"{where} must be owner/repository, without a URL or .git suffix")
+    return value
+
+
+@dataclass(frozen=True)
+class Project:
+    raw: dict[str, Any]
+    source: str = ""
+
+    def repository_ref(self, role: str):
+        """Qualified identity for new clients; v1 names retain GitHub semantics."""
+        return resolve_repository(self.raw["repositories"][role], self.raw.get("forges"))
+
+    def ci_repository_ref(self):
+        if "ci" not in self.raw:
+            raise ConfigError("No CI execution repository is configured in [ci]")
+        return resolve_repository(self.raw["ci"]["repository"], self.raw.get("forges"))
+
+    def tool_repository_ref(self, name: str):
+        """A configured tool's qualified source, or None when that tool is absent."""
+        pin = self.tool_pin(name)
+        return pin[0] if pin else None
+
+    def tool_pin(self, name: str) -> tuple[RepositoryRef, str] | None:
+        """A configured source/revision pair. None never selects a default tool."""
+        tool = self.raw.get("tools", {}).get(name)
+        return (resolve_repository(tool["repo"], self.raw.get("forges")), tool["ref"]) if tool else None
+
+    def rubrics_pin(self) -> tuple[RepositoryRef, str] | None:
+        """The configured rubric source/revision pair, without a canonical fallback."""
+        review = self.tool_pin("review")
+        repository = (
+            self.repository_ref("review") if "review" in self.raw["repositories"] else (review[0] if review else None)
+        )
+        revision = self.raw.get("review", {}).get("rubrics_ref")
+        if revision is None and review and repository == review[0]:
+            revision = review[1]
+        if repository is None:
+            if revision is not None:
+                raise ConfigError("The rubric revision requires a configured rubric or review tool repository")
+            return None
+        if revision is None:
+            raise ConfigError("The rubric repository requires an immutable review.rubrics_ref")
+        return repository, revision
+
+    @property
+    def upstreams(self):
+        self._legacy_bindings()
+        return self.github_upstreams
+
+    @property
+    def github_upstreams(self):
+        """GitHub dependency operations, independent of the project's source forge."""
+        if any(resolve_repository(upstream["repo"], self.raw.get("forges")).forge != GITHUB
+               for upstream in self.raw.get("upstreams", [])):
+            raise ConfigError("This dependency operation requires explicitly configured GitHub upstreams")
+        return [{**upstream, "repo": resolve_repository(upstream["repo"], self.raw.get("forges")).name}
+                for upstream in self.raw.get("upstreams", [])]
+
+    def _legacy_bindings(self):
+        values = list(self.raw["repositories"].values())
+        values += [tool["repo"] for tool in self.raw.get("tools", {}).values()]
+        values += [upstream["repo"] for upstream in self.raw.get("upstreams", [])]
+        if any(resolve_repository(value, self.raw.get("forges")).forge != GITHUB for value in values):
+            raise ConfigError("This consumer uses GitHub-only bindings; use the qualified forge client before activating Forgejo")
+
+    @property
+    def repos(self) -> dict:
+        self._legacy_bindings()
+        return {role: self.repository_ref(role).name for role in self.raw["repositories"]}
+
+    @property
+    def content(self) -> str:
+        return self.repos["content"]
+
+    @property
+    def key(self) -> str:
+        # GitHub names are case-insensitive. This also works before repo creation.
+        ref = self.repository_ref("content")
+        name = ref.name.lower().replace("/", "__")
+        return name if ref.forge == GITHUB else name + "__" + hashlib.sha256(ref.forge.key.encode()).hexdigest()[:16]
+
+    @property
+    def legacy(self) -> bool:
+        ref = self.repository_ref("content")
+        return ref.forge == GITHUB and ref.name.lower() == CANONICAL.lower()
+
+    @property
+    def branch(self) -> str:
+        return self.raw.get("project", {}).get("branch", "main")
+
+    @property
+    def roots(self) -> list[str]:
+        return self.raw.get("lean", {}).get("roots", [self.repository_ref("content").name.split("/")[1]])
+
+    @property
+    def roadmap_dir(self) -> str:
+        return self.raw.get("roadmap", {}).get("active_dir", self.repository_ref("roadmap").name.split("/")[1])
+
+    @property
+    def completed_dir(self) -> str:
+        return self.raw.get("roadmap", {}).get("completed_dir", "Completed")
+
+    def tool(self, name: str) -> dict:
+        self._legacy_bindings()
+        value = self.raw.get("tools", {}).get(name, {})
+        return {**value, "repo": resolve_repository(value["repo"], self.raw.get("forges")).name} if value else {}
+
+    def service(self, name: str) -> dict:
+        return self.raw.get("services", {}).get(name, {"mode": "off"})
+
+    def feature(self, name: str) -> bool:
+        return bool(self.raw.get("features", {}).get(name, False))
+
+    @property
+    def state_root(self) -> Path:
+        try:
+            import pwd
+
+            home = Path(pwd.getpwuid(os.getuid()).pw_dir)
+        except ImportError:
+            home = Path.home()
+        base = Path(os.environ.get("XDG_STATE_HOME", str(home / ".local/state")))
+        return base / "epsiloneridani/projects" / self.key
+
+    def _local_environment(self) -> dict[str, str]:
+        """Non-authoritative local settings shared by launchers and trusted CI."""
+        cache = self.service("cache")
+        return {
+            "EPSILONERIDANI_RUBRICS": json.dumps(self.raw.get("review", {}).get("rubrics", [])),
+            "EPSILONERIDANI_BASE_BRANCH": self.branch,
+            "EPSILONERIDANI_LEAN_ROOT": self.roots[0],
+            "EPSILONERIDANI_LEAN_ROOTS": json.dumps(self.roots),
+            "EPSILONERIDANI_ROADMAP_DIR": self.roadmap_dir,
+            "EPSILONERIDANI_COMPLETED_DIR": self.completed_dir,
+            "EPSILONERIDANI_PROJECT_KEY": self.key,
+            "EPSILONERIDANI_PROJECT_STATE": str(self.state_root),
+            "EPSILONERIDANI_DOCS_URL": self.raw.get("publication", {}).get("docs_url", ""),
+            "EPSILONERIDANI_DOCS_REF": self.raw.get("publication", {}).get("docs_ref", "origin/docgen"),
+            "EPSILONERIDANI_ZULIP_SITE": self.raw.get("publication", {}).get("zulip_site", ""),
+            "EPSILONERIDANI_ZULIP_CHANNEL": self.raw.get("publication", {}).get("zulip_channel", ""),
+            "EPSILONERIDANI_ZULIP_TOPIC": self.raw.get("publication", {}).get("zulip_topic", ""),
+            "EPSILONERIDANI_CACHE_DOMAIN": cache.get("domain", "") if cache.get("mode") != "off" else "",
+            "EPSILONERIDANI_CACHE_SERVICE": cache.get("name", self.key) if cache.get("mode") != "off" else "",
+            "EPSILONERIDANI_CACHE_ARTIFACT_URL": cache.get("artifact_url", "") if cache.get("mode") != "off" else "",
+            "EPSILONERIDANI_CACHE_REVISION_URL": cache.get("revision_url", "") if cache.get("mode") != "off" else "",
+        }
+
+    def environment(self) -> dict[str, str]:
+        """Complete project bindings; absent extras never inherit Epsilon Eridani destinations."""
+        review = self.tool("review")
+        progress = self.tool("progress")
+        state = self.raw.get("services", {}).get("github_state", {})
+        # The hosted github-state mirror at taucetiproject.org serves upstream Tau Ceti only; no
+        # project, the canonical one included, inherits a service URL it did not configure.
+        state_default = ""
+        return {
+            **self._local_environment(),
+            **{
+                f"EPSILONERIDANI_{role.upper()}_NAME": value.split("/")[1]
+                for role in ("content", "roadmap", "review", "data", "ci", "claims")
+                for value in [self.repos.get(role, "/")]
+            },
+            **{
+                f"EPSILONERIDANI_{role.upper()}_OWNER": value.split("/")[0]
+                for role in ("content", "roadmap", "review", "data", "ci", "claims")
+                for value in [self.repos.get(role, "/")]
+            },
+            "EPSILONERIDANI_REPO": self.content,
+            "EPSILONERIDANI_ROADMAP_REPO": self.repos["roadmap"],
+            "EPSILONERIDANI_REVIEW_REPO": review.get("repo", "eic/EpsilonEridaniReview"),
+            "EPSILONERIDANI_RUBRICS_REPO": self.repos.get("review", review.get("repo", "eic/EpsilonEridaniReview")),
+            "EPSILONERIDANI_REVIEW_REF": review.get("ref", ""),
+            "EPSILONERIDANI_RUBRICS_REF": self.raw.get("review", {}).get("rubrics_ref", review.get("ref", "")),
+            "EPSILONERIDANI_DATA_REPO": self.repos.get("data", "") if self.feature("archives") else "",
+            "EPSILONERIDANI_LEDGER_REPO": self.repos.get("data", self.content),
+            "EPSILONERIDANI_LEDGER_OWNER": self.repos.get("data", self.content).split("/")[0],
+            "EPSILONERIDANI_LEDGER_NAME": self.repos.get("data", self.content).split("/")[1],
+            "EPSILONERIDANI_CI_REPO": self.repos.get("ci", "") if self.feature("ci_archive") else "",
+            "EPSILONERIDANI_CLAIMS_REPO": self.repos.get("claims", "") if self.feature("claims") else "",
+            "EPSILONERIDANI_MERGE_BACKEND": self.raw.get("merge", {}).get("backend", "github-queue"),
+            "EPSILONERIDANI_PROGRESS_REPO": progress.get("repo", "eic/EpsilonEridaniProgress"),
+            "EPSILONERIDANI_PROGRESS_REF": progress.get("ref", ""),
+            "EPSILONERIDANI_GITHUB_STATE_URL": state.get("url", state_default) if state.get("mode") != "off" else "",
+            "EPSILONERIDANI_BORS_URL": self.service("bors").get("url", "")
+            if self.service("bors").get("mode") != "off"
+            else "",
+            "EPSILONERIDANI_BORS_REPOSITORY_ID": str(self.service("bors").get("repository_id", "")),
+            "EPSILONERIDANI_UPSTREAMS": json.dumps(self.upstreams),
+        }
+
+    def qualified_environment(self) -> dict[str, str]:
+        """Settings for ported consumers; repository routing stays in the snapshot.
+
+        Nonempty invalid selectors prevent shell :- defaults from selecting a
+        GitHub repository. Validated CI request bindings are supplied separately
+        by the trusted workflow, after these project-local settings.
+        """
+        _check_project_export_context()
+        try:
+            self._legacy_bindings()
+        except ConfigError:
+            pass
+        else:
+            cleanup = (
+                dict.fromkeys(QUALIFIED_CONTEXT_VARIABLES, "")
+                if os.environ.get("EPSILONERIDANI_QUALIFIED_ONLY") == "true"
+                else {}
+            )
+            return {**cleanup, **self.environment(), "EPSILONERIDANI_QUALIFIED_ONLY": ""}
+        names = {
+            "EPSILONERIDANI_REPO",
+            "EPSILONERIDANI_ROADMAP_REPO",
+            "EPSILONERIDANI_REVIEW_REPO",
+            "EPSILONERIDANI_RUBRICS_REPO",
+            "EPSILONERIDANI_DATA_REPO",
+            "EPSILONERIDANI_LEDGER_REPO",
+            "EPSILONERIDANI_LEDGER_OWNER",
+            "EPSILONERIDANI_LEDGER_NAME",
+            "EPSILONERIDANI_CI_REPO",
+            "EPSILONERIDANI_CLAIMS_REPO",
+            "EPSILONERIDANI_PROGRESS_REPO",
+            "EPSILONERIDANI_CACHE_REPOSITORY",
+            "CLAIM_REPO",
+            "EPSILONERIDANI_SOURCE_REPOSITORY",
+            "EPSILONERIDANI_CI_EXECUTION_REPOSITORY",
+            "EPSILONERIDANI_CI_GITHUB_READ_REPOSITORIES",
+        }
+        names.update(
+            f"EPSILONERIDANI_{role}_{part}"
+            for role in ("CONTENT", "ROADMAP", "REVIEW", "DATA", "CI", "CLAIMS")
+            for part in ("OWNER", "NAME")
+        )
+        names.update(QUALIFIED_CONTEXT_VARIABLES)
+        try:
+            upstreams = json.dumps(self.github_upstreams)
+        except ConfigError:
+            upstreams = QUALIFIED_ONLY  # Unported dependency access must fail, not skip checks.
+        return {
+            **self._local_environment(),
+            **dict.fromkeys(names, QUALIFIED_ONLY),
+            "EPSILONERIDANI_QUALIFIED_ONLY": "true",
+            "EPSILONERIDANI_SOURCE_CANDIDATE": QUALIFIED_ONLY,
+            "CLAIM_GIT_URL": "qualified-only://unavailable",
+            "EPSILONERIDANI_GITHUB_STATE_URL": "",
+            "EPSILONERIDANI_UPSTREAMS": upstreams,
+            "MERGE_BACKEND": "queue",
+            "EPSILONERIDANI_MERGE_BACKEND": "queue",
+            "SELF_TESTED_MERGE_BACKEND": "queue",
+            "EPSILONERIDANI_BORS_URL": "",
+            "EPSILONERIDANI_BORS_REPOSITORY_ID": "",
+            "EPSILONERIDANI_REVIEW_REF": QUALIFIED_ONLY,
+            "EPSILONERIDANI_RUBRICS_REF": QUALIFIED_ONLY,
+            "EPSILONERIDANI_PROGRESS_REF": QUALIFIED_ONLY,
+        }
+
+
+def parse(data: bytes, source: str = "") -> Project:
+    from .onboarding import configuration_problem
+
+    diagnostic_source = (os.environ.get("EPSILONERIDANI_CONF_SOURCE", source)
+                         if source == os.environ.get("EPSILONERIDANI_CONF_SNAPSHOT") else source)
+    try:
+        raw = tomllib.loads(data.decode("utf-8"))
+    except (ValueError, UnicodeError) as error:
+        raise ConfigError(configuration_problem(diagnostic_source, f"Invalid TOML: {error}")) from None
+    try:
+        if not raw:
+            raise ConfigError("The file contains no project settings.")
+        return _validate(raw, source)
+    except ConfigError as error:
+        raise ConfigError(configuration_problem(diagnostic_source, str(error), fresh=not data.strip())) from None
+
+
+def _validate(raw: dict, source: str) -> Project:
+    if type(raw.get("schema_version")) is int and raw.get("schema_version") == 2:
+        normalized = copy.deepcopy(raw)
+        connections = normalized.pop("forges", {})
+        ci = normalized.pop("ci", {})
+        try:
+            if not isinstance(connections, dict):
+                raise ValueError("forges must be a table")
+            for spec in connections.values():
+                resolve_repository({"forge": "check", "name": "check/check"}, {"check": spec})
+            for role, value in _table(normalized, "repositories").items():
+                normalized["repositories"][role] = resolve_repository(value, connections).name
+            for tool in _table(normalized, "tools").values():
+                if not isinstance(tool, dict):
+                    raise ValueError("tools must contain tables")
+                tool["repo"] = resolve_repository(tool.get("repo"), connections).name
+            for upstream in normalized.get("upstreams", []):
+                upstream["repo"] = resolve_repository(upstream.get("repo"), connections).name
+            if "ci" in raw:
+                if not isinstance(ci, dict) or set(ci) != {"backend", "repository"} or ci["backend"] != "github-actions":
+                    raise ValueError("ci requires backend = github-actions and repository")
+                if resolve_repository(ci["repository"], connections).forge.kind != "github":
+                    raise ValueError("github-actions requires a GitHub execution repository")
+        except (ValueError, TypeError, KeyError, AttributeError) as error:
+            raise ConfigError(str(error)) from error
+        normalized["schema_version"] = 1
+        _validate(normalized, source)
+        return Project(raw, source)
+    allowed = {
+        "schema_version",
+        "project",
+        "repositories",
+        "lean",
+        "roadmap",
+        "tools",
+        "review",
+        "merge",
+        "features",
+        "services",
+        "upstreams",
+        "publication",
+        "apps",
+    }
+    unknown = set(raw) - allowed
+    if unknown:
+        raise ConfigError(f"Unknown configuration sections: {', '.join(sorted(unknown))}")
+    if raw.get("schema_version") != 1 or isinstance(raw.get("schema_version"), bool):
+        raise ConfigError("Set schema_version = 1 at the top of the file, before any [table] header.")
+    repos = _table(raw, "repositories")
+    for key in ("content", "roadmap"):
+        if key not in repos:
+            raise ConfigError(f"repositories.{key} is required")
+    for key, value in repos.items():
+        repository(value, f"repositories.{key}")
+    for key in allowed - {"schema_version", "upstreams", "repositories"}:
+        _table(raw, key)
+    branch = _table(raw, "project").get("branch", "main")
+    if not isinstance(branch, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]*", branch) or ".." in branch:
+        raise ConfigError("project.branch must be a Git branch name")
+    roots = _table(raw, "lean").get("roots", [repos["content"].split("/")[1]])
+    if (
+        not isinstance(roots, list)
+        or not roots
+        or any(
+            not isinstance(x, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*", x)
+            for x in roots
+        )
+    ):
+        raise ConfigError("lean.roots must be a nonempty array of Lean module names")
+    for key, value in _table(raw, "roadmap").items():
+        if key.endswith("_dir"):
+            _path(value, f"roadmap.{key}")
+    authoring_conf = _table(raw, "roadmap").get("authoring_conf_url")
+    if authoring_conf is not None:
+        if not isinstance(authoring_conf, str):
+            raise ConfigError("roadmap.authoring_conf_url must be an HTTPS URL without credentials")
+        try:
+            url = urllib.parse.urlsplit(authoring_conf)
+            valid = (url.scheme == "https" and url.hostname and not url.username and not url.password
+                     and not any(c.isspace() for c in authoring_conf))
+        except ValueError:
+            valid = False
+        if not valid:
+            raise ConfigError("roadmap.authoring_conf_url must be an HTTPS URL without credentials")
+    for name, value in _table(raw, "tools").items():
+        if not isinstance(value, dict):
+            raise ConfigError(f"tools.{name} must have repo and ref fields")
+        repository(value.get("repo", ""), f"tools.{name}.repo")
+        # [tools.tools] may follow EpsilonEridaniTools' protected main branch (EpsilonEridani does); other tools are pinned.
+        if name == "tools" and value.get("ref") == "main":
+            continue
+        if not isinstance(value.get("ref"), str) or not REF_RE.fullmatch(value["ref"]):
+            raise ConfigError(f"tools.{name}.ref must be a full immutable 40-character commit SHA{' or main' if name == 'tools' else ''}. Run gh api repos/{value['repo']}/commits/HEAD --jq .sha and put the returned SHA in ref under [tools.{name}].")
+    review = _table(raw, "review")
+    if "rubrics" in review and (
+        not isinstance(review["rubrics"], list)
+        or not review["rubrics"]
+        or any(
+            not isinstance(name, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name)
+            for name in review["rubrics"]
+        )
+    ):
+        raise ConfigError("review.rubrics must be a nonempty list of rubric names")
+    if "rubrics_ref" in review and not REF_RE.fullmatch(str(review["rubrics_ref"])):
+        raise ConfigError("review.rubrics_ref must be an immutable full commit SHA")
+    for name, value in _table(raw, "features").items():
+        if not isinstance(value, bool):
+            raise ConfigError(f"features.{name} must be true or false")
+    if raw.get("features", {}).get("progress") and not raw.get("tools", {}).get("progress"):
+        raise ConfigError("features.progress = true requires [tools.progress] repo and a full immutable ref")
+    for name, value in _table(raw, "services").items():
+        if not isinstance(value, dict) or value.get("mode") not in ("off", "hosted", "custom"):
+            raise ConfigError(f"services.{name}.mode must be off, hosted or custom")
+        for key in ("url", "artifact_url", "revision_url", "artifact_write_url", "revision_write_url"):
+            if value.get(key):
+                url = urllib.parse.urlsplit(value[key])
+                if url.scheme != "https" or not url.hostname or url.username or url.password:
+                    raise ConfigError(f"services.{name}.{key} must be an HTTPS URL without credentials")
+        if name == "bors" and value.get("deployment", "docker") not in ("docker", "cloudflare"):
+            raise ConfigError("services.bors.deployment must be docker or cloudflare")
+        if name == "repair_cache" and "name" in value and (
+            not isinstance(value["name"], str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", value["name"])
+        ):
+            raise ConfigError("services.repair_cache.name must be a Lake cache service name (letters, digits, - and _)")
+    for upstream in raw.get("upstreams", []):
+        if not isinstance(upstream, dict):
+            raise ConfigError("upstreams must be an array of tables")
+        repository(upstream.get("repo", ""), "upstreams.repo")
+        if not isinstance(upstream.get("package"), str) or not re.fullmatch(r"[A-Za-z0-9_-]+", upstream["package"]):
+            raise ConfigError("each upstream requires a Lake package name")
+    backend = _table(raw, "merge").get("backend", "github-queue")
+    if backend == "github-direct":
+        raise ConfigError(
+            'github-direct is no longer a supported merge setup. Choose merge.backend = "github-queue" '
+            "and enable GitHub's merge queue with MERGE_BACKEND=queue, or configure Bors and choose "
+            'merge.backend = "bors" with MERGE_BACKEND=bors. Review the branch rules before switching; '
+            'doctor does not change your configuration or GitHub settings.'
+        )
+    if backend not in ("github-queue", "bors"):
+        raise ConfigError("merge.backend must be github-queue or bors")
+    if backend == "bors" and _table(raw, "services").get("bors", {}).get("mode", "off") == "off":
+        raise ConfigError("Bors must be configured before selecting merge.backend = bors")
+    return Project(raw, source)
+
+
+def read_source(source: str) -> bytes:
+    url = urllib.parse.urlsplit(source)
+    if url.scheme:
+        if url.scheme != "https" or not url.hostname or url.username or url.password:
+            raise ConfigError("Online configuration must use HTTPS without embedded credentials")
+        if url.hostname == "github.com" and "/blob/" in url.path:
+            source = "https://raw.githubusercontent.com" + url.path.replace("/blob/", "/", 1)
+        from .system import ensure_ssl_cert_file
+
+        ensure_ssl_cert_file()
+        try:
+            with urllib.request.urlopen(source, timeout=30) as response:
+                if urllib.parse.urlsplit(response.url).scheme != "https":
+                    raise ConfigError("Configuration redirected outside HTTPS")
+                data = response.read(1024 * 1024 + 1)
+        except OSError as error:
+            raise ConfigError(
+                f"Cannot fetch {source}: {error}. Check the URL and retry; no fallback project was selected."
+            ) from error
+        if len(data) > 1024 * 1024:
+            raise ConfigError("Configuration exceeds 1 MiB")
+        return data
+    try:
+        return Path(source).expanduser().read_bytes()
+    except FileNotFoundError:
+        from .onboarding import configuration_problem
+
+        raise ConfigError(configuration_problem(source, "The file does not exist.", fresh=True)) from None
+    except OSError as error:
+        raise ConfigError(f"Cannot read {source}: {error}") from error
+
+
+def load(source: str) -> Project:
+    return parse(read_source(source), source)
+
+
+def save_snapshot(source: str) -> Path:
+    data = read_source(source)
+    project = parse(data, source)
+    directory = project.state_root / "config"
+    directory.mkdir(parents=True, exist_ok=True)
+    # Existing workers keep their own file; refresh never overwrites it mid-round.
+    fd, name = tempfile.mkstemp(prefix="project-", suffix=".toml", dir=directory)
+    with os.fdopen(fd, "wb") as output:
+        output.write(data)
+    return Path(name)
+
+
+def conf_argument(argv: list[str]) -> tuple[str | None, list[str]]:
+    remaining: list[str] = []
+    selected = None
+    i = 0
+    while i < len(argv):
+        item = argv[i]
+        if item == "--conf":
+            i += 1
+            if i == len(argv):
+                raise ConfigError("--conf requires a local path or HTTPS URL")
+            if selected is not None:
+                raise ConfigError("Specify --conf only once")
+            selected = argv[i]
+        elif item.startswith("--conf="):
+            if selected is not None:
+                raise ConfigError("Specify --conf only once")
+            selected = item.split("=", 1)[1]
+        else:
+            remaining.append(item)
+        i += 1
+    return selected, remaining
+
+
+def checkout_root() -> Path:
+    """Use this Git checkout's root, or the current directory outside Git."""
+    try:
+        git = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    except OSError:
+        return Path.cwd()
+    return Path(git.stdout.rstrip("\n")) if git.returncode == 0 else Path.cwd()
+
+
+def configuration_source(explicit: str | None = None) -> str | None:
+    """Explicit settings win; otherwise use the current directory or Git root."""
+    selected = explicit or os.environ.get("EPSILONERIDANI_CONF")
+    if selected:
+        return selected
+    local = Path.cwd() / "epsiloneridani.toml"
+    if local.is_file():
+        return str(local)
+    root = checkout_root() / "epsiloneridani.toml"
+    return str(root) if root.is_file() else None
+
+
+def bootstrap(argv: list[str] | None = None) -> Project | None:
+    """Bootstrap existing GitHub-only consumers; reject mixed/native bindings."""
+    return _bootstrap(argv, qualified=False)
+
+
+def bootstrap_qualified(argv: list[str] | None = None) -> Project | None:
+    """Opt in a ported consumer to the same inherited configuration snapshot."""
+    return _bootstrap(argv, qualified=True)
+
+
+def _bootstrap(argv: list[str] | None, *, qualified: bool) -> Project | None:
+    global _active
+    if qualified:
+        _check_project_export_context()
+    args = sys.argv[1:] if argv is None else argv
+    explicit, _ = conf_argument(args)
+    source = configuration_source(explicit)
+    if not source:
+        if _active is not None and not qualified:
+            _active._legacy_bindings()
+        return _active
+    inherited = os.environ.get("EPSILONERIDANI_CONF_SNAPSHOT")
+    if inherited and os.environ.get("EPSILONERIDANI_CONF_SOURCE") == source:
+        path = Path(inherited)
+    else:
+        path = save_snapshot(source)
+    project = load(str(path))
+    environment = project.qualified_environment() if qualified else project.environment()
+    # A rejected legacy configuration must not replace the active project.
+    if not qualified and os.environ.get("EPSILONERIDANI_QUALIFIED_ONLY") == "true":
+        environment = {**dict.fromkeys(QUALIFIED_CONTEXT_VARIABLES, ""), **environment}
+    os.environ.update(environment)
+    os.environ["EPSILONERIDANI_CONF"] = source
+    os.environ["EPSILONERIDANI_CONF_SOURCE"] = source
+    os.environ["EPSILONERIDANI_CONF_SNAPSHOT"] = str(path)
+    _active = project
+    return _active
+
+
+def active() -> Project | None:
+    return _active
+
+
+def setting(section: str, key: str, default: Any = None) -> Any:
+    project = active()
+    return project.raw.get(section, {}).get(key, default) if project else default

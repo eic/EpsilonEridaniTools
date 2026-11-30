@@ -14,7 +14,7 @@ project = Path(FIXTURE.name)
 (project / ".github/workflows").mkdir(parents=True)
 for workflow in ("pr-build.yml", "publish-lake-cache.yml"):
     shutil.copyfile(ROOT / ".github/workflows" / workflow, project / ".github/workflows" / workflow)
-source = ROOT / "tauceti_tools/assets/scripts"
+source = ROOT / "epsiloneridani_tools/assets/scripts"
 shutil.copyfile(source / "test_finalize_batch.py", project / "scripts/test_finalize_batch.py")
 sys.path.insert(0, str(source))
 spec = importlib.util.spec_from_file_location("installed_finalizer_tests", project / "scripts/test_finalize_batch.py")

@@ -5,7 +5,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from tauceti_tools.github_state import State, Unavailable
+from epsiloneridani_tools.github_state import State, Unavailable
 
 
 def page(data, **extra):
@@ -55,14 +55,14 @@ class SharedStateTests(unittest.TestCase):
 
     def test_total_pagination_size_is_bounded(self):
         state = State('org/repo')
-        with patch('tauceti_tools.github_state.MAX_BYTES', 32), \
+        with patch('epsiloneridani_tools.github_state.MAX_BYTES', 32), \
              patch.object(state, '_get', side_effect=[page(['x'*30], cursor='next'), page(['y'*30])]):
             with self.assertRaisesRegex(Unavailable, 'snapshot_too_large'):
                 state.query('issue_comments', number=7)
 
     def test_revalidation_header_bounds_coherence_without_mutating_wire_revision(self):
         reply = io.BytesIO(json.dumps(page([])).encode())
-        reply.headers = {'X-TauCeti-Checked-Revision': '20'}
+        reply.headers = {'X-EpsilonEridani-Checked-Revision': '20'}
         state = State('org/repo')
         with patch('urllib.request.urlopen', return_value=reply):
             result = state.query('issue_comments', number=7)

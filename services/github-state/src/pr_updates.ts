@@ -27,6 +27,6 @@ export function webhookPR(prior:any,row:any,body:any):any|null {
 
 export function equivalentPR(a:any,b:any):boolean {
   const normalize=(value:any):any=>Array.isArray(value)?value.map(normalize):value && typeof value==='object'
-    ?Object.fromEntries(Object.keys(value).filter(k=>!k.startsWith('__tauceti_') && value[k]!==undefined).sort().map(k=>[k,normalize(value[k])])):value;
+    ?Object.fromEntries(Object.keys(value).filter(k=>!k.startsWith('__epsiloneridani_') && value[k]!==undefined).sort().map(k=>[k,normalize(value[k])])):value;
   return JSON.stringify(normalize(a))===JSON.stringify(normalize(b));
 }

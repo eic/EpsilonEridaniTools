@@ -1,5 +1,5 @@
 # What a project's caller must provide for each reusable workflow here, checked by
-# tests/workflow_contract.py against TauCeti main and TauCetiFleet main (workflow-contract.yml).
+# tests/workflow_contract.py against EpsilonEridani main and EpsilonEridaniFleet main (workflow-contract.yml).
 #
 # Projects call these workflows at @main, so a change here reaches their CI without a project
 # review. The contract test checks every caller against the callee it names: inputs, secrets,
@@ -27,7 +27,7 @@
 workflows:
   pr-build.yml:
     callers:
-      TauCetiProject/TauCeti:
+      eic/EpsilonEridani:
         - file: pr-build.yml
           job: pr-build
           name: pr-build
@@ -35,39 +35,39 @@ workflows:
         - file: source-candidate.yml
           job: candidate
           triggers: [repository_dispatch]
-        # The queue dispatches `tauceti-main-integration` to this file by event type (docs/main-integration.md).
+        # The queue dispatches `epsiloneridani-main-integration` to this file by event type (docs/main-integration.md).
         - file: main-integration.yml
           job: main-integration
           name: main-integration
           triggers: [repository_dispatch]
     jobs: [pick-runner, sandboxed-build, publish-merge-group-cache, finalize-merge-group-build]
-    runner_groups: [TauCetiFleet, TauCetiQueueControl]
+    runner_groups: [EpsilonEridaniFleet, EpsilonEridaniQueueControl]
   api-docs.yml:
     callers:
-      TauCetiProject/TauCeti:
+      eic/EpsilonEridani:
         - file: api-docs.yml
           job: api-docs
           triggers: [push, schedule, workflow_dispatch]
     jobs: [build-docs]
   nightly-verify.yml:
     callers:
-      TauCetiProject/TauCeti:
+      eic/EpsilonEridani:
         # The caller admits only main (its head, or a toolchain tag's commit) and holds the concurrency groups.
         - file: nightly-verify-schedule.yml
           job: run
           triggers: [schedule, workflow_dispatch]
     jobs: [verify, reference, report]
-    runner_groups: [TauCetiNightly]
+    runner_groups: [EpsilonEridaniNightly]
   ci.yml:
     callers:
-      TauCetiProject/TauCeti:
+      eic/EpsilonEridani:
         - file: ci.yml
           job: ci
           triggers: [push]
     jobs: [build, publish-lake-cache]
   pages.yml:
     callers:
-      TauCetiProject/TauCeti:
+      eic/EpsilonEridani:
         - file: pages.yml
           job: pages
           triggers: [push, schedule, workflow_dispatch]
@@ -77,7 +77,7 @@ workflows:
     internal: true
   retry-ci-status.yml:
     callers:
-      TauCetiProject/TauCeti:
+      eic/EpsilonEridani:
         # The queue dispatches this file by name with source_run_id and source_attempt.
         - file: retry-ci-status.yml
           job: publish
@@ -92,10 +92,10 @@ workflows:
 # runners can be in. A job whose runs-on names one of these labels can only run if its
 # defining file is admitted by every listed group's policy.
 runner_labels:
-  tauceti-fleet-pr: [TauCetiFleet]
-  tauceti-fleet-pr-priority: [TauCetiFleet]
-  tauceti-fleet-staging: [TauCetiFleet]
-  tauceti-fleet-queue-control: [TauCetiQueueControl]
-  tauceti-fleet-pr-status: [TauCetiPRStatus]
-  tauceti-fleet-docs: [TauCetiDocs]
-  tauceti-fleet-nightly: [TauCetiNightly]
+  epsiloneridani-fleet-pr: [EpsilonEridaniFleet]
+  epsiloneridani-fleet-pr-priority: [EpsilonEridaniFleet]
+  epsiloneridani-fleet-staging: [EpsilonEridaniFleet]
+  epsiloneridani-fleet-queue-control: [EpsilonEridaniQueueControl]
+  epsiloneridani-fleet-pr-status: [EpsilonEridaniPRStatus]
+  epsiloneridani-fleet-docs: [EpsilonEridaniDocs]
+  epsiloneridani-fleet-nightly: [EpsilonEridaniNightly]

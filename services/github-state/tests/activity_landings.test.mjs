@@ -5,8 +5,8 @@ import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
 const bundle=await build({entryPoints:['src/activity_landings.ts'],bundle:true,platform:'node',format:'esm',write:false});
 const {promotionReceipts,readPromotionReceipts,BORS_RECEIPTS}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 const base='a'.repeat(40),commit='b'.repeat(40),head='c'.repeat(40);
-const fixture=()=>({schema:'tauceti-bors.candidates/v1',repo:'TauCetiProject/TauCeti',base:'main',timestamp_unit:'unix_microseconds',candidates:[{
- snapshot:{contract:'tauceti-bors.candidate/v1',base:'main',base_sha:base,members:[{pr:7,head_sha:head}]},
+const fixture=()=>({schema:'epsiloneridani-bors.candidates/v1',repo:'eic/EpsilonEridani',base:'main',timestamp_unit:'unix_microseconds',candidates:[{
+ snapshot:{contract:'epsiloneridani-bors.candidate/v1',base:'main',base_sha:base,members:[{pr:7,head_sha:head}]},
  events:[{kind:'constructed',details:{commit,base_sha:base}},{kind:'promoted',source:'github.base_push_response',observed_at:1792380591874607,details:{base:'main',base_sha:base,commit}}]
 }]});
 test('promotion receipts retain exact approved PR heads and the actual recorded promotion time',()=>{

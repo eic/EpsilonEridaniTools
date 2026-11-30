@@ -26,12 +26,12 @@ reused: it may not have commit-status permission. A private deployment needs
 Actions read access for run/attempt observations; the default workflow token
 already has that permission.
 
-For TauCeti, status writes use a token scoped to statuses from the existing Bors
+For EpsilonEridani, status writes use a token scoped to statuses from the existing Bors
 App installation. This pool is separate from the Actions repository pool and
 the review App. It remains shared with Bors itself: minting additional tokens
 for the same installation does not create additional capacity. A dedicated CI
 App can replace these two secrets without changing workflows. Change repository
-secrets at https://github.com/TauCetiProject/TauCeti/settings/secrets/actions and
+secrets at https://github.com/eic/EpsilonEridani/settings/secrets/actions and
 manage installations at https://github.com/settings/installations.
 
 The shared client logs sanitized endpoint, credential role, HTTP status and
@@ -67,8 +67,8 @@ For a larger backlog, preview or apply a batch of the same recovery from a
 trusted Tools checkout. Normal project runner routing and capacity still apply:
 
 ```sh
-python3 tauceti_tools/assets/scripts/ci_recovery.py --repo OWNER/REPO --limit 50
-python3 tauceti_tools/assets/scripts/ci_recovery.py --repo OWNER/REPO --limit 50 --apply
+python3 epsiloneridani_tools/assets/scripts/ci_recovery.py --repo OWNER/REPO --limit 50
+python3 epsiloneridani_tools/assets/scripts/ci_recovery.py --repo OWNER/REPO --limit 50 --apply
 ```
 
 An explicit trusted failed `GitHub API quota unavailable` step identifies quota

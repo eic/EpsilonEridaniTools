@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-SCRIPTS = Path(__file__).parents[1] / "tauceti_tools/assets/scripts"
+SCRIPTS = Path(__file__).parents[1] / "epsiloneridani_tools/assets/scripts"
 sys.path.insert(0, str(SCRIPTS))
 spec = importlib.util.spec_from_file_location("ci_recovery", SCRIPTS / "ci_recovery.py")
 recovery = importlib.util.module_from_spec(spec)

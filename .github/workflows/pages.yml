@@ -4,7 +4,7 @@ name: Pages
 #
 # The site project (web/) depends only on Verso. The type-checked theorem snippets are
 # extracted by SubVerso from web/examples/ — a separate project that imports the real
-# TauCeti library (and hence Mathlib) — so the showcased mathematics is elaborated at
+# EpsilonEridani library (and hence Mathlib) — so the showcased mathematics is elaborated at
 # build time and cannot drift. The examples project is built first; its Mathlib oleans
 # come from the cache, not a from-scratch rebuild.
 #
@@ -141,10 +141,10 @@ jobs:
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
-          path: .tauceti-tools
+          path: .epsiloneridani-tools
           persist-credentials: false
       - name: Prepare pinned shared tools
-        uses: ./.tauceti-tools/.github/actions/setup
+        uses: ./.epsiloneridani-tools/.github/actions/setup
         with:
           tools-repository: ${{ job.workflow_repository }}
           project-directory: .
@@ -233,7 +233,7 @@ jobs:
           python3 scripts/loc_graph.py \
             --repo . --ref HEAD --mathlib-repo .statistics-mathlib \
             --title "$SITE_TITLE — lines of Lean" --accent "$CHART_ACCENT" \
-            --out web/static_files/loc-tauceti.svg \
+            --out web/static_files/loc-epsiloneridani.svg \
             --dump-data "$RUNNER_TEMP/library-loc.json" \
             "$LEAN_ROOT" "$LEAN_ROOT.lean"
           python3 scripts/roadmap_completion.py \
@@ -569,7 +569,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # Same reasoning as build-data's checkout, and it matters more here: this job elaborates
-          # TauCeti (the examples build), so a token left in
+          # EpsilonEridani (the examples build), so a token left in
           # .git/config would be readable by code running at elaboration time, which could then
           # publish to the project's Pages site.
           persist-credentials: false
@@ -585,10 +585,10 @@ jobs:
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
-          path: .tauceti-tools
+          path: .epsiloneridani-tools
           persist-credentials: false
       - name: Prepare pinned shared tools
-        uses: ./.tauceti-tools/.github/actions/setup
+        uses: ./.epsiloneridani-tools/.github/actions/setup
         with:
           tools-repository: ${{ job.workflow_repository }}
           project-directory: .
@@ -687,7 +687,7 @@ jobs:
         working-directory: web/examples
         run: lake exe cache get
 
-      - name: Build examples project (checks the showcased TauCeti theorems)
+      - name: Build examples project (checks the showcased EpsilonEridani theorems)
         working-directory: web/examples
         env:
           # Nothing in this workflow writes Lake cache settings to GITHUB_ENV any more (the docs

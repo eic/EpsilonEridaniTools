@@ -11,31 +11,31 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tauceti_tools.doctor import diagnose, repair
-from tauceti_tools.project import ConfigError, bootstrap, configuration_source, parse
-from tauceti_tools.scaffold import initial_configuration
+from epsiloneridani_tools.doctor import diagnose, repair
+from epsiloneridani_tools.project import ConfigError, bootstrap, configuration_source, parse
+from epsiloneridani_tools.scaffold import initial_configuration
 
 
 class ProjectTests(unittest.TestCase):
     def test_configuration_discovery_and_explicit_overrides(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {}, clear=True):
             root = Path(tmp)
-            config = root / "tauceti.toml"
+            config = root / "epsiloneridani.toml"
             config.touch()
-            with patch("tauceti_tools.project.Path.cwd", return_value=root), patch("subprocess.run") as run:
+            with patch("epsiloneridani_tools.project.Path.cwd", return_value=root), patch("subprocess.run") as run:
                 self.assertEqual(configuration_source(), str(config))
-                os.environ["TAUCETI_CONF"] = "environment.toml"
+                os.environ["EPSILONERIDANI_CONF"] = "environment.toml"
                 self.assertEqual(configuration_source(), "environment.toml")
                 self.assertEqual(configuration_source("explicit.toml"), "explicit.toml")
                 run.assert_not_called()
 
     def test_git_discovery_respects_checkout_and_worktree_boundaries(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ):
-            for name in ("TAUCETI_CONF", "GIT_DIR", "GIT_WORK_TREE"):
+            for name in ("EPSILONERIDANI_CONF", "GIT_DIR", "GIT_WORK_TREE"):
                 os.environ.pop(name, None)
             root = Path(tmp) / "project"
             root.mkdir()
-            (Path(tmp) / "tauceti.toml").touch()
+            (Path(tmp) / "epsiloneridani.toml").touch()
             subprocess.run(["git", "init", "-q", str(root)], check=True)
             subprocess.run(["git", "-C", str(root), "-c", "user.name=Test", "-c", "user.email=test@example.com",
                             "-c", "commit.gpgsign=false", "-c", "core.hooksPath=" + os.devnull,
@@ -46,9 +46,9 @@ class ProjectTests(unittest.TestCase):
             try:
                 os.chdir(subdirectory)
                 self.assertIsNone(configuration_source())
-                (root / "tauceti.toml").touch()
-                self.assertEqual(configuration_source(), str(root / "tauceti.toml"))
-                nested = subdirectory / "tauceti.toml"
+                (root / "epsiloneridani.toml").touch()
+                self.assertEqual(configuration_source(), str(root / "epsiloneridani.toml"))
+                nested = subdirectory / "epsiloneridani.toml"
                 nested.touch()
                 self.assertEqual(configuration_source(), str(nested))
                 nested.unlink()
@@ -57,15 +57,15 @@ class ProjectTests(unittest.TestCase):
                 os.chdir(root)
                 worktree = Path(tmp) / "worktree"
                 subprocess.run(["git", "worktree", "add", "-qb", "other", str(worktree)], check=True)
-                (worktree / "tauceti.toml").touch()
+                (worktree / "epsiloneridani.toml").touch()
                 (worktree / "src").mkdir()
                 os.chdir(worktree / "src")
-                self.assertEqual(configuration_source(), str(worktree / "tauceti.toml"))
+                self.assertEqual(configuration_source(), str(worktree / "epsiloneridani.toml"))
             finally:
                 os.chdir(previous)
 
     def test_downstream_docs_use_parent_pins_and_need_no_website(self):
-        from tauceti_tools.templates import ASSETS, write_project
+        from epsiloneridani_tools.templates import ASSETS, write_project
 
         text = initial_configuration("one/Project", "human").replace("docs = false", "docs = true")
         text += '\n[tools.docgen]\nrepo="leanprover/doc-gen4"\nref="' + "a" * 40 + '"\n'
@@ -101,41 +101,41 @@ class ProjectTests(unittest.TestCase):
             self.assertIn("Deploy to GitHub Pages", workflow)
             self.assertFalse((root / ".github/workflows/pages.yml").exists())
 
-    def test_canonical_state_default_preserves_explicit_off_and_custom_urls(self):
-        project = parse(initial_configuration("TauCetiProject/TauCeti", "human").encode())
-        self.assertEqual(project.environment()["TAUCETI_GITHUB_STATE_URL"], "https://github-state.taucetiproject.org")
-        project.raw["services"]["github_state"]["mode"] = "off"
-        self.assertEqual(project.environment()["TAUCETI_GITHUB_STATE_URL"], "")
+    def test_canonical_project_inherits_no_hosted_state_service(self):
+        # The hosted mirror at taucetiproject.org serves upstream Tau Ceti, not this fork's project.
+        project = parse(initial_configuration("eic/EpsilonEridani", "human").encode())
+        self.assertEqual(project.raw["services"]["github_state"]["mode"], "off")
+        self.assertEqual(project.environment()["EPSILONERIDANI_GITHUB_STATE_URL"], "")
         project.raw["services"].pop("github_state")
-        self.assertEqual(project.environment()["TAUCETI_GITHUB_STATE_URL"], "https://github-state.taucetiproject.org")
+        self.assertEqual(project.environment()["EPSILONERIDANI_GITHUB_STATE_URL"], "")
         project.raw["services"]["github_state"] = {"mode": "custom", "url": "https://mirror.example"}
-        self.assertEqual(project.environment()["TAUCETI_GITHUB_STATE_URL"], "https://mirror.example")
+        self.assertEqual(project.environment()["EPSILONERIDANI_GITHUB_STATE_URL"], "https://mirror.example")
 
     def test_project_and_worker_state_are_separate(self):
         a = parse(initial_configuration("one/Project", "human").encode())
         b = parse(initial_configuration("two/Project", "human").encode())
         self.assertNotEqual(a.state_root, b.state_root)
         self.assertNotEqual(a.key, b.key)
-        self.assertEqual(a.environment()["TAUCETI_DATA_REPO"], "")
-        self.assertEqual(a.environment()["TAUCETI_GITHUB_STATE_URL"], "")
-        self.assertEqual(a.environment()["TAUCETI_CACHE_SERVICE"], "")
+        self.assertEqual(a.environment()["EPSILONERIDANI_DATA_REPO"], "")
+        self.assertEqual(a.environment()["EPSILONERIDANI_GITHUB_STATE_URL"], "")
+        self.assertEqual(a.environment()["EPSILONERIDANI_CACHE_SERVICE"], "")
 
     def test_root_rendering_handles_shell_words_without_changing_shared_repositories(self):
-        from tauceti_tools.templates import render
+        from epsiloneridani_tools.templates import render
         project = parse(initial_configuration("kim-em/Arcturus", "human").encode())
-        source = "find TauCeti -name '*.lean'\nTauCetiProject/TauCetiTools\nTauCetiProject/TauCetiReview\n"
+        source = "find EpsilonEridani -name '*.lean'\neic/EpsilonEridaniTools\neic/EpsilonEridaniReview\n"
         self.assertEqual(render(source, project),
-                         "find Arcturus -name '*.lean'\nTauCetiProject/TauCetiTools\nTauCetiProject/TauCetiReview\n")
+                         "find Arcturus -name '*.lean'\neic/EpsilonEridaniTools\neic/EpsilonEridaniReview\n")
 
     def test_configuration_snapshot_does_not_follow_file_edits(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"XDG_STATE_HOME": tmp}, clear=True):
             config = Path(tmp) / "project.toml"
             config.write_text(initial_configuration("one/Project", "human"))
             bootstrap(["--conf", str(config)])
-            saved = Path(os.environ["TAUCETI_CONF_SNAPSHOT"])
+            saved = Path(os.environ["EPSILONERIDANI_CONF_SNAPSHOT"])
             config.write_text(initial_configuration("two/Project", "human"))
             child = subprocess.check_output(
-                [sys.executable, "-c", "from tauceti_tools.project import bootstrap; print(bootstrap([]).content)"],
+                [sys.executable, "-c", "from epsiloneridani_tools.project import bootstrap; print(bootstrap([]).content)"],
                 text=True,
             )
             self.assertEqual(child.strip(), "one/Project")
@@ -153,7 +153,7 @@ class ProjectTests(unittest.TestCase):
         ):
             with self.assertRaises(ConfigError):
                 parse(bad.encode())
-        # Only TauCetiTools may follow its protected main branch.
+        # Only EpsilonEridaniTools may follow its protected main branch.
         project = parse((text + '\n[tools.tools]\nrepo="one/Tools"\nref="main"\n').encode())
         self.assertEqual(project.tool("tools")["ref"], "main")
 
@@ -176,7 +176,7 @@ class ProjectTests(unittest.TestCase):
             run.assert_not_called()
 
     def test_failed_docs_build_is_not_hidden_by_skipped_deployment(self):
-        from tauceti_tools.doctor import extra_findings
+        from epsiloneridani_tools.doctor import extra_findings
 
         class GitHub:
             def read(self, path, **kwargs):
@@ -197,7 +197,7 @@ class ProjectTests(unittest.TestCase):
             def read(self, path, **kwargs):
                 return None, "GitHub HTTP 404"
 
-        project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/tauceti.toml")
+        project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/epsiloneridani.toml")
         with patch("subprocess.run") as run:
             findings = diagnose(project, github=Unavailable())
             authoring = next(f for f in findings if f.id == "features.roadmap_authoring")
@@ -208,25 +208,25 @@ class ProjectTests(unittest.TestCase):
         self.assertTrue(authoring.json()["manual"].endswith("#roadmap-authoring-wip"))
 
     def test_roadmap_authoring_hands_off_without_running_or_claiming_health(self):
-        from tauceti_tools.doctor import roadmap_authoring_finding, render
+        from epsiloneridani_tools.doctor import roadmap_authoring_finding, render
 
-        project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/tauceti.toml")
+        project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/epsiloneridani.toml")
         project.raw["features"]["roadmap_authoring"] = True
         missing = roadmap_authoring_finding(project, "doctor")
         self.assertEqual(missing.status, "failed")
         self.assertIn("roadmap.authoring_conf_url", missing.summary)
-        url = "https://raw.githubusercontent.com/one/ProjectRoadmapJobs/main/tauceti-roadmap.toml"
+        url = "https://raw.githubusercontent.com/one/ProjectRoadmapJobs/main/epsiloneridani-roadmap.toml"
         project.raw["roadmap"]["authoring_conf_url"] = url
         with patch("subprocess.run") as run:
             finding = roadmap_authoring_finding(project, "doctor")
             run.assert_not_called()
         self.assertTrue(finding.optional)
         self.assertEqual(finding.status, "pending")
-        self.assertEqual(finding.verify, f"tauceti-roadmap --conf {url} doctor")
+        self.assertEqual(finding.verify, f"epsiloneridani-roadmap --conf {url} doctor")
         self.assertIn(finding.verify, finding.commands)
         self.assertIn("one/ProjectRoadmap", " ".join(finding.steps))
         self.assertIn("repositories.library to one/Project", " ".join(finding.steps))
-        self.assertNotIn("TauCetiProject/TauCetiRoadmapJobs", finding.verify)
+        self.assertNotIn("eic/EpsilonEridaniRoadmapJobs", finding.verify)
         output = io.StringIO()
         with patch("sys.stdout", output):
             render([finding], project=project)
@@ -237,22 +237,22 @@ class ProjectTests(unittest.TestCase):
     def test_roadmap_authoring_config_url_is_public_https(self):
         text = initial_configuration("one/Project", "human")
         for value in ('"http://example.org/config"', '"https://token@example.org/config"',
-                      '"./tauceti-roadmap.toml"', '"https://example.org/config with spaces"',
+                      '"./epsiloneridani-roadmap.toml"', '"https://example.org/config with spaces"',
                       '"https://[invalid/config"', "42"):
             with self.subTest(value=value), self.assertRaises(ConfigError):
                 parse(text.replace('[roadmap]', '[roadmap]\nauthoring_conf_url = ' + value).encode())
-        url = "https://example.org/tauceti-roadmap.toml"
+        url = "https://example.org/epsiloneridani-roadmap.toml"
         project = parse(text.replace('[roadmap]', f'[roadmap]\nauthoring_conf_url = "{url}"').encode())
         self.assertEqual(project.raw["roadmap"]["authoring_conf_url"], url)
 
     def test_recorded_neon_grant_does_not_claim_runtime_is_ready(self):
-        from tauceti_tools.doctor import extra_findings
+        from epsiloneridani_tools.doctor import extra_findings
 
         project = parse(initial_configuration("one/Project", "human").encode())
         project.raw["services"]["bors"]["mode"] = "hosted"
         project.raw["merge"]["backend"] = "bors"
-        with tempfile.TemporaryDirectory() as tmp, patch("tauceti_tools.doctor.Path.home", return_value=Path(tmp)):
-            registry = Path(tmp) / ".config/tauceti/neon-projects.json"
+        with tempfile.TemporaryDirectory() as tmp, patch("epsiloneridani_tools.doctor.Path.home", return_value=Path(tmp)):
+            registry = Path(tmp) / ".config/epsiloneridani/neon-projects.json"
             registry.parent.mkdir(parents=True)
             registry.write_text(json.dumps({"one/Project": {"approved": True, "project_id": "project-123"}}))
             rows = {f.id: f for f in extra_findings(project, object(), "doctor")}

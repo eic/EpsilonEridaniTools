@@ -152,7 +152,7 @@ export class InstallationScheduler extends DurableObject<Env> {
     this.notifyCapacityWaiters();
     let observedDebit=false;
     try {
-    const headers: Record<string,string> = {'Authorization':'Bearer ' + token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'tauceti-github-state','Content-Type':'application/json'};
+    const headers: Record<string,string> = {'Authorization':'Bearer ' + token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'epsiloneridani-github-state','Content-Type':'application/json'};
     if (etag) headers['If-None-Match'] = etag;
     const response = await fetch('https://api.github.com' + path,{method,headers,body:method === 'POST' ? JSON.stringify(body) : undefined,signal:AbortSignal.timeout(12000)});
     const text = await response.text();

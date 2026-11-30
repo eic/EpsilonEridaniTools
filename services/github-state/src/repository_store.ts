@@ -46,9 +46,9 @@ export function collectionJoin(store:RepositoryStore):string {return store.backe
 // A failed publication may reuse its fetched input only after the adapter
 // confirms rollback of a healthy apply transaction. The symbol survives test
 // bundles without exposing diagnostics or changing public error messages.
-const MEMBER_ROLLBACK=Symbol.for('tauceti.repository.member_rollback');
-const MEMBER_DATA=Symbol.for('tauceti.repository.member_data');
-const BACKEND_FAILURE=Symbol.for('tauceti.repository.backend_failure');
+const MEMBER_ROLLBACK=Symbol.for('epsiloneridani.repository.member_rollback');
+const MEMBER_DATA=Symbol.for('epsiloneridani.repository.member_data');
+const BACKEND_FAILURE=Symbol.for('epsiloneridani.repository.backend_failure');
 export const canReplayPublication=(error:unknown):boolean=>Boolean(error && typeof error==='object' && (error as any)[MEMBER_ROLLBACK]===true);
 export const isMemberDataFailure=(error:unknown):boolean=>canReplayPublication(error) && (error as any)[MEMBER_DATA]===true;
 export const isBackendFailure=(error:unknown):boolean=>Boolean(error && typeof error==='object' && (error as any)[BACKEND_FAILURE]===true) && !canReplayPublication(error);
@@ -595,7 +595,7 @@ export class PostgresStore implements RepositoryStore {
         try{await Promise.race([client.connect(),lost]);}finally{clearTimeout(timer);}
         enterPhase('begin');await client.query("BEGIN; SET LOCAL lock_timeout='5s'; SET LOCAL statement_timeout='15s'; SET LOCAL idle_in_transaction_session_timeout='30s'");
         enterPhase('session');
-        const token='tauceti-ghstate-'+crypto.randomUUID();
+        const token='epsiloneridani-ghstate-'+crypto.randomUUID();
         const identity=(await client.query("SELECT pg_backend_pid() AS pid,(EXTRACT(EPOCH FROM backend_start)*1000000)::bigint::text AS started_us,set_config('application_name',$1,true) AS token FROM pg_stat_activity WHERE pid=pg_backend_pid()",[token])).rows[0];
         if(!identity || !Number.isSafeInteger(identity.pid) || identity.pid<=0 || typeof identity.started_us!=='string' || !/^[0-9]+$/.test(identity.started_us) || identity.token!==token)throw new StoreUnavailable();
         connection.session={pid:identity.pid,started_us:identity.started_us,token};

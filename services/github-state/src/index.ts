@@ -39,7 +39,7 @@ async function query(req:Request,env:Env,q:Query,request_id:string): Promise<Res
     }
   }
   let response:Response;const started=Date.now();
-  try {response=await stub(env.REPOSITORIES,repo.id).fetch('https://internal/'+(authenticated?'query':'public-query'),{method:'POST',headers:{'If-None-Match':req.headers.get('If-None-Match') || '','x-request-id':request_id,'x-query-dispatched-at':String(started),'x-query-readonly':authenticated && req.headers.get('X-TauCeti-Observe-Only')!=='true'?'0':'1'},body:JSON.stringify({...q,repository:repo.name})});}
+  try {response=await stub(env.REPOSITORIES,repo.id).fetch('https://internal/'+(authenticated?'query':'public-query'),{method:'POST',headers:{'If-None-Match':req.headers.get('If-None-Match') || '','x-request-id':request_id,'x-query-dispatched-at':String(started),'x-query-readonly':authenticated && req.headers.get('X-EpsilonEridani-Observe-Only')!=='true'?'0':'1'},body:JSON.stringify({...q,repository:repo.name})});}
   catch(error) {
     const reason=classify(error);
     if (reason==='storage_full') await noteRepositoryFull(env,repo.id,'query',started).catch(()=>{});
@@ -65,14 +65,14 @@ export default {
   async fetch(req:Request,env:Env,ctx:ExecutionContext):Promise<Response> {
     const url=new URL(req.url),request_id=requestId(req);
     try {
-      if (url.pathname==='/healthz' && req.method==='GET') return json({service:'tauceti-github-state',version:1});
+      if (url.pathname==='/healthz' && req.method==='GET') return json({service:'epsiloneridani-github-state',version:1});
       if (url.pathname==='/setup/register' && req.method==='GET') {
         const suffix=url.hostname.includes('github-state-test.')?'-test':'';
-        const manifest={name:'tauceti-github-state'+suffix,url:url.origin,hook_attributes:{url:url.origin+'/webhook/github',active:true},redirect_url:url.origin+'/registration-complete',public:false,description:'Exclusive read-only webhook mirror for TauCeti fleet queries.',default_permissions:{metadata:'read',contents:'read',pull_requests:'read',issues:'read',checks:'read',statuses:'read',actions:'read',merge_queues:'read'},default_events:['pull_request','pull_request_review','pull_request_review_comment','pull_request_review_thread','issues','issue_comment','label','milestone','push','create','delete','repository','status','merge_group']};
+        const manifest={name:'epsiloneridani-github-state'+suffix,url:url.origin,hook_attributes:{url:url.origin+'/webhook/github',active:true},redirect_url:url.origin+'/registration-complete',public:false,description:'Exclusive read-only webhook mirror for EpsilonEridani fleet queries.',default_permissions:{metadata:'read',contents:'read',pull_requests:'read',issues:'read',checks:'read',statuses:'read',actions:'read',merge_queues:'read'},default_events:['pull_request','pull_request_review','pull_request_review_comment','pull_request_review_thread','issues','issue_comment','label','milestone','push','create','delete','repository','status','merge_group']};
         const escaped=JSON.stringify(manifest).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
-        return new Response(`<!doctype html><meta name="referrer" content="no-referrer"><title>Register TauCeti GitHub state App</title><h1>Register the dedicated read-only GitHub App</h1><p>This creates ${manifest.name}, owned by TauCetiProject. Install it only on TauCeti. It cannot write to GitHub.</p><form method="post" action="https://github.com/organizations/TauCetiProject/settings/apps/new"><input type="hidden" name="manifest" value="${escaped}"><button>Register ${manifest.name}</button></form>`,{headers:{'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'no-referrer','Cache-Control':'no-store'}});
+        return new Response(`<!doctype html><meta name="referrer" content="no-referrer"><title>Register EpsilonEridani GitHub state App</title><h1>Register the dedicated read-only GitHub App</h1><p>This creates ${manifest.name}, owned by eic. Install it only on EpsilonEridani. It cannot write to GitHub.</p><form method="post" action="https://github.com/organizations/eic/settings/apps/new"><input type="hidden" name="manifest" value="${escaped}"><button>Register ${manifest.name}</button></form>`,{headers:{'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'no-referrer','Cache-Control':'no-store'}});
       }
-      if (url.pathname==='/registration-complete' && req.method==='GET') return new Response('GitHub App registration completed. Give the one-time code from this URL to the setup helper, then install the App only on TauCeti.',{headers:{'Content-Type':'text/plain','Referrer-Policy':'no-referrer','Cache-Control':'no-store'}});
+      if (url.pathname==='/registration-complete' && req.method==='GET') return new Response('GitHub App registration completed. Give the one-time code from this URL to the setup helper, then install the App only on EpsilonEridani.',{headers:{'Content-Type':'text/plain','Referrer-Policy':'no-referrer','Cache-Control':'no-store'}});
       if (url.pathname==='/webhook/github' && req.method==='POST') {
         if (Number(req.headers.get('content-length') || 0)>26*1024*1024) return json({error:'payload_too_large'},413);
         const body=await req.arrayBuffer();
@@ -320,7 +320,7 @@ export default {
     for(const installation of installations)ctx.waitUntil((async()=>{await stub(env.INSTALLATIONS,installation).fetch('https://internal/maintenance',{method:'POST'});})().catch(error=>log('installation_maintenance_failed',{reason:classify(error)})));
     ctx.waitUntil(maintainRaw(env,(payload,event)=>targets(env,payload,event)).catch(error=>log('raw_reconciliation_failed',{reason:classify(error)})));
     for (const repo of repositories(env)) {
-      if(repo.bors_receipts_url || (repo.name==='TauCetiProject/TauCeti' && env.BORS_ACTIVITY)) ctx.waitUntil(stub(env.REPOSITORIES,repo.id).fetch('https://internal/activity-refresh',{method:'POST'}));
+      if(repo.bors_receipts_url || (repo.name==='eic/EpsilonEridani' && env.BORS_ACTIVITY)) ctx.waitUntil(stub(env.REPOSITORIES,repo.id).fetch('https://internal/activity-refresh',{method:'POST'}));
       ctx.waitUntil((async()=>{
         let tick:Response;const started=Date.now();
         if(['test','production'].includes(env.MIGRATION_ENVIRONMENT || '')) {

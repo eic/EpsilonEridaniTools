@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-SCRIPTS = Path(__file__).parents[1] / 'tauceti_tools/assets/scripts'
+SCRIPTS = Path(__file__).parents[1] / 'epsiloneridani_tools/assets/scripts'
 sys.path.insert(0, str(SCRIPTS))
 spec = importlib.util.spec_from_file_location('ci_status', SCRIPTS / 'ci_status.py')
 ci_status = importlib.util.module_from_spec(spec)
@@ -81,7 +81,7 @@ class StatusIntentTests(unittest.TestCase):
                 with self.subTest(value=value), self.assertRaises(ValueError):
                     ci_status.record_intent(value, 'build', 'success', 'pass')
             api.assert_not_called()
-            self.assertFalse((self.directory / 'tauceti-status-intents').exists())
+            self.assertFalse((self.directory / 'epsiloneridani-status-intents').exists())
             path, record = self.record()
             self.assertEqual(json.loads(path.read_text()), record)
             api.assert_not_called()
@@ -278,7 +278,7 @@ class StatusIntentTests(unittest.TestCase):
         self.assertEqual(fake.calls[-1][2]['state'], 'failure')
 
     def test_scope_verification_uses_shared_api_and_quota_is_not_revocation(self):
-        with patch.dict(os.environ, {'GITHUB_REPOSITORY': 'TauCetiProject/TauCeti'}):
+        with patch.dict(os.environ, {'GITHUB_REPOSITORY': 'eic/EpsilonEridani'}):
             _, record = self.approved_scope()
         fake = FakeGitHub([{'number': 7}, {'id': 123}])
         def verify(data, head, base, **kwargs):
@@ -287,13 +287,13 @@ class StatusIntentTests(unittest.TestCase):
             return True
         with patch.object(ci_status.bors_scope_approval, 'observation_with_admission', return_value=({}, None)), patch.object(ci_status.bors_scope_approval, 'verify', side_effect=verify):
             self.assertTrue(ci_status.scope_approved(fake, record))
-        self.assertEqual([call[1] for call in fake.calls], ['repos/TauCetiProject/TauCeti/pulls/7', '/user/123'])
+        self.assertEqual([call[1] for call in fake.calls], ['repos/eic/EpsilonEridani/pulls/7', '/user/123'])
         limited = ci_status.Deferred('read', ci_status.time.time() + 3600)
         with patch.object(ci_status.bors_scope_approval, 'observation_with_admission', return_value=({}, None)), patch.object(ci_status.bors_scope_approval, 'verify', side_effect=limited), self.assertRaises(ci_status.Deferred):
             ci_status.scope_approved(fake, record)
 
     def test_frozen_scope_capability_and_refresh_reach_verifier(self):
-        with patch.dict(os.environ, {'GITHUB_REPOSITORY': 'TauCetiProject/TauCeti'}):
+        with patch.dict(os.environ, {'GITHUB_REPOSITORY': 'eic/EpsilonEridani'}):
             _, record = self.approved_scope()
         capability = ci_status.bors_scope_approval.FROZEN_ADMISSION
         observed = ({'authority': 'first'}, capability)
@@ -308,7 +308,7 @@ class StatusIntentTests(unittest.TestCase):
             self.assertEqual(observe.call_count, 2)
 
     def test_queue_cannot_replay_a_bors_scope_waiver(self):
-        with patch.dict(os.environ, {'GITHUB_REPOSITORY': 'TauCetiProject/TauCeti'}):
+        with patch.dict(os.environ, {'GITHUB_REPOSITORY': 'eic/EpsilonEridani'}):
             _, record = self.approved_scope()
         with patch.dict(os.environ, {'CI_STATUS_MERGE_BACKEND': 'queue'}), \
                 patch.object(ci_status.bors_scope_approval, 'observation_with_admission') as observation:
@@ -316,12 +316,12 @@ class StatusIntentTests(unittest.TestCase):
             observation.assert_not_called()
 
     def test_batch_paths_are_relative_unique_sorted_and_bounded(self):
-        approval = {'head': self.sha, 'base': 'b' * 40, 'batch_id': 5, 'paths': ['TauCeti/X.lean', 'scripts/x']}
+        approval = {'head': self.sha, 'base': 'b' * 40, 'batch_id': 5, 'paths': ['EpsilonEridani/X.lean', 'scripts/x']}
         _, record = ci_status.record_intent(self.sha, 'scope', 'success', 'approved', approval=approval)
         for paths in (['/etc/passwd'], ['../foo'], ['x/../foo'], ['x\nother'], ['x\\other'], ['x', 'x'], ['z', 'a'], []):
             with self.subTest(paths=paths), self.assertRaises(ValueError):
                 ci_status.validate(dict(record, approval=dict(approval, paths=paths)))
-        approval['paths'] = [f'TauCeti/LongModuleName{i:04d}.lean' for i in range(2000)]
+        approval['paths'] = [f'EpsilonEridani/LongModuleName{i:04d}.lean' for i in range(2000)]
         path, record = ci_status.record_intent(self.sha, 'scope', 'success', 'approved', approval=approval)
         self.assertGreater(path.stat().st_size, 16384)
         self.assertEqual(ci_status.load_intents(path.parent), [(path, record)])
@@ -343,7 +343,7 @@ class StatusIntentTests(unittest.TestCase):
         self.assertEqual(fake.calls[-1][2]['state'], 'success')
 
     def test_scope_observation_network_failure_is_not_a_valid_revocation(self):
-        with patch.dict(os.environ, {'GITHUB_REPOSITORY': 'TauCetiProject/TauCeti'}):
+        with patch.dict(os.environ, {'GITHUB_REPOSITORY': 'eic/EpsilonEridani'}):
             _, record = self.approved_scope()
         with patch.object(ci_status.bors_scope_approval, 'observation_with_admission', side_effect=OSError('network')), self.assertRaises(OSError):
             ci_status.scope_approved(FakeGitHub([]), record)

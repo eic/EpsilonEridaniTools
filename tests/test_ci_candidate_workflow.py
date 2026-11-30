@@ -16,13 +16,13 @@ from unittest.mock import patch
 
 import yaml
 
-from tauceti_tools import ci_candidate as cc
-from tauceti_tools import ci_candidate_workflow as cw
-from tauceti_tools.assets.scripts import github_api
-from tauceti_tools.ci_candidate_evidence import EvidenceUnavailable, GitHubEvidence
-from tauceti_tools.forge import GITHUB
-from tauceti_tools.project import ConfigError, parse
-from tauceti_tools.upstreams import ResolutionUnavailable
+from epsiloneridani_tools import ci_candidate as cc
+from epsiloneridani_tools import ci_candidate_workflow as cw
+from epsiloneridani_tools.assets.scripts import github_api
+from epsiloneridani_tools.ci_candidate_evidence import EvidenceUnavailable, GitHubEvidence
+from epsiloneridani_tools.forge import GITHUB
+from epsiloneridani_tools.project import ConfigError, parse
+from epsiloneridani_tools.upstreams import ResolutionUnavailable
 from tests import test_ci_candidate as fixtures
 
 context, policy, request, run = fixtures.context, fixtures.policy, fixtures.request, fixtures.run
@@ -83,10 +83,10 @@ class Workflow(unittest.TestCase):
     def test_dedicated_trusted_source_configuration_keeps_default_project_separate(self):
         with tempfile.TemporaryDirectory() as directory:
             gate = Path(directory)
-            default = gate / "tauceti.toml"
+            default = gate / "epsiloneridani.toml"
             default.write_bytes(b"ordinary GitHub project configuration")
             self.assertEqual(cw.source_configuration_path(default), default)
-            dedicated = gate / ".tauceti" / "ci-source.toml"
+            dedicated = gate / ".epsiloneridani" / "ci-source.toml"
             dedicated.parent.mkdir()
             dedicated.write_bytes(CONFIG)
             self.assertEqual(cw.source_configuration_path(default), dedicated)
@@ -99,17 +99,17 @@ class Workflow(unittest.TestCase):
     def test_source_build_bootstrap_uses_qualified_settings_without_enabling_legacy_consumers(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            conf = root / "tauceti.toml"
+            conf = root / "epsiloneridani.toml"
             conf.write_bytes(CONFIG)
             env = cw.bootstrap(self.request, self.policy, self.context, conf, root / "scripts")
-            self.assertEqual(json.loads(env["TAUCETI_SOURCE_REPOSITORY"]), self.policy.source.record())
-            self.assertEqual(json.loads(env["TAUCETI_CI_EXECUTION_REPOSITORY"]), self.policy.execution.record())
-            self.assertNotIn("TAUCETI_REPO", env)
-            self.assertEqual(env["TAUCETI_GITHUB_STATE_URL"], "")
-            self.assertEqual(env["TAUCETI_BORS_URL"], "")
-            self.assertEqual(env["TAUCETI_LEAN_ROOT"], "Math")
-            self.assertEqual(env["TAUCETI_CACHE_REPOSITORY"], "team/Execution")
-            self.assertIn('--repo "${TAUCETI_CACHE_REPOSITORY:-', (root / "scripts/lake-cache-get.sh").read_text())
+            self.assertEqual(json.loads(env["EPSILONERIDANI_SOURCE_REPOSITORY"]), self.policy.source.record())
+            self.assertEqual(json.loads(env["EPSILONERIDANI_CI_EXECUTION_REPOSITORY"]), self.policy.execution.record())
+            self.assertNotIn("EPSILONERIDANI_REPO", env)
+            self.assertEqual(env["EPSILONERIDANI_GITHUB_STATE_URL"], "")
+            self.assertEqual(env["EPSILONERIDANI_BORS_URL"], "")
+            self.assertEqual(env["EPSILONERIDANI_LEAN_ROOT"], "Math")
+            self.assertEqual(env["EPSILONERIDANI_CACHE_REPOSITORY"], "team/Execution")
+            self.assertIn('--repo "${EPSILONERIDANI_CACHE_REPOSITORY:-', (root / "scripts/lake-cache-get.sh").read_text())
             (root / "bin").mkdir()
             fake_lake = root / "bin/lake"
             fake_lake.write_text('#!/usr/bin/env bash\nprintf "%s\\n" "$@" > "$CAPTURE_CACHE_ARGS"\n')
@@ -135,7 +135,7 @@ class Workflow(unittest.TestCase):
                 [
                     sys.executable,
                     "-c",
-                    "from tauceti_tools.assets.scripts.lake_cache_probe import DEFAULT_REPOSITORY; print(DEFAULT_REPOSITORY)",
+                    "from epsiloneridani_tools.assets.scripts.lake_cache_probe import DEFAULT_REPOSITORY; print(DEFAULT_REPOSITORY)",
                 ],
                 env=cache_env,
                 capture_output=True,
@@ -154,7 +154,7 @@ class Workflow(unittest.TestCase):
     def test_bootstrap_rejects_project_source_or_execution_mismatch(self):
         for old, new in ((b"team/Math", b"other/Math"), (b"team/Execution", b"other/Execution")):
             with self.subTest(old=old), tempfile.TemporaryDirectory() as directory:
-                conf = Path(directory) / "tauceti.toml"
+                conf = Path(directory) / "epsiloneridani.toml"
                 conf.write_bytes(CONFIG.replace(old, new))
                 with self.assertRaises(ValueError):
                     cw.bootstrap(self.request, self.policy, self.context, conf, Path(directory) / "scripts")
@@ -260,7 +260,7 @@ class Workflow(unittest.TestCase):
             evidence, output = root / "evidence.json", root / "result.json"
             evidence.write_text(json.dumps(self.evidence))
             with (
-                patch.dict(os.environ, {"TAUCETI_GITHUB_WRITE_ROLE": "ci-status-app"}),
+                patch.dict(os.environ, {"EPSILONERIDANI_GITHUB_WRITE_ROLE": "ci-status-app"}),
                 patch.object(cw, "context_from_environment", return_value=self.context),
                 patch.object(cw, "load_request", return_value=(self.request, self.policy)),
                 patch.object(cw, "GitHubEvidence", return_value=self.publisher_reader()),
@@ -277,18 +277,18 @@ class Workflow(unittest.TestCase):
             self.assertEqual(cc.classify_verdicts(verified), "infrastructure")
 
     def test_finalizer_verifies_explicit_trusted_publisher_group_and_labels(self):
-        selector = dict(group="TauCetiQueueControl", labels=["self-hosted", "linux", "x64",
-                        "tauceti-fleet-queue-control", "fleet-" + "a" * 32])
+        selector = dict(group="EpsilonEridaniQueueControl", labels=["self-hosted", "linux", "x64",
+                        "epsiloneridani-fleet-queue-control", "fleet-" + "a" * 32])
         context = dict(self.context, publisher_runner=selector)
         changes = dict(runner_group_id=6, runner_group_name=selector["group"].lower(), labels=selector["labels"])
         result = cw.finalize(self.request, self.policy, context, self.evidence,
                              reader=self.publisher_reader(publisher_changes=changes))
         self.assertEqual(result["verdicts"]["publication"], "success")
         for invalid in (
-            dict(changes, runner_group_name="TauCetiFleet"),
+            dict(changes, runner_group_name="EpsilonEridaniFleet"),
             dict(changes, runner_group_id=0),
             dict(changes, runner_id=9001),
-            dict(changes, labels=["self-hosted", "tauceti-fleet-pr"]),
+            dict(changes, labels=["self-hosted", "epsiloneridani-fleet-pr"]),
             dict(changes, labels=selector["labels"][:-1] + ["fleet-" + "b" * 32]),
             dict(changes, labels=[None]),
             dict(changes, steps=[]),
@@ -550,7 +550,7 @@ class Workflow(unittest.TestCase):
         )
         for lane, config, publication, staging in cases:
             with self.subTest(lane=lane, required=config.require_publication), tempfile.TemporaryDirectory() as d:
-                conf = Path(d) / "tauceti.toml"
+                conf = Path(d) / "epsiloneridani.toml"
                 conf.write_bytes(CONFIG)
                 req = replace(request(config), lane=lane)
                 env = cw.bootstrap(req, config, context(req, config), conf, Path(d) / "scripts")
@@ -690,7 +690,7 @@ class PinGuard(unittest.TestCase):
             with (
                 self.subTest(error=error),
                 patch.object(cw, "load", return_value=parse(CONFIG)),
-                patch("tauceti_tools.upstreams.guard", side_effect=error),
+                patch("epsiloneridani_tools.upstreams.guard", side_effect=error),
             ):
                 self.assertEqual(
                     cw.bump_policy(req, config, context(req, config), "trusted.toml", "base", "mergebase", "pr"),
@@ -903,7 +903,7 @@ class PinGuard(unittest.TestCase):
             accepted18 = git("rev-parse", "HEAD")
             git("checkout", "-q", base)
             git("checkout", "-qb", "chain")
-            repository = "forgejo/operator/source@7" if forgejo else "TauCetiProject/TauCeti"
+            repository = "forgejo/operator/source@7" if forgejo else "eic/EpsilonEridani"
             if split:
                 (writer / "New.lean").write_text("new\n" * 650)
                 (writer / "New2.lean").write_text("new\n" * 601)
@@ -975,7 +975,7 @@ class PinGuard(unittest.TestCase):
 
     def test_source_pin_changes_use_the_configured_upstream_guard_without_legacy_source_bindings(self):
         root_tools = Path(__file__).resolve().parents[1]
-        script = root_tools / "tauceti_tools/assets/scripts/check-bump.sh"
+        script = root_tools / "epsiloneridani_tools/assets/scripts/check-bump.sh"
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for name in ("base", "mergebase", "candidate"):
@@ -983,7 +983,7 @@ class PinGuard(unittest.TestCase):
                 (root / name / "lakefile.toml").write_text('name="Example"\n')
                 (root / name / "lean-toolchain").write_text("leanprover/lean4:v4.35.0\n")
             (root / "candidate/lean-toolchain").write_text("leanprover/lean4:v4.36.0\n")
-            package = root / "tauceti_tools"
+            package = root / "epsiloneridani_tools"
             package.mkdir()
             (package / "__init__.py").touch()
             (package / "__main__.py").write_text(
@@ -991,11 +991,11 @@ class PinGuard(unittest.TestCase):
             )
             env = dict(
                 os.environ,
-                TAUCETI_CONF_SNAPSHOT=str(root / "trusted.toml"),
-                TAUCETI_SOURCE_CANDIDATE="true",
+                EPSILONERIDANI_CONF_SNAPSHOT=str(root / "trusted.toml"),
+                EPSILONERIDANI_SOURCE_CANDIDATE="true",
                 PYTHONPATH=str(root),
             )
-            env.pop("TAUCETI_REPO", None)
+            env.pop("EPSILONERIDANI_REPO", None)
             child = subprocess.run(
                 ["bash", str(script), str(root / "base"), str(root / "mergebase"), str(root / "candidate")],
                 cwd=root,
@@ -1009,8 +1009,8 @@ class PinGuard(unittest.TestCase):
 
 class NativeGuard(unittest.TestCase):
     def test_finalizer_write_fence_allows_only_the_selected_execution_commit(self):
-        env = {"TAUCETI_SOURCE_CANDIDATE": "true",
-               "TAUCETI_CI_EXECUTION_REPOSITORY": json.dumps(policy().execution.record())}
+        env = {"EPSILONERIDANI_SOURCE_CANDIDATE": "true",
+               "EPSILONERIDANI_CI_EXECUTION_REPOSITORY": json.dumps(policy().execution.record())}
         sha = "a" * 40
         client = github_api.GitHub(source_status_target=("team/Execution", sha))
         response = subprocess.CompletedProcess([], 0, 'HTTP/2.0 201 Created\r\n\r\n{}', '')
@@ -1029,11 +1029,11 @@ class NativeGuard(unittest.TestCase):
 
     def test_github_source_metadata_and_status_requests_are_refused_before_credentials(self):
         env = {
-            "TAUCETI_SOURCE_CANDIDATE": "true",
-            "TAUCETI_CI_GITHUB_READ_REPOSITORIES": json.dumps(
+            "EPSILONERIDANI_SOURCE_CANDIDATE": "true",
+            "EPSILONERIDANI_CI_GITHUB_READ_REPOSITORIES": json.dumps(
                 ["team/Execution", "team/Tools", "leanprover-community/mathlib4"]
             ),
-            "TAUCETI_CI_EXECUTION_REPOSITORY": json.dumps(policy().execution.record()),
+            "EPSILONERIDANI_CI_EXECUTION_REPOSITORY": json.dumps(policy().execution.record()),
         }
         with (
             patch.dict(os.environ, env),
@@ -1050,10 +1050,10 @@ class NativeGuard(unittest.TestCase):
 
     def test_execution_read_is_explicitly_bound_to_github_despite_ambient_host(self):
         env = {
-            "TAUCETI_SOURCE_CANDIDATE": "true",
+            "EPSILONERIDANI_SOURCE_CANDIDATE": "true",
             "GH_HOST": "source.example",
-            "TAUCETI_CI_GITHUB_READ_REPOSITORIES": json.dumps(["team/Execution"]),
-            "TAUCETI_CI_EXECUTION_REPOSITORY": json.dumps(policy().execution.record()),
+            "EPSILONERIDANI_CI_GITHUB_READ_REPOSITORIES": json.dumps(["team/Execution"]),
+            "EPSILONERIDANI_CI_EXECUTION_REPOSITORY": json.dumps(policy().execution.record()),
         }
         response = subprocess.CompletedProcess([], 0, "HTTP/2.0 200 OK\r\nContent-Type: application/json\r\n\r\n{}", "")
         with patch.dict(os.environ, env), patch.object(github_api.subprocess, "run", return_value=response) as child:
@@ -1091,12 +1091,12 @@ class ShippedWorkflow(unittest.TestCase):
         for marker in ("warm_tree.py", "WARM_TREE", "WARM_VOLUME", "WARM_ACTIVE"):
             self.assertNotIn(marker, text)
         fetch = self.step("Fetch ${{ inputs.lean_root }}'s own oleans from the Lake cache (network, no token; no PR code)")
-        self.assertEqual(fetch["if"], "${{ env.INFRA != '1' && env.TAUCETI_CACHE_ENABLED == '1' }}")
+        self.assertEqual(fetch["if"], "${{ env.INFRA != '1' && env.EPSILONERIDANI_CACHE_ENABLED == '1' }}")
 
     def test_source_publication_and_finalizer_use_separate_trusted_control_capacity(self):
         control = ("${{ inputs.source_candidate_enabled && fromJSON(inputs.source_candidate_control_runner) || "
                    "inputs.fleet_routing && (github.event_name == 'repository_dispatch' && "
-                   "(github.event.action == 'tauceti-bors-staging' || github.event.action == 'tauceti-bors-attested')) "
+                   "(github.event.action == 'epsiloneridani-bors-staging' || github.event.action == 'epsiloneridani-bors-attested')) "
                    "&& fromJSON(inputs.control_runner) || 'ubuntu-24.04' }}")
         jobs = self.value["jobs"]
         self.assertEqual(jobs["finalize-merge-group-build"]["runs-on"], control)
@@ -1132,8 +1132,8 @@ class ShippedWorkflow(unittest.TestCase):
         }
         source = {
             "SOURCE_CANDIDATE": "true",
-            "TAUCETI_CACHE_ARTIFACT_URL": endpoints["PUBLIC_ARTIFACT_ENDPOINT"],
-            "TAUCETI_CACHE_REVISION_URL": endpoints["PUBLIC_REVISION_ENDPOINT"],
+            "EPSILONERIDANI_CACHE_ARTIFACT_URL": endpoints["PUBLIC_ARTIFACT_ENDPOINT"],
+            "EPSILONERIDANI_CACHE_REVISION_URL": endpoints["PUBLIC_REVISION_ENDPOINT"],
         }
         cases = (
             # Merge-group and Bors runs never see the source-only variables.
@@ -1149,7 +1149,7 @@ class ShippedWorkflow(unittest.TestCase):
                 env = {
                     key: value
                     for key, value in os.environ.items()
-                    if not key.startswith(("CI_SOURCE_", "SOURCE_CANDIDATE", "TAUCETI_CACHE_"))
+                    if not key.startswith(("CI_SOURCE_", "SOURCE_CANDIDATE", "EPSILONERIDANI_CACHE_"))
                 }
                 env.update(endpoints, **extra, GITHUB_ENV=str(github_env), IS_BATCH="true", LEAN_ROOT="Math")
                 child = subprocess.run(
@@ -1165,14 +1165,14 @@ class ShippedWorkflow(unittest.TestCase):
         self.assertNotIn("${{", shell)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            package = root / "tauceti_tools"
+            package = root / "epsiloneridani_tools"
             package.mkdir()
             (package / "__init__.py").touch()
             (package / "ci_candidate_workflow.py").write_text(
                 "import json,sys\nfrom pathlib import Path\n"
                 "assert sys.argv[1]=='resolve'\n"
-                "assert sys.argv[sys.argv.index('--policy')+1]=='gate/.tauceti/ci-source.json'\n"
-                "assert sys.argv[sys.argv.index('--configuration')+1]=='gate/tauceti.toml'\n"
+                "assert sys.argv[sys.argv.index('--policy')+1]=='gate/.epsiloneridani/ci-source.json'\n"
+                "assert sys.argv[sys.argv.index('--configuration')+1]=='gate/epsiloneridani.toml'\n"
                 "Path('source-called.json').write_text(json.dumps(sys.argv))\n"
             )
             env = dict(

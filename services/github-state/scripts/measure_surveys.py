@@ -17,9 +17,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from tauceti_tools.system import atomic
-from tauceti_tools.system import ensure_ssl_cert_file
-from tauceti_tools.survey_facts import summarize
+from epsiloneridani_tools.system import atomic
+from epsiloneridani_tools.system import ensure_ssl_cert_file
+from epsiloneridani_tools.survey_facts import summarize
 
 
 def main():
@@ -34,12 +34,12 @@ def main():
     ensure_ssl_cert_file()
     suffix = "-test" if args.environment == "test" else ""
     base = "https://github-state" + suffix + ".taucetiproject.org"
-    token = (Path.home() / (".config/tauceti-github-state" + suffix) / "client-token").read_text().strip()
+    token = (Path.home() / (".config/epsiloneridani-github-state" + suffix) / "client-token").read_text().strip()
     headers = {
         "Authorization": "Bearer " + token,
-        "User-Agent": "TauCetiWorker/1.0 (+https://github.com/TauCetiProject/TauCetiWorker)",
+        "User-Agent": "EpsilonEridaniWorker/1.0 (+https://github.com/eic/EpsilonEridaniWorker)",
     }
-    repo = "TauCetiProject/TauCeti"
+    repo = "eic/EpsilonEridani"
     measurements = []
 
     def query(operation, **query_args):

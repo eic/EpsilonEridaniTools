@@ -17,9 +17,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tauceti_tools.project import parse
-from tauceti_tools.scaffold import initial_configuration
-from tauceti_tools.templates import materialize
+from epsiloneridani_tools.project import parse
+from epsiloneridani_tools.scaffold import initial_configuration
+from epsiloneridani_tools.templates import materialize
 
 BASE = "0123456789abcdef0123456789abcdef01234567"
 
@@ -70,15 +70,15 @@ class BaseRevisionLookup(unittest.TestCase):
 
     def test_base_revision_hit_skips_the_walk(self):
         out, argv, github_env = self.run_get(LAKE_CACHE_BASE_REV=BASE, FAKE_PUBLISHED=BASE)
-        self.assertEqual(argv, [f"cache get --service tauceti-public --repo one/Project --rev={BASE}"])
+        self.assertEqual(argv, [f"cache get --service epsiloneridani-public --repo one/Project --rev={BASE}"])
         self.assertIn(f"fetched the outputs of base revision {BASE}", out)
         self.assertIn("incremental build enabled", out)
         self.assertNotIn("LAKE_ARTIFACT_CACHE=false", github_env)
 
     def test_base_revision_miss_falls_back_to_the_walk(self):
         out, argv, github_env = self.run_get(LAKE_CACHE_BASE_REV=BASE, FAKE_WALK="hit")
-        self.assertEqual(argv, [f"cache get --service tauceti-public --repo one/Project --rev={BASE}",
-                                "cache get --service tauceti-public --repo one/Project --max-revs=1000"])
+        self.assertEqual(argv, [f"cache get --service epsiloneridani-public --repo one/Project --rev={BASE}",
+                                "cache get --service epsiloneridani-public --repo one/Project --max-revs=1000"])
         self.assertIn(f"no outputs for base revision {BASE}; walking up to 1000 revisions", out)
         self.assertIn("fetched outputs found by walking", out)
         self.assertNotIn("retrying", out)
@@ -100,7 +100,7 @@ class BaseRevisionLookup(unittest.TestCase):
                 if value is not None:
                     env["LAKE_CACHE_BASE_REV"] = value
                 out, argv, _ = self.run_get(**env)
-                self.assertEqual(argv, ["cache get --service tauceti-public --repo one/Project --max-revs=1000"])
+                self.assertEqual(argv, ["cache get --service epsiloneridani-public --repo one/Project --max-revs=1000"])
                 if value is not None:
                     self.assertIn("::warning::ignoring LAKE_CACHE_BASE_REV", out)
 

@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 
-HELPER = Path(__file__).resolve().parents[1] / "tauceti_tools/assets/scripts/declaration-names.sh"
+HELPER = Path(__file__).resolve().parents[1] / "epsiloneridani_tools/assets/scripts/declaration-names.sh"
 
 FAKE_LAKE = """#!/usr/bin/env bash
 # fake lake: `lake env <lean> --run <script> HEAD BASE TESTED MODULES LIB BASE-DIR`
@@ -24,14 +24,14 @@ class DeclarationNamesStepTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
-        (self.root / ".lake/build/lib/lean/TauCeti").mkdir(parents=True)
-        (self.root / ".lake/build/lib/lean/TauCeti/A.olean").write_bytes(b"base A")
-        (self.root / "modules").write_text("TauCeti.A\n\nTauCeti.New\n")
+        (self.root / ".lake/build/lib/lean/EpsilonEridani").mkdir(parents=True)
+        (self.root / ".lake/build/lib/lean/EpsilonEridani/A.olean").write_bytes(b"base A")
+        (self.root / "modules").write_text("EpsilonEridani.A\n\nEpsilonEridani.New\n")
         trusted = self.root / "trusted"
         trusted.mkdir()
         (trusted / "DeclarationNames.lean").write_text("-- script\n")
-        # A restored cache whose base map holds no changed module: TauCeti.New is new.
-        maps = self.root / ".lake/cache/revisions/TauCeti"
+        # A restored cache whose base map holds no changed module: EpsilonEridani.New is new.
+        maps = self.root / ".lake/cache/revisions/EpsilonEridani"
         maps.mkdir(parents=True)
         (maps / ("b" * 40 + ".jsonl")).write_text('"2026-03-17"\n')
         fake = self.root / "bin"
@@ -43,7 +43,7 @@ class DeclarationNamesStepTest(unittest.TestCase):
             **os.environ,
             "PATH": f"{fake}:{os.environ['PATH']}",
             "LINT_ONLY_MODULES": str(self.root / "modules"),
-            "TAUCETI_TRUSTED_SCRIPTS": str(trusted),
+            "EPSILONERIDANI_TRUSTED_SCRIPTS": str(trusted),
             "CI_RESOURCE_TESTED_HEAD": "h" * 40,
             "CI_RESOURCE_TESTED_BASE": "b" * 40,
             "CI_RESOURCE_TESTED_COMMIT": "t" * 40,
@@ -67,7 +67,7 @@ class DeclarationNamesStepTest(unittest.TestCase):
     def test_save_copies_existing_headers_only(self):
         result = self.run_helper("save")
         self.assertEqual(result.returncode, 0, result.stderr)
-        base = self.root / ".lake/telemetry/base-oleans/TauCeti"
+        base = self.root / ".lake/telemetry/base-oleans/EpsilonEridani"
         self.assertEqual((base / "A.olean").read_bytes(), b"base A")
         self.assertFalse((base / "New.olean").exists())
 
@@ -75,7 +75,7 @@ class DeclarationNamesStepTest(unittest.TestCase):
         result = self.run_helper("save", SHARED_TREE_HIT="1")
         self.assertEqual(result.returncode, 0, result.stderr)
         # The older build's header is not copied; only the base's map (empty here) supplies headers.
-        self.assertFalse((self.root / ".lake/telemetry/base-oleans/TauCeti/A.olean").exists())
+        self.assertFalse((self.root / ".lake/telemetry/base-oleans/EpsilonEridani/A.olean").exists())
         self.assertIn("base-headers: 0 of 2 changed modules", result.stderr)
 
     def test_save_reads_missing_headers_from_the_cache(self):
@@ -114,7 +114,7 @@ class DeclarationNamesStepTest(unittest.TestCase):
         result = self.run_helper("record", FAKE_STATUS="1")
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stdout.count("DECLARATION-NAMES"), 1)
-        result = self.run_helper("record", TAUCETI_TRUSTED_SCRIPTS=str(self.root / "absent"))
+        result = self.run_helper("record", EPSILONERIDANI_TRUSTED_SCRIPTS=str(self.root / "absent"))
         self.assertEqual((result.returncode, result.stdout), (0, ""))
         result = self.run_helper("record", CI_RESOURCE_TESTED_COMMIT="")
         self.assertEqual((result.returncode, result.stdout), (0, ""))

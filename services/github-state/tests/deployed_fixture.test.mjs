@@ -41,7 +41,7 @@ test('fixture rejects production credentials, repositories, and invalid run iden
   {DRILL_RUN_ID:'production'},
   {REPOSITORY_DATABASE_URL:'postgresql://github_state_prod_app:synthetic@ep-fixture.c-7.us-east-2.aws.neon.tech/github_state_production'},
   {MIGRATION_DATABASE_URL:'postgresql://github_state_prod_migration:synthetic@ep-fixture.c-7.us-east-2.aws.neon.tech/github_state_test'},
-  {ALLOWED_REPOSITORIES:JSON.stringify([{id:'100',name:'TauCetiProject/TauCeti',installation:'317'}])},
+  {ALLOWED_REPOSITORIES:JSON.stringify([{id:'100',name:'eic/EpsilonEridani',installation:'317'}])},
   {GITHUB_PRIVATE_KEY:'forbidden-fixture-value'},
  ]){
   const f=fixture(values);try{const response=await f.send('objects');assert.equal(response.status,400);assert.equal((await response.json()).error,'fixture_configuration_rejected');assert.equal(f.calls,0);}finally{await f.mf.dispose();}

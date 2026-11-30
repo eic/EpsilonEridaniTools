@@ -68,7 +68,7 @@ test('unchanged cached evidence reports the revision through which it was revali
   await send(stub,'/fixture/unrelated',{});
   const response=await send(stub,'/query',query),next=await response.json();
   assert.equal(next.revision,first.revision);
-  assert.ok(Number(response.headers.get('X-TauCeti-Checked-Revision'))>first.revision);
+  assert.ok(Number(response.headers.get('X-EpsilonEridani-Checked-Revision'))>first.revision);
   assert.deepEqual(next.data,first.data);
  }finally{await mf.dispose();}
 });
@@ -92,7 +92,7 @@ test('authenticated observation reads never revive verification or request cold 
   await send(stub,'/fixture/observe',{});
   for(const operation of ['pr','issue_comments']){
    const url='https://test/v1/query?'+new URLSearchParams({repository:repository.name,operation,args:'{"number":7}'});
-   const result=await (await mf.dispatchFetch(url,{headers:{Authorization:'Bearer client','X-TauCeti-Observe-Only':'true'}})).json();
+   const result=await (await mf.dispatchFetch(url,{headers:{Authorization:'Bearer client','X-EpsilonEridani-Observe-Only':'true'}})).json();
    assert.equal(result.status,operation==='pr'?'ok':'unavailable');
   }
   const metrics=await (await send(stub,'/fixture/demands',{})).json();

@@ -7,7 +7,7 @@ correction, and useful background reconciliation progress together. Start by
 avoiding unnecessary admissions and reducing work per transaction. Keep one
 authoritative writer per repository and the existing durable recovery paths.
 
-Implementation belongs in upstream `TauCetiProject/TauCetiTools`, principally
+Implementation belongs in upstream `eic/EpsilonEridaniTools`, principally
 `services/github-state/src/repository.ts`, `repository_store.ts`, and focused
 tests and benchmarks. This plan follows the synchronous-repair changes in
 [Tools #131](https://github.com/TauCetiProject/TauCetiTools/pull/131) and
@@ -65,10 +65,10 @@ data, and mocked GitHub/Bors responses. It made no production writes:
   `started` timestamp, separate from claim and publication. Its necessity for a
   scalar, non-paginated PR read deserves a specific audit.
 
-Temporary investigation artifacts are `/tmp/tauceti-write-submission-probe.mjs`,
-`/tmp/tauceti-write-submission-probe.json`,
-`/tmp/tauceti-sync-repair-structured-logs.json`, and
-`/tmp/tauceti-sync-repair-timeout-investigation.json`. Preserve sanitized
+Temporary investigation artifacts are `/tmp/epsiloneridani-write-submission-probe.mjs`,
+`/tmp/epsiloneridani-write-submission-probe.json`,
+`/tmp/epsiloneridani-sync-repair-structured-logs.json`, and
+`/tmp/epsiloneridani-sync-repair-timeout-investigation.json`. Preserve sanitized
 regressions and reproducible benchmark results in Tools during implementation;
 temporary files must not become runtime dependencies. Keep raw request traces
 and credentials out of commits.
@@ -76,9 +76,9 @@ and credentials out of commits.
 Existing optimizations must be treated as the baseline: read demands already
 coalesce, ingest scheduling already uses set-based writes, compatible repair
 claims already share an admission, and publication already has bounded grouping.
-See the recorded [ingest](https://github.com/TauCetiProject/TauCetiTools/blob/main/services/github-state/validation/ingest-batching-2026-10-31.json),
-[demand](https://github.com/TauCetiProject/TauCetiTools/blob/main/services/github-state/validation/history-demand-2026-10-31.json),
-and [publication results](https://github.com/TauCetiProject/TauCetiTools/blob/main/services/github-state/PUBLICATION-EFFICIENCY-RESULTS.md).
+See the recorded [ingest](https://github.com/eic/EpsilonEridaniTools/blob/main/services/github-state/validation/ingest-batching-2026-10-31.json),
+[demand](https://github.com/eic/EpsilonEridaniTools/blob/main/services/github-state/validation/history-demand-2026-10-31.json),
+and [publication results](https://github.com/eic/EpsilonEridaniTools/blob/main/services/github-state/PUBLICATION-EFFICIENCY-RESULTS.md).
 
 In particular, fixed publication chunks were already rejected. The uncontended
 confirmation changed cohort completion from 78.12 to 55.60 s, but worsened input

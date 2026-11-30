@@ -7,9 +7,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from tauceti_tools.ci_candidate import RepositoryIdentity
-from tauceti_tools.forge import Forge, Incomplete, RepositoryRef
-from tauceti_tools.review_source import ForgejoReviewSource, GitHubReviewSource, review_comments, source_for
+from epsiloneridani_tools.ci_candidate import RepositoryIdentity
+from epsiloneridani_tools.forge import Forge, Incomplete, RepositoryRef
+from epsiloneridani_tools.review_source import ForgejoReviewSource, GitHubReviewSource, review_comments, source_for
 
 
 class ReviewSources(unittest.TestCase):
@@ -51,7 +51,7 @@ class ReviewSources(unittest.TestCase):
     def test_review_head_comes_from_review_and_replies_keep_native_parent(self):
         self.api.reviews.return_value = [dict(id=2, commit_id="a" * 40)]
         self.api.review_comments.return_value = [
-            dict(id=3, body="<!--tauceti-rubric:proof-->", path="A.lean", position=1, commit_id="b" * 40),
+            dict(id=3, body="<!--epsiloneridani-rubric:proof-->", path="A.lean", position=1, commit_id="b" * 40),
             dict(id=4, body="UI reply", path="A.lean", position=1, commit_id="b" * 40),
         ]
         rows = review_comments(self.api, self.repo, 12, conversation=[])
@@ -65,16 +65,16 @@ class ReviewSources(unittest.TestCase):
             token.write_text("secret")
             token.chmod(0o600)
             env = dict(
-                TAUCETI_SOURCE_BINDING=json.dumps(self.identity.record()),
-                TAUCETI_FORGEJO_ORIGIN=self.repo.forge.url,
-                TAUCETI_FORGEJO_TOKEN_FILE=str(token),
+                EPSILONERIDANI_SOURCE_BINDING=json.dumps(self.identity.record()),
+                EPSILONERIDANI_FORGEJO_ORIGIN=self.repo.forge.url,
+                EPSILONERIDANI_FORGEJO_TOKEN_FILE=str(token),
             )
-            with patch("tauceti_tools.review_source.Forgejo", return_value=self.api):
+            with patch("epsiloneridani_tools.review_source.Forgejo", return_value=self.api):
                 self.assertEqual(source_for(self.repo.key, env).key, self.repo.key)
                 with self.assertRaises(ValueError):
                     source_for("another/repo", env)
                 with self.assertRaises(ValueError):
-                    source_for(self.repo.key, dict(env, TAUCETI_FORGEJO_ORIGIN="https://other.example.org"))
+                    source_for(self.repo.key, dict(env, EPSILONERIDANI_FORGEJO_ORIGIN="https://other.example.org"))
                 token.chmod(0o644)
                 with self.assertRaises(ValueError):
                     source_for(self.repo.key, env)
@@ -82,7 +82,7 @@ class ReviewSources(unittest.TestCase):
     def test_github_collection_consumes_every_page_without_new_cli_flags(self):
         source = GitHubReviewSource(RepositoryRef(Forge("github", "https://github.com"), "team/project"))
         with patch(
-            "tauceti_tools.review_source.subprocess.run",
+            "epsiloneridani_tools.review_source.subprocess.run",
             return_value=Mock(returncode=0, stdout='[{"id":1,"body":null}]\n[{"id":2,"body":null}]'),
         ) as run:
             self.assertEqual(source.comments(12), [dict(id=1, body=None), dict(id=2, body=None)])

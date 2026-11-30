@@ -15,17 +15,17 @@ from unittest.mock import patch
 import yaml
 import test_ci_workflow as workflow
 import test_doctor_setup as setup
-from tauceti_tools.project import parse
-from tauceti_tools.scaffold import initial_configuration
-from tauceti_tools.templates import guard_app_jobs, materialize, write_project
+from epsiloneridani_tools.project import parse
+from epsiloneridani_tools.scaffold import initial_configuration
+from epsiloneridani_tools.templates import guard_app_jobs, materialize, write_project
 
 
 class SetupWalkthrough(unittest.TestCase):
     def project(self, bors=False):
         project = parse(initial_configuration("one/Project", "human").encode())
         project.raw["tools"] = {
-            "tools": {"repo": "TauCetiProject/TauCetiTools", "ref": "a" * 40},
-            "review": {"repo": "TauCetiProject/TauCetiReview", "ref": "b" * 40},
+            "tools": {"repo": "eic/EpsilonEridaniTools", "ref": "a" * 40},
+            "review": {"repo": "eic/EpsilonEridaniReview", "ref": "b" * 40},
         }
         if bors:
             project.raw["merge"]["backend"] = "bors"
@@ -190,7 +190,7 @@ jobs:
                     self.assertIn("admin merge", scope[scope.index("--description") + 1])
 
     def test_empty_roadmap_succeeds_without_api_calls_but_missing_directory_fails(self):
-        with patch.object(sys, "path", [str(workflow.ROOT / "tauceti_tools/assets/scripts"), *sys.path]):
+        with patch.object(sys, "path", [str(workflow.ROOT / "epsiloneridani_tools/assets/scripts"), *sys.path]):
             import roadmap_label
         with tempfile.TemporaryDirectory() as tmp, patch.object(roadmap_label, "GitHub") as api:
             output = io.StringIO()

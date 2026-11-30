@@ -4,7 +4,7 @@ Status: status-dormancy correction merged and deployed in PR #123. Fixed-chunk
 publication candidates were rejected because they worsened input latency; the
 existing yield behavior is retained. Measurements and rollout results are in
 [the results](../../services/github-state/PUBLICATION-EFFICIENCY-RESULTS.md).
-Scope: upstream `TauCetiProject/TauCetiTools`, primarily
+Scope: upstream `eic/EpsilonEridaniTools`, primarily
 `services/github-state`, from current upstream `main`. The inspected baseline is
 `cf29ced7b50a144a0d8cc4fda6f55781dbdca59c` (PR #120).
 
@@ -22,7 +22,7 @@ histories were complete, but latest applied-webhook lag was about seven minutes
 and 270 events were parked. In one owner epoch, 2,050 published histories required
 2,021 admissions and 1,713 queued-work yields. GitHub quota remained ample.
 Raw evidence is in
-`/home/kim/.local/state/tauceti/backlog-drainage/check-20261031T1922/`.
+`/home/kim/.local/state/epsiloneridani/backlog-drainage/check-20261031T1922/`.
 
 Source establishes two avoidable costs:
 

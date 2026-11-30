@@ -12,9 +12,9 @@ from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from tauceti_tools.ci_candidate import RepositoryIdentity
-from tauceti_tools.forge import AmbiguousWrite, Forge, ForgeError, Incomplete, RepositoryRef
-from tauceti_tools.native_publication import (
+from epsiloneridani_tools.ci_candidate import RepositoryIdentity
+from epsiloneridani_tools.forge import AmbiguousWrite, Forge, ForgeError, Incomplete, RepositoryRef
+from epsiloneridani_tools.native_publication import (
     PUB_DESCRIPTION,
     RECOVERY_CONTEXT,
     REVIEW_CONTEXT,
@@ -25,7 +25,7 @@ from tauceti_tools.native_publication import (
     PublicationSuperseded,
     PublisherNotGranted,
 )
-from tauceti_tools.source_identity import SourceActor
+from epsiloneridani_tools.source_identity import SourceActor
 
 
 class ExistingLedger:
@@ -120,7 +120,7 @@ class Publications(unittest.TestCase):
         self.store = ExistingLedger()
         self.source.configure_publisher_policy(self.store)
         self.body = (
-            "<!--tauceti-scoreboard-->\n<!--tauceti-meta:v1 "
+            "<!--epsiloneridani-scoreboard-->\n<!--epsiloneridani-meta:v1 "
             + json.dumps({"head_sha": "a" * 40, "merge_base_sha": "b" * 40, "states": {"proof": "green"}})
             + "-->"
         )

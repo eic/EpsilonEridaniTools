@@ -6,7 +6,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 
-from tauceti_tools.forge import (
+from epsiloneridani_tools.forge import (
     GITHUB,
     AmbiguousWrite,
     Forge,

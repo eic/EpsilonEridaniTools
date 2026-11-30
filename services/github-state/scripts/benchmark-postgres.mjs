@@ -23,7 +23,7 @@ function sqlite(RepositoryState){
  const state=new RepositoryState(ctx,env);
  return {state,db,async close(){await Promise.allSettled(background);db.close();}};
 }
-const count=1200,comments=5000,head='a'.repeat(40),contract='tauceti-survey-facts/v1';
+const count=1200,comments=5000,head='a'.repeat(40),contract='epsiloneridani-survey-facts/v1';
 async function seed({state,db}){
  await state.setMeta('repository',{id:'100',name:'org/repo',installation:'200'});await state.setMeta('last_snapshot',Date.now());
  const resource=db.prepare('INSERT INTO resources VALUES(?,?,?,?,?,?,?,?)'),member=db.prepare('INSERT INTO members VALUES(?,?)'),collection=db.prepare('INSERT INTO collections VALUES(?,?,?,?,?,?,?)');

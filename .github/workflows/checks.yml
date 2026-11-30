@@ -11,13 +11,13 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
-# Linux jobs run on the fleet's TauCetiInfra runners (native-disk slots on our own
+# Linux jobs run on the fleet's EpsilonEridaniInfra runners (native-disk slots on our own
 # machines) when the repository variable FLEET_INFRA_CI is 'true', and on GitHub-hosted
 # ubuntu-24.04 otherwise: unset or change that variable to fall back. Fork pull requests
 # always run hosted.
 jobs:
   bubblewrap:
-    runs-on: ${{ vars.FLEET_INFRA_CI == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('{"group":"TauCetiInfra","labels":["self-hosted","linux","x64","tauceti-fleet-infra"]}') || 'ubuntu-24.04' }}
+    runs-on: ${{ vars.FLEET_INFRA_CI == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('{"group":"EpsilonEridaniInfra","labels":["self-hosted","linux","x64","epsiloneridani-fleet-infra"]}') || 'ubuntu-24.04' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -35,7 +35,7 @@ jobs:
       caller_repository: ${{ github.repository }}
       caller_revision: ${{ github.workflow_sha }}
   package:
-    runs-on: ${{ vars.FLEET_INFRA_CI == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('{"group":"TauCetiInfra","labels":["self-hosted","linux","x64","tauceti-fleet-infra"]}') || 'ubuntu-24.04' }}
+    runs-on: ${{ vars.FLEET_INFRA_CI == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('{"group":"EpsilonEridaniInfra","labels":["self-hosted","linux","x64","epsiloneridani-fleet-infra"]}') || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,10 +43,10 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install '.[test]'
       - run: python -m unittest discover -s tests -p 'test_*.py'
-      - run: PYTHONPATH=tauceti_tools/assets/scripts python tauceti_tools/assets/scripts/test_lint_dot_notation.py
-      - run: PYTHONPATH=tauceti_tools/assets/scripts python tauceti_tools/assets/scripts/test_claims_access.py
+      - run: PYTHONPATH=epsiloneridani_tools/assets/scripts python epsiloneridani_tools/assets/scripts/test_lint_dot_notation.py
+      - run: PYTHONPATH=epsiloneridani_tools/assets/scripts python epsiloneridani_tools/assets/scripts/test_claims_access.py
   axiom-audit:
-    runs-on: ${{ vars.FLEET_INFRA_CI == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('{"group":"TauCetiInfra","labels":["self-hosted","linux","x64","tauceti-fleet-infra"]}') || 'ubuntu-24.04' }}
+    runs-on: ${{ vars.FLEET_INFRA_CI == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('{"group":"EpsilonEridaniInfra","labels":["self-hosted","linux","x64","epsiloneridani-fleet-infra"]}') || 'ubuntu-24.04' }}
     timeout-minutes: 15
     env:
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0-rc2
@@ -76,26 +76,26 @@ jobs:
           fixture_root="$RUNNER_TEMP/axiom-audit"
           mkdir -p "$fixture_root"
           printf '%s\n' "$ELAN_TOOLCHAIN" > "$fixture_root/lean-toolchain"
-          bash tauceti_tools/assets/scripts/build-audit-driver.sh \
-            "$fixture_root" tauceti_tools/assets/scripts "$fixture_root/native"
+          bash epsiloneridani_tools/assets/scripts/build-audit-driver.sh \
+            "$fixture_root" epsiloneridani_tools/assets/scripts "$fixture_root/native"
           export LEAN="$(elan which lean)"
           export LEAN_SYSROOT="$(lean --print-prefix)"
           export AUDIT_DRIVER_EXE="$fixture_root/native/audit-driver"
           export LOCAL_AXIOMS_EXE="$fixture_root/native/local-axioms"
-          python tauceti_tools/assets/scripts/test_duplicate_declarations.py
+          python epsiloneridani_tools/assets/scripts/test_duplicate_declarations.py
           python -m unittest discover -s tests -p test_local_axioms.py
           python -m unittest discover -s tests -p test_numproj.py
       - name: Verify bulk restoration and native publication with stock Lake
-        # TauCeti's own toolchain, which the bulk unpack must read. Under the job's older pin this
-        # passed while every TauCeti build on v4.37.0-rc1 (ilean version 6) fell back to stock Lake.
+        # EpsilonEridani's own toolchain, which the bulk unpack must read. Under the job's older pin this
+        # passed while every EpsilonEridani build on v4.37.0-rc1 (ilean version 6) fell back to stock Lake.
         env:
           ELAN_TOOLCHAIN: leanprover/lean4:v4.37.0-rc1
         run: |
           elan toolchain install "$ELAN_TOOLCHAIN"
-          python tauceti_tools/assets/scripts/test_bulk_unpack_cache.py --integration
-      - name: Verify that the stack raise lets leantar unpack TauCeti's deepest archive
+          python epsiloneridani_tools/assets/scripts/test_bulk_unpack_cache.py --integration
+      - name: Verify that the stack raise lets leantar unpack EpsilonEridani's deepest archive
         # The bulk restoration step above installed this toolchain.
-        # TauCeti.Algebra.Lie.F4.ModularLattice's real archive, through Lake's own invocation at the
+        # EpsilonEridani.Algebra.Lie.F4.ModularLattice's real archive, through Lake's own invocation at the
         # default 8 MiB stack: it must fail without the raise every workflow uses, and work with it.
         env:
           ELAN_TOOLCHAIN: leanprover/lean4:v4.37.0-rc1
@@ -112,12 +112,12 @@ jobs:
       - name: Verify that damaged built outputs are found and rebuilt with stock Lake
         env:
           ELAN_TOOLCHAIN: leanprover/lean4:v4.37.0-rc1
-        run: python tauceti_tools/assets/scripts/test_lake_output_check.py --integration
-  # Script unit tests, and Lean, Lake and header fixtures that need a real Mathlib project. TauCeti
+        run: python epsiloneridani_tools/assets/scripts/test_lake_output_check.py --integration
+  # Script unit tests, and Lean, Lake and header fixtures that need a real Mathlib project. EpsilonEridani
   # `main` supplies the project; every script under test is this revision's, materialized over its
-  # `scripts/` by setup. tests/project/tauceti/ checks workflows that stay in TauCeti.
+  # `scripts/` by setup. tests/project/epsiloneridani/ checks workflows that stay in EpsilonEridani.
   project-fixtures:
-    runs-on: ${{ vars.FLEET_INFRA_CI == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('{"group":"TauCetiInfra","labels":["self-hosted","linux","x64","tauceti-fleet-infra"]}') || 'ubuntu-24.04' }}
+    runs-on: ${{ vars.FLEET_INFRA_CI == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('{"group":"EpsilonEridaniInfra","labels":["self-hosted","linux","x64","epsiloneridani-fleet-infra"]}') || 'ubuntu-24.04' }}
     timeout-minutes: 45
     env:
       BWRAP_VER: 0.9.0-1build1
@@ -130,7 +130,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: TauCetiProject/TauCeti
+          repository: eic/EpsilonEridani
           ref: main
           path: project
           persist-credentials: false
@@ -141,15 +141,15 @@ jobs:
           project-directory: project
       - name: Checkout the project's pinned merge policy (read-only)
         uses: ./project/.github/actions/checkout-merge-policy
-      - name: Script unit tests and TauCeti workflow tests
+      - name: Script unit tests and EpsilonEridani workflow tests
         env:
-          TAUCETI_REVIEW_RUNNER: ${{ github.workspace }}/.tauceti-review/runner
+          EPSILONERIDANI_REVIEW_RUNNER: ${{ github.workspace }}/.epsiloneridani-review/runner
         run: python3 tools/tests/project/run_unit_tests.py project
       - name: Install the bundled bubblewrap
         run: |
           set -euo pipefail
           deb="bubblewrap_${BWRAP_VER}_amd64.deb"
-          cp "$RUNNER_TEMP/tauceti-shared-scripts/vendor/$deb" bwrap.deb
+          cp "$RUNNER_TEMP/epsiloneridani-shared-scripts/vendor/$deb" bwrap.deb
           echo "${BWRAP_DEB_SHA256}  bwrap.deb" | sha256sum -c -
           sudo dpkg -i bwrap.deb >/dev/null
           echo "${BWRAP_SHA256}  /usr/bin/bwrap" | sha256sum -c -
@@ -181,7 +181,7 @@ jobs:
       - name: Import, checkout and Lake publication fixtures
         working-directory: project
         env:
-          TAUCETI_PUBLISHER_WORKFLOW: ${{ github.workspace }}/tools/.github/workflows/publish-lake-cache.yml
+          EPSILONERIDANI_PUBLISHER_WORKFLOW: ${{ github.workspace }}/tools/.github/workflows/publish-lake-cache.yml
         run: |
           export ELAN_TOOLCHAIN="$(cat lean-toolchain)"
           LEAN="$(elan which lean)"
@@ -200,7 +200,7 @@ jobs:
           LEAN_SYSROOT="$("$LEAN" --print-prefix)"
           export LEAN LEAN_SYSROOT
           export SHADOW_REPORT="$RUNNER_TEMP/shadow-audit-report.json"
-          # ShadowWorkflowTest checks TauCeti's shadow-audits.yml, which TauCeti is deleting.
+          # ShadowWorkflowTest checks EpsilonEridani's shadow-audits.yml, which EpsilonEridani is deleting.
           python3 scripts/test_shadow_audits.py ShadowRecordsTest ShadowLeanTest
       - name: Fetch Mathlib for the header and lint fixtures
         working-directory: project
@@ -216,7 +216,7 @@ jobs:
           python3 scripts/test_downstream_unused_arguments.py . "$out/lint-env-driver"
 
   github-state:
-    runs-on: ${{ vars.FLEET_INFRA_CI == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('{"group":"TauCetiInfra","labels":["self-hosted","linux","x64","tauceti-fleet-infra"]}') || 'ubuntu-24.04' }}
+    runs-on: ${{ vars.FLEET_INFRA_CI == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('{"group":"EpsilonEridaniInfra","labels":["self-hosted","linux","x64","epsiloneridani-fleet-infra"]}') || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

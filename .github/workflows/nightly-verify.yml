@@ -5,7 +5,7 @@ name: Nightly verification (called)
 # check that this clean compile agrees byte for byte with what the cache serves. The clean build's
 # own outputs are then published to the trusted cache channel (publish-trusted-cache below), the
 # promoted-snapshot scheme described next: a map there was produced by a build that restored no
-# TauCeti output from any cache, so no merge-group build ever contributed to it.
+# EpsilonEridani output from any cache, so no merge-group build ever contributed to it.
 #
 # ci.yml used to be this check by accident: it recompiled the whole library on every push, so main
 # was an independent root of trust that never took a compiled artifact on faith. Restoring the cache
@@ -41,15 +41,15 @@ name: Nightly verification (called)
 # `reference/.lake` writable. The clean build runs in a separate job; only its digest manifest
 # crosses jobs. Both manifests and the comparator remain outside the sandbox mount set.
 
-# This is the reusable workflow TauCeti's nightly-verify-schedule.yml calls at @main. That caller
+# This is the reusable workflow EpsilonEridani's nightly-verify-schedule.yml calls at @main. That caller
 # owns the triggers, admits only main and holds the concurrency groups. `github.ref` and
 # `github.sha` are the caller's, and the ref is exactly refs/heads/main. `vars` and the cache are
 # the caller repository's too. By default the commit under test is `github.sha`, the head of main
 # when the run was created. With `tag`, it is instead the commit a toolchain tag (`v4.36.0`) names,
 # so that every toolchain tag also gets a trusted map; the caller dispatches those runs on main.
 #
-# `verify` and `reference` run on the TauCetiNightly runner group, which admits jobs by the file
-# that defines them: this file and TauCeti's caller must be listed there (Fleet's CHECKS and the
+# `verify` and `reference` run on the EpsilonEridaniNightly runner group, which admits jobs by the file
+# that defines them: this file and EpsilonEridani's caller must be listed there (Fleet's CHECKS and the
 # GitHub group).
 # The shared tools come from this workflow's own revision (`job.workflow_sha`), so one run uses one
 # Tools revision.
@@ -77,11 +77,11 @@ on:
         required: true
       # The trusted channel's upload key, passed only to publish-trusted-cache. Unset is inert.
       LAKE_CACHE_TRUSTED_KEY: {required: false}
-      # Read by the reference capacity picker. TauCeti passes none of them today, so the picker
+      # Read by the reference capacity picker. EpsilonEridani passes none of them today, so the picker
       # sees no runner inventory and keeps GitHub-hosted capacity, as its pick-runner.yml call did.
       FLEET_READ_TOKEN: {required: false}
       FLEET_INVENTORY_APP_PRIVATE_KEY: {required: false}
-      TAUCETI_GITHUB_STATE_TOKEN: {required: false}
+      EPSILONERIDANI_GITHUB_STATE_TOKEN: {required: false}
 
 permissions:
   contents: read
@@ -97,7 +97,7 @@ env:
 jobs:
   # The hard signal runs independently of cache verification, without secrets.
   verify:
-    if: github.repository == 'TauCetiProject/TauCeti'
+    if: github.repository == 'eic/EpsilonEridani'
     # A clean build alone exceeds GitHub-hosted runners' six-hour platform limit, so this
     # singleton maintenance job targets Fleet's protected nightly slot directly. Do not route it
     # through the ordinary picker: its GitHub fallback cannot finish this workload. The caller's
@@ -107,10 +107,10 @@ jobs:
     # on 100 GiB guests (it needed about 120 GiB on 27 Nov, growing 1 to 2 GiB a day), at a 54 GiB
     # memory cap with 96 CPUs exposed, and starved of CPU on a busy host. The nightly slot is a
     # fixed 48 vCPU, 64 GiB guest with a 320 GiB disk on a host chosen for it, and only this
-    # workflow can use it (TauCetiFleet's README, "nightly").
+    # workflow can use it (EpsilonEridaniFleet's README, "nightly").
     runs-on:
-      group: TauCetiNightly
-      labels: [self-hosted, linux, x64, tauceti-fleet-nightly]
+      group: EpsilonEridaniNightly
+      labels: [self-hosted, linux, x64, epsiloneridani-fleet-nightly]
     # About four hours on 48 vCPUs. On 25 Nov 2026 a clean build on a busy chungus5 ran each
     # module about ten times slower than on the same host five days earlier and hit a twelve-hour
     # budget at 98% of the build. A day leaves room for contention, source growth and the audits,
@@ -166,10 +166,10 @@ jobs:
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
-          path: .tauceti-tools
+          path: .epsiloneridani-tools
           persist-credentials: false
       - name: Prepare pinned shared tools
-        uses: ./.tauceti-tools/.github/actions/setup
+        uses: ./.epsiloneridani-tools/.github/actions/setup
         with:
           tools-repository: ${{ job.workflow_repository }}
           project-directory: fresh
@@ -195,9 +195,9 @@ jobs:
           rm -f elan.tar.gz elan-init
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      # This contains only Mathlib dependencies, never TauCeti's own compiled outputs.
+      # This contains only Mathlib dependencies, never EpsilonEridani's own compiled outputs.
       - name: Restore Mathlib's compressed download cache
-        uses: ./.tauceti-tools/.github/actions/restore-mathlib-ltars
+        uses: ./.epsiloneridani-tools/.github/actions/restore-mathlib-ltars
         with:
           project-dir: fresh
 
@@ -262,7 +262,7 @@ jobs:
         run: |
           set -euo pipefail
           # Lake packs every module into the artifact cache here; leantar 0.1.21 needs about 14 MiB
-          # of stack for TauCeti.Algebra.Lie.F4.ModularLattice (tests/test_leantar_stack.py).
+          # of stack for EpsilonEridani.Algebra.Lie.F4.ModularLattice (tests/test_leantar_stack.py).
           ulimit -s unlimited 2>/dev/null || ulimit -s "$(ulimit -H -s)" 2>/dev/null || true
           cd fresh
           echo "Clean build resources: $(nproc) CPUs"
@@ -406,13 +406,13 @@ jobs:
   reference:
     needs: verify
     if: ${{ !cancelled() && needs.verify.outputs.build == 'success'
-            && needs.verify.outputs.manifest_upload == 'success' && github.repository == 'TauCetiProject/TauCeti' }}
+            && needs.verify.outputs.manifest_upload == 'success' && github.repository == 'eic/EpsilonEridani' }}
     # Like `verify`, this targets the protected nightly slot and waits there for its next guest
     # rather than spilling onto other capacity. The caller's concurrency group already bounds it
     # to one reference build at a time.
     runs-on:
-      group: TauCetiNightly
-      labels: [self-hosted, linux, x64, tauceti-fleet-nightly]
+      group: EpsilonEridaniNightly
+      labels: [self-hosted, linux, x64, epsiloneridani-fleet-nightly]
     timeout-minutes: 240
     outputs:
       compare: ${{ steps.compare.outputs.status }}
@@ -442,10 +442,10 @@ jobs:
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
-          path: .tauceti-tools
+          path: .epsiloneridani-tools
           persist-credentials: false
       - name: Prepare pinned shared tools
-        uses: ./.tauceti-tools/.github/actions/setup
+        uses: ./.epsiloneridani-tools/.github/actions/setup
         with:
           tools-repository: ${{ job.workflow_repository }}
           project-directory: fresh
@@ -531,7 +531,7 @@ jobs:
           # runs before anything that touches a candidate `.lake`.
           deb="bubblewrap_${BWRAP_VER}_amd64.deb"
           # The pinned tools bundle this exact Ubuntu package; no archive DNS is needed.
-          cp "$RUNNER_TEMP/tauceti-shared-scripts/vendor/$deb" bwrap.deb
+          cp "$RUNNER_TEMP/epsiloneridani-shared-scripts/vendor/$deb" bwrap.deb
           if ! echo "${BWRAP_DEB_SHA256}  bwrap.deb" | sha256sum -c -; then
             echo "::error::Bundled bubblewrap ${BWRAP_VER} does not match BWRAP_DEB_SHA256; refusing to install it. Update the bundled package and both pins together."
             exit 1
@@ -634,7 +634,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
       - name: Restore Mathlib's compressed download cache
-        uses: ./.tauceti-tools/.github/actions/restore-mathlib-ltars
+        uses: ./.epsiloneridani-tools/.github/actions/restore-mathlib-ltars
         with:
           project-dir: fresh
 
@@ -724,7 +724,7 @@ jobs:
         run: |
           set -euo pipefail
           # The restore unpacks every module with leantar, which needs about 11 MiB of stack for
-          # TauCeti.Algebra.Lie.F4.ModularLattice; bwrap and the build inherit the raised limit.
+          # EpsilonEridani.Algebra.Lie.F4.ModularLattice; bwrap and the build inherit the raised limit.
           ulimit -s unlimited 2>/dev/null || ulimit -s "$(ulimit -H -s)" 2>/dev/null || true
           mkdir -p reference/.lake/tmp
           export PATH="$HOME/.elan/bin:$PATH"
@@ -813,14 +813,14 @@ jobs:
   # such tag, and every toolchain tag built here, has an exact trusted map.
   publish-trusted-cache:
     needs: verify
-    if: ${{ !cancelled() && github.repository == 'TauCetiProject/TauCeti'
+    if: ${{ !cancelled() && github.repository == 'eic/EpsilonEridani'
             && needs.verify.outputs.build == 'success' && needs.verify.outputs.audit == 'success'
             && needs.verify.outputs.trusted_staged == 'true' }}
     permissions:
       contents: read
     uses: ./.github/workflows/publish-lake-cache.yml
     with:
-      tools_repository: TauCetiProject/TauCetiTools
+      tools_repository: eic/EpsilonEridaniTools
       revision: ${{ needs.verify.outputs.revision }}
       tag: ${{ inputs.tag }}
       artifact-name: trusted-lake-cache-staging-${{ github.run_attempt }}
@@ -842,7 +842,7 @@ jobs:
     # than `||`.
     # The repository guard matters here too: on a fork `verify` is skipped, and without it this
     # job would fire on every schedule and fail for want of a Zulip secret it should not have.
-    if: ${{ always() && github.repository == 'TauCetiProject/TauCeti'
+    if: ${{ always() && github.repository == 'eic/EpsilonEridani'
             && (needs.verify.result != 'success' || needs.reference.result != 'success'
                 || needs.reference.outputs.compare != 'agree') }}
     runs-on: ubuntu-24.04
@@ -864,7 +864,7 @@ jobs:
           ZULIP_API_KEY: ${{ secrets.ZULIP_API_KEY }}
           ZULIP_EMAIL: ${{ secrets.ZULIP_EMAIL }}
           ZULIP_SITE: https://leanprover.zulipchat.com
-          ZULIP_CHANNEL: Tau Ceti
+          ZULIP_CHANNEL: Epsilon Eridani
           # A topic of its own, so these posts stay together and apart from other announcements.
           ZULIP_TOPIC: Nightly verification
           RESULT: ${{ needs.verify.result }}
@@ -921,7 +921,7 @@ jobs:
 
           sha = os.environ["SHA"]
           label = sha if sha.startswith("v") else sha[:8]
-          where = f"[`{label}`](https://github.com/TauCetiProject/TauCeti/commit/{sha})"
+          where = f"[`{label}`](https://github.com/eic/EpsilonEridani/commit/{sha})"
           lines = [f"**Nightly verification did not come back clean** on {where}."]
 
           # Deliberately does not claim the cached per-push CI passed for this SHA: main's CI

@@ -9,8 +9,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tauceti_tools import project
-from tauceti_tools.scaffold import initial_configuration
+from epsiloneridani_tools import project
+from epsiloneridani_tools.scaffold import initial_configuration
 
 CONFIG = """schema_version = 2
 [forges.source]
@@ -31,29 +31,29 @@ ref = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 
 class QualifiedBootstrap(unittest.TestCase):
     def test_native_exports_clear_all_legacy_destinations_and_preserve_credentials(self):
-        legacy = project.parse(initial_configuration("TauCetiProject/TauCeti", "human").encode()).environment()
+        legacy = project.parse(initial_configuration("eic/EpsilonEridani", "human").encode()).environment()
         native = project.parse(CONFIG.encode())
         values = native.qualified_environment()
         self.assertLessEqual(legacy.keys(), values.keys())
         for name in (
-            "TAUCETI_REPO",
-            "TAUCETI_ROADMAP_REPO",
-            "TAUCETI_CI_REPO",
-            "TAUCETI_LEDGER_REPO",
-            "TAUCETI_CONTENT_OWNER",
-            "TAUCETI_CONTENT_NAME",
+            "EPSILONERIDANI_REPO",
+            "EPSILONERIDANI_ROADMAP_REPO",
+            "EPSILONERIDANI_CI_REPO",
+            "EPSILONERIDANI_LEDGER_REPO",
+            "EPSILONERIDANI_CONTENT_OWNER",
+            "EPSILONERIDANI_CONTENT_NAME",
         ):
             self.assertEqual(values[name], project.QUALIFIED_ONLY, name)
-        self.assertEqual(values["TAUCETI_GITHUB_STATE_URL"], "")
-        self.assertEqual(values["TAUCETI_BORS_URL"], "")
-        self.assertEqual(values["TAUCETI_BORS_REPOSITORY_ID"], "")
-        self.assertEqual(values["TAUCETI_LEAN_ROOTS"], '["Project"]')
+        self.assertEqual(values["EPSILONERIDANI_GITHUB_STATE_URL"], "")
+        self.assertEqual(values["EPSILONERIDANI_BORS_URL"], "")
+        self.assertEqual(values["EPSILONERIDANI_BORS_REPOSITORY_ID"], "")
+        self.assertEqual(values["EPSILONERIDANI_LEAN_ROOTS"], '["Project"]')
         self.assertEqual(native.repository_ref("content").forge.url, "https://source.example")
         self.assertEqual(native.ci_repository_ref().name, "one/Execution")
         self.assertEqual(native.repository_ref("ci").name, "one/Archive")
         self.assertEqual(native.tool_repository_ref("review").name, "one/Review")
         self.assertIsNone(native.tool_repository_ref("progress"))
-        for name in ("GH_TOKEN", "TAUCETI_FORGEJO_ORIGIN", "TAUCETI_FORGEJO_TOKEN_FILE"):
+        for name in ("GH_TOKEN", "EPSILONERIDANI_FORGEJO_ORIGIN", "EPSILONERIDANI_FORGEJO_TOKEN_FILE"):
             self.assertNotIn(name, values)
         with self.assertRaisesRegex(project.ConfigError, "GitHub-only"):
             native.environment()
@@ -63,18 +63,18 @@ class QualifiedBootstrap(unittest.TestCase):
             root = Path(tmp)
             config = root / "project.toml"
             config.write_text(CONFIG)
-            for name in ("TAUCETI_CONF", "TAUCETI_CONF_SOURCE", "TAUCETI_CONF_SNAPSHOT"):
+            for name in ("EPSILONERIDANI_CONF", "EPSILONERIDANI_CONF_SOURCE", "EPSILONERIDANI_CONF_SNAPSHOT"):
                 os.environ.pop(name, None)
-            os.environ.update(XDG_STATE_HOME=str(root), TAUCETI_REPO="old/Mirror", GH_TOKEN="sentinel")
+            os.environ.update(XDG_STATE_HOME=str(root), EPSILONERIDANI_REPO="old/Mirror", GH_TOKEN="sentinel")
             native = project.bootstrap_qualified(["--conf", str(config)])
-            snapshot = Path(os.environ["TAUCETI_CONF_SNAPSHOT"])
+            snapshot = Path(os.environ["EPSILONERIDANI_CONF_SNAPSHOT"])
             self.assertEqual(snapshot.read_text(), CONFIG)
             config.write_text(CONFIG.replace("https://source.example", "https://changed.example"))
             code = (
-                "import json,os; from tauceti_tools.project import bootstrap_qualified; "
+                "import json,os; from epsiloneridani_tools.project import bootstrap_qualified; "
                 "p=bootstrap_qualified([]); print(json.dumps([p.repository_ref('content').url, "
-                "p.ci_repository_ref().url,os.environ['TAUCETI_REPO'],os.environ['GH_TOKEN'],"
-                "os.environ['TAUCETI_CONF_SNAPSHOT']]))"
+                "p.ci_repository_ref().url,os.environ['EPSILONERIDANI_REPO'],os.environ['GH_TOKEN'],"
+                "os.environ['EPSILONERIDANI_CONF_SNAPSHOT']]))"
             )
             result = json.loads(subprocess.check_output([sys.executable, "-c", code], text=True))
             self.assertEqual(
@@ -88,7 +88,7 @@ class QualifiedBootstrap(unittest.TestCase):
                 ],
             )
             legacy = subprocess.run(
-                [sys.executable, "-c", "from tauceti_tools.project import bootstrap; bootstrap([])"],
+                [sys.executable, "-c", "from epsiloneridani_tools.project import bootstrap; bootstrap([])"],
                 capture_output=True,
                 text=True,
             )
@@ -100,10 +100,10 @@ class QualifiedBootstrap(unittest.TestCase):
             self.assertIs(project.active(), native)
 
     def test_github_qualified_exports_preserve_existing_configuration_behavior(self):
-        github = project.parse(initial_configuration("TauCetiProject/TauCeti", "human").encode())
+        github = project.parse(initial_configuration("eic/EpsilonEridani", "human").encode())
         qualified = github.qualified_environment()
         self.assertEqual({key: qualified[key] for key in github.environment()}, github.environment())
-        self.assertEqual(qualified["TAUCETI_QUALIFIED_ONLY"], "")
+        self.assertEqual(qualified["EPSILONERIDANI_QUALIFIED_ONLY"], "")
 
     def test_ordinary_github_exports_preserve_operator_owned_overrides(self):
         github = project.parse(initial_configuration("one/Project", "human").encode())
@@ -112,10 +112,10 @@ class QualifiedBootstrap(unittest.TestCase):
             SELF_TESTED_MERGE_BACKEND="bors",
             CLAIM_REPO="operator/Claims",
             CLAIM_GIT_URL="https://github.com/operator/Claims",
-            TAUCETI_CACHE_REPOSITORY="one/Execution",
+            EPSILONERIDANI_CACHE_REPOSITORY="one/Execution",
         )
         with patch.dict(os.environ, overrides):
-            os.environ.pop("TAUCETI_QUALIFIED_ONLY", None)
+            os.environ.pop("EPSILONERIDANI_QUALIFIED_ONLY", None)
             exported = github.qualified_environment()
             self.assertFalse(set(overrides) & exported.keys())
             os.environ.update(exported)
@@ -123,15 +123,15 @@ class QualifiedBootstrap(unittest.TestCase):
                 self.assertEqual(os.environ[key], value)
 
     def test_generic_export_refuses_a_source_candidate_context_without_changing_its_guard(self):
-        from tauceti_tools.assets.scripts import github_api
+        from epsiloneridani_tools.assets.scripts import github_api
 
         native = project.parse(CONFIG.encode())
         context = dict(
-            TAUCETI_SOURCE_CANDIDATE="true",
-            TAUCETI_SOURCE_REPOSITORY='{"name":"one/Project"}',
-            TAUCETI_CI_EXECUTION_REPOSITORY='{"name":"one/Execution"}',
-            TAUCETI_CI_GITHUB_READ_REPOSITORIES='["one/Execution"]',
-            TAUCETI_CACHE_REPOSITORY="one/Execution",
+            EPSILONERIDANI_SOURCE_CANDIDATE="true",
+            EPSILONERIDANI_SOURCE_REPOSITORY='{"name":"one/Project"}',
+            EPSILONERIDANI_CI_EXECUTION_REPOSITORY='{"name":"one/Execution"}',
+            EPSILONERIDANI_CI_GITHUB_READ_REPOSITORIES='["one/Execution"]',
+            EPSILONERIDANI_CACHE_REPOSITORY="one/Execution",
         )
         with patch.dict(os.environ, context), patch.object(project, "_active", None):
             before = dict(os.environ)
@@ -165,7 +165,7 @@ class QualifiedBootstrap(unittest.TestCase):
             self.assertIn("explicit ForgejoGitClaim", result.stderr)
             self.assertFalse(called.exists())
             selected = subprocess.check_output(
-                ["bash", "-c", 'printf "%s" "${TAUCETI_REPO:-TauCetiProject/TauCeti}"'], env=env, text=True
+                ["bash", "-c", 'printf "%s" "${EPSILONERIDANI_REPO:-eic/EpsilonEridani}"'], env=env, text=True
             )
             self.assertEqual(selected, project.QUALIFIED_ONLY)
 
@@ -173,7 +173,7 @@ class QualifiedBootstrap(unittest.TestCase):
         dependencies = '\n[[upstreams]]\nrepo="one/Dependency"\npackage="dep"\n'
         native = project.parse((CONFIG + dependencies).encode())
         self.assertEqual(
-            json.loads(native.qualified_environment()["TAUCETI_UPSTREAMS"]),
+            json.loads(native.qualified_environment()["EPSILONERIDANI_UPSTREAMS"]),
             [{"repo": "one/Dependency", "package": "dep"}],
         )
         other = project.parse(
@@ -182,16 +182,16 @@ class QualifiedBootstrap(unittest.TestCase):
             ).encode()
         )
         with self.assertRaises(ValueError):
-            json.loads(other.qualified_environment()["TAUCETI_UPSTREAMS"])
+            json.loads(other.qualified_environment()["EPSILONERIDANI_UPSTREAMS"])
 
     def test_native_exports_do_not_retain_configured_legacy_bors_approval(self):
         native = project.parse(
             (CONFIG + '\n[services.bors]\nmode="custom"\nurl="https://queue.example"\nrepository_id=44\n').encode()
         )
         values = native.qualified_environment()
-        self.assertEqual(values["TAUCETI_BORS_URL"], "")
-        self.assertEqual(values["TAUCETI_BORS_REPOSITORY_ID"], "")
-        self.assertEqual(values["TAUCETI_MERGE_BACKEND"], "queue")
+        self.assertEqual(values["EPSILONERIDANI_BORS_URL"], "")
+        self.assertEqual(values["EPSILONERIDANI_BORS_REPOSITORY_ID"], "")
+        self.assertEqual(values["EPSILONERIDANI_MERGE_BACKEND"], "queue")
         self.assertEqual(values["MERGE_BACKEND"], "queue")
         self.assertEqual(values["SELF_TESTED_MERGE_BACKEND"], "queue")
 
@@ -222,8 +222,8 @@ class QualifiedBootstrap(unittest.TestCase):
             os.environ.update(project.parse(CONFIG.encode()).qualified_environment())
             os.environ["XDG_STATE_HOME"] = str(root)
             github = project.bootstrap(["--conf", str(config)])
-            self.assertEqual(os.environ["TAUCETI_REPO"], "one/Project")
-            self.assertEqual(os.environ["TAUCETI_QUALIFIED_ONLY"], "")
+            self.assertEqual(os.environ["EPSILONERIDANI_REPO"], "one/Project")
+            self.assertEqual(os.environ["EPSILONERIDANI_QUALIFIED_ONLY"], "")
             self.assertEqual(os.environ["CLAIM_GIT_URL"], "")
             self.assertEqual(github.content, "one/Project")
 
@@ -239,25 +239,25 @@ class QualifiedBootstrap(unittest.TestCase):
             root = Path(tmp)
             config = root / "project.toml"
             config.write_text(CONFIG)
-            env = dict(os.environ, XDG_STATE_HOME=str(root), TAUCETI_GITHUB_STATE_URL="https://old.example")
-            for name in ("TAUCETI_CONF_SOURCE", "TAUCETI_CONF_SNAPSHOT"):
+            env = dict(os.environ, XDG_STATE_HOME=str(root), EPSILONERIDANI_GITHUB_STATE_URL="https://old.example")
+            for name in ("EPSILONERIDANI_CONF_SOURCE", "EPSILONERIDANI_CONF_SNAPSHOT"):
                 env.pop(name, None)
-            command = [sys.executable, "-m", "tauceti_tools", "--conf", str(config), "config", "environment"]
+            command = [sys.executable, "-m", "epsiloneridani_tools", "--conf", str(config), "config", "environment"]
             refused = subprocess.run(command, env=env, capture_output=True, text=True)
             self.assertNotEqual(refused.returncode, 0)
             self.assertIn("GitHub-only", refused.stderr)
             result = subprocess.run([*command, "--qualified"], env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             values = json.loads(result.stdout)
-            self.assertEqual(values["TAUCETI_GITHUB_STATE_URL"], "")
-            self.assertEqual(Path(values["TAUCETI_CONF_SNAPSHOT"]).read_text(), CONFIG)
+            self.assertEqual(values["EPSILONERIDANI_GITHUB_STATE_URL"], "")
+            self.assertEqual(Path(values["EPSILONERIDANI_CONF_SNAPSHOT"]).read_text(), CONFIG)
             output = root / "github-env"
             exported = subprocess.run(
                 [*command, "--qualified", "--github-env", str(output)], env=env, capture_output=True, text=True
             )
             self.assertEqual(exported.returncode, 0, exported.stderr)
-            self.assertIn("TAUCETI_REPO=" + project.QUALIFIED_ONLY + "\n", output.read_text())
-            self.assertIn("TAUCETI_QUALIFIED_ONLY=true\n", output.read_text())
+            self.assertIn("EPSILONERIDANI_REPO=" + project.QUALIFIED_ONLY + "\n", output.read_text())
+            self.assertIn("EPSILONERIDANI_QUALIFIED_ONLY=true\n", output.read_text())
             invalid = subprocess.run([*command[:-1], "show", "--qualified"], env=env, capture_output=True, text=True)
             self.assertNotEqual(invalid.returncode, 0)
             self.assertIn("--qualified requires", invalid.stderr)

@@ -31,7 +31,7 @@ multiplier.
 Focused SQLite/native and PostgreSQL checks cover current, historical, shared,
 unknown and non-string heads; demand; dirty/incomplete work; generation and lease
 replacement; recreation; and 130-head native binding limits. Required CI
-[41237040855](https://github.com/TauCetiProject/TauCetiTools/actions/runs/41237040855)
+[41237040855](https://github.com/eic/EpsilonEridaniTools/actions/runs/41237040855)
 passed: 403 package tests, 604 service tests, 245 PostgreSQL tests, publication
 memory and the unchanged 1,200-PR inventory fixture. Platform-specific skips were
 93 in the service run and 15 in PostgreSQL. The merge tree `3911713` is identical
@@ -175,7 +175,7 @@ solely to status retirement. Job retirements and scope exits are never counted a
 
 ## Separate existing SQLite wake-up gap
 
-Post-merge main CI [41239553470](https://github.com/TauCetiProject/TauCetiTools/actions/runs/41239553470)
+Post-merge main CI [41239553470](https://github.com/eic/EpsilonEridaniTools/actions/runs/41239553470)
 passed PostgreSQL but failed the SQLite shared-installation case at 15/16 histories
 for one owner. Five focused local repeats passed. The failure snapshot nevertheless
 shows a real ready-work gap: an overdue, unleased capacity-wait job remained while

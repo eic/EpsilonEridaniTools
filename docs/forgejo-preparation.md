@@ -22,7 +22,7 @@ rehearsal. It does not activate production Forgejo bindings or shut down service
 
 ## Foundation delivered by this change
 
-`tauceti_tools.forge` provides qualified `Forge`, `RepositoryRef`, and
+`epsiloneridani_tools.forge` provides qualified `Forge`, `RepositoryRef`, and
 `PrincipalRef` records, immutable source links, reference resolution, and a bounded
 direct Forgejo REST client. Mutations are attempted once; ambiguous failures require
 reconciliation. Page failures raise rather than returning partial success. Listings
@@ -63,13 +63,13 @@ inheritance. A generic qualified export refuses an active source-candidate CI
 context, preserving its confinement and validated request/role bindings. Trusted
 CI continues to supply those bindings alongside the shared local settings.
 
-`tauceti-tools --conf project.toml config environment --qualified` exports this
+`epsiloneridani-tools --conf project.toml config environment --qualified` exports this
 explicit environment and its snapshot path. All-GitHub exports retain their
 existing values. Ordinary `bootstrap()` and `config environment` keep rejecting
 mixed/native repositories, including in children of a ported entrypoint. Each
 consumer must finish its provider-specific operations before opting in.
 
-The experimental `tauceti-gh` executable supports PR and issue list/view,
+The experimental `epsiloneridani-gh` executable supports PR and issue list/view,
 create/edit/comment/close/reopen, PR reviews, repository view/list/fork, label
 list/create/edit, and account status/token commands. Read commands support JSON
 projection and `--jq`. Lists support state, limit, author (including `@me`),
@@ -77,7 +77,7 @@ and repeated/comma-separated labels. PR lists also support base/head branches.
 It is not installed over the operator's `gh` and is not yet wired into workers.
 For a private opt-in `gh` setup and explicit source/CI routing, see the
 [Stage 1 contributor commands](forgejo-stage1-contributor.md).
-Forgejo/mixed-project use requires a leading `--conf PATH` or trusted `TAUCETI_CONF`;
+Forgejo/mixed-project use requires a leading `--conf PATH` or trusted `EPSILONERIDANI_CONF`;
 the wrapper never discovers configuration from the current checkout. Inherited
 worker snapshots are reused rather than fetching mutable online configuration.
 All-GitHub configurations delegate native arguments unchanged (apart from the
@@ -97,7 +97,7 @@ Registry membership permits routing; native GitHub authorization and queue
 admission remain independent requirements.
 A Forgejo selector is rejected, and a bare name shared by Forgejo and GitHub remains
 ambiguous. Callers must qualify those names, for example
-`-R github.com/TauCetiProject/TauCeti`. No source repository is automatically
+`-R github.com/eic/EpsilonEridani`. No source repository is automatically
 rewritten to its mirror. Native gh receives the original arguments, stdin and
 file references, plus the selected `GH_HOST` and qualified `GH_REPO`; output and
 exit status pass through. `workflow run --json` reads stdin in native gh, while
@@ -126,8 +126,8 @@ to verify stdin, argument, output and exit-status forwarding. Neither check
 demonstrates a hosted CI run or candidate/run/attempt provenance. The queue must
 still implement and verify that provenance before Forgejo activation.
 
-Forgejo authentication uses a private `TAUCETI_FORGEJO_TOKEN_FILE` and requires
-`TAUCETI_FORGEJO_ORIGIN` to match the normalized destination origin. Set both in
+Forgejo authentication uses a private `EPSILONERIDANI_FORGEJO_TOKEN_FILE` and requires
+`EPSILONERIDANI_FORGEJO_ORIGIN` to match the normalized destination origin. Set both in
 trusted process configuration outside the checkout. Public reads can omit them.
 When `SSL_CERT_FILE` is unset, the standalone CLI's native Forgejo path selects an
 available system CA bundle (preferring `NIX_SSL_CERT_FILE`) through the shared
@@ -135,7 +135,7 @@ helper. An explicit `SSL_CERT_FILE` is preserved, including private-CA
 configurations; TLS verification stays enabled. GitHub delegation returns before
 this native-client initialization.
 Ambient tokens for GitHub Enterprise destinations similarly require a matching
-`TAUCETI_GITHUB_ORIGIN`. Configured destinations cannot redirect a credential to
+`EPSILONERIDANI_GITHUB_ORIGIN`. Configured destinations cannot redirect a credential to
 another origin. Without `-R`/`GH_REPO`, all-GitHub projects retain native gh checkout
 detection; mixed projects require a checkout origin matching exactly one configured
 repository. Otherwise specify `-R HOST/OWNER/REPO` explicitly.
@@ -153,7 +153,7 @@ falling through to GitHub. File/stdin bodies are read only on the selected Forge
 path; they are not materialized when delegating to native GitHub.
 
 `ForgejoWriter` authenticates the selected account before mutations. Trusted
-automation can require its stable native ID using `TAUCETI_FORGEJO_USER_ID`.
+automation can require its stable native ID using `EPSILONERIDANI_FORGEJO_USER_ID`.
 Label names and edit inputs are resolved before writing. Label additions/removals
 use native additive operations rather than replacing another actor's label set.
 Forgejo scoped labels can replace another label in the same scope. Label edits
@@ -364,9 +364,9 @@ Example from a checkout whose origin matches the configured content repository
 (otherwise add `-R HOST/OWNER/REPO`):
 
 ```sh
-tauceti-gh --conf project.toml pr list --json number,title
-tauceti-gh --conf project.toml pr view 12 --json title,body,comments
-tauceti-gh --conf project.toml pr view 12 -R github.com/OWNER/REPO --json title
+epsiloneridani-gh --conf project.toml pr list --json number,title
+epsiloneridani-gh --conf project.toml pr view 12 --json title,body,comments
+epsiloneridani-gh --conf project.toml pr view 12 -R github.com/OWNER/REPO --json title
 ```
 
 See `examples/forgejo-preparation.toml` for the schema. The example names do not
@@ -458,25 +458,25 @@ useful completions, interrupted work, and recovery afterward.
 
 ### Qualified candidate execution
 
-The opt-in `tauceti-source-candidate-v2` event executes a retained Forgejo
+The opt-in `epsiloneridani-source-candidate-v2` event executes a retained Forgejo
 candidate in the trusted GitHub `pr-build.yml` workflow. The project caller must
 set `source_candidate_enabled`; generated callers obtain it from
 `FORGEJO_SOURCE_CI_ENABLED`. The default is false. Receiving a source event never
 selects the legacy GitHub PR path, including when the opt-in check fails.
 
-The execution repository's immutable workflow checkout contains `tauceti.toml`
-and `.tauceti/ci-source.json`. To keep ordinary GitHub CI and worker defaults
+The execution repository's immutable workflow checkout contains `epsiloneridani.toml`
+and `.epsiloneridani/ci-source.json`. To keep ordinary GitHub CI and worker defaults
 unchanged during mixed operation, put the source candidate's trusted project
-configuration in `.tauceti/ci-source.toml`. Only source-candidate workflow commands
+configuration in `.epsiloneridani/ci-source.toml`. Only source-candidate workflow commands
 select that fixed file, from the immutable workflow checkout; otherwise they fall
-back to `tauceti.toml` for existing deployments. The policy digest binds the exact
+back to `epsiloneridani.toml` for existing deployments. The policy digest binds the exact
 selected bytes. Candidate data never selects this path. Both the build and cache
 publisher retain it in their trusted sparse checkout.
 The policy file uses this shape:
 
 ```json
 {
-  "schema": "tauceti-ci.source-candidate/v2",
+  "schema": "epsiloneridani-ci.source-candidate/v2",
   "source": {"forge": {"kind": "forgejo", "url": "https://git.example.org"}, "name": "team/Math", "id": 41},
   "execution": {"forge": {"kind": "github", "url": "https://github.com"}, "name": "team/Execution", "id": 42},
   "credential_origin": {"kind": "forgejo", "url": "https://git.example.org"},
@@ -507,7 +507,7 @@ preserves the legacy policy bytes and digest; an empty array is invalid.
 
 The example IDs must be replaced with independently verified
 deployment values. The policy digest includes the SHA-256 of the exact trusted
-`tauceti.toml` bytes. The queue must independently pin that policy, configuration
+`epsiloneridani.toml` bytes. The queue must independently pin that policy, configuration
 and caller workflow SHA before sending a request. A policy
 file cannot contain its own enclosing commit SHA; the request carries the caller
 SHA and CI compares it with the actual GitHub workflow context. The workflow
@@ -528,7 +528,7 @@ members; producers must validate the canonical manifest before any publication.
 These are transport limits; they do not
 establish queue or fleet capacity.
 Retained branch names are derived from the epoch and request ID:
-`refs/heads/tauceti-ci/EPOCH/REQUEST/candidate` and, for inline requests,
+`refs/heads/epsiloneridani-ci/EPOCH/REQUEST/candidate` and, for inline requests,
 `member-PR` for implicit legacy members. A qualified member carries
 `{"pr":NUMBER,"head":SHA,"source":REPOSITORY_IDENTITY}` and uses
 `member-<sha256(canonical([source.record(), pr]))>`. Keep this formula in the shared
@@ -567,7 +567,7 @@ For retained membership, the request's `members` value is
 The commit must be retained at the derived `members` branch under the same
 epoch/request namespace. Its tree contains exactly one ordinary `100644` file,
 `accepted-members.json`. The canonical data binds its schema
-`tauceti-ci.accepted-members/v1`, epoch, request ID and exact ordered list of
+`epsiloneridani-ci.accepted-members/v1`, epoch, request ID and exact ordered list of
 `{"pr":NUMBER,"head":SHA}` legacy members or fully qualified members as above.
 Implicit and qualified members cannot be mixed. Binding a qualified manifest
 requires the independently trusted policy. Index downstream data by server,
@@ -695,7 +695,7 @@ activation. Source migration, main mirroring and service retirement are separate
 operations.
 
 Cache reads, probes and publication use the explicit GitHub execution-repository
-cache scope (`TAUCETI_CACHE_REPOSITORY`), separate from source repository identity.
+cache scope (`EPSILONERIDANI_CACHE_REPOSITORY`), separate from source repository identity.
 The queue composes candidates by squashing members, so raw accepted member heads
 need not be candidate ancestors. CI verifies their exact retained objects; the
 queue is responsible for the composition and fresh source approval assertion.
@@ -729,8 +729,8 @@ credential-origin mismatch fails before creating a store or starting Git.
 Both helper CLIs opt in with `--source-kind`, `--source-origin`, and, for
 authenticated reads, `--credential-origin`. This mode reads only
 `CI_SOURCE_GIT_TOKEN`, never the execution credentials `CI_GIT_TOKEN` or `GH_TOKEN`.
-Qualified operations require `tauceti_tools.forge` from the same pinned Tools
-package. The current reusable workflow exposes its trusted `.tauceti-tools`
+Qualified operations require `epsiloneridani_tools.forge` from the same pinned Tools
+package. The current reusable workflow exposes its trusted `.epsiloneridani-tools`
 checkout through `PYTHONPATH` before invoking these helpers; standalone consumers
 must provide that dependency too. Never import it from candidate content.
 The workflow must obtain the credential origin from trusted configuration, not
@@ -748,7 +748,7 @@ remain required.
 
 ## Authenticated native publications
 
-`tauceti_tools.native_publication` supplies the source publication protocol shared
+`epsiloneridani_tools.native_publication` supplies the source publication protocol shared
 by Review and the queue. `source_identity.SourceActor` identifies an actor by
 origin and positive native ID; its login is display metadata. Admission and review
 policy remain in their owning components.

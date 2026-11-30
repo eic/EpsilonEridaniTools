@@ -3,9 +3,9 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "tauceti-tools"
+name = "epsiloneridani-tools"
 version = "0.1.0"
-description = "Shared configuration, CI and administration for Tau Ceti projects"
+description = "Shared configuration, CI and administration for Epsilon Eridani projects"
 requires-python = ">=3.10"
 dependencies = ["tomli>=2; python_version < '3.11'"]
 license = "Apache-2.0"
@@ -14,11 +14,11 @@ license = "Apache-2.0"
 test = ["PyYAML>=6"]
 
 [project.scripts]
-tauceti-tools = "tauceti_tools.cli:main"
-tauceti-gh = "tauceti_tools.forge_cli:main"
+epsiloneridani-tools = "epsiloneridani_tools.cli:main"
+epsiloneridani-gh = "epsiloneridani_tools.forge_cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["tauceti_tools"]
+packages = ["epsiloneridani_tools"]
 
 
 [tool.ruff]

@@ -36,7 +36,7 @@ test('compact survey is authenticated, roadmap scoped and does not issue GitHub 
 });
 
 test('obsolete pause markers are not projected, including previously stored fragments',()=>{
- const head='a'.repeat(40), marker='<!--tauceti-blocked:v1 '+head+'-->';
+ const head='a'.repeat(40), marker='<!--epsiloneridani-blocked:v1 '+head+'-->';
  assert.equal('blocked' in facts.summarize([{body:marker+'\nEvidence',user:{login:'Author'}}],[]),false);
  assert.equal('blocked' in facts.summarizeFragments([{meta:null,rebase_heads:[],marker:null,blocked:[{head,author:'author'}]}],[]),false);
 });
@@ -44,7 +44,7 @@ test('obsolete pause markers are not projected, including previously stored frag
 
 test('in-progress scoreboards cannot replace completed verdicts in compact or direct facts',()=>{
  const head='a'.repeat(40), previous='b'.repeat(40);
- const board=(id,updated,meta)=>({id,updated_at:updated,body:'<!--tauceti-scoreboard--> <!--tauceti-meta:v1 '+JSON.stringify(meta)+'-->'});
+ const board=(id,updated,meta)=>({id,updated_at:updated,body:'<!--epsiloneridani-scoreboard--> <!--epsiloneridani-meta:v1 '+JSON.stringify(meta)+'-->'});
  const done=board('1','1',{head_sha:previous,states:{reuse:'green'},runs:[]});
  const init=board('2','2',{head_sha:head,mode:'init',states:{reuse:'blocking_request',scope:'stale'},runs:[]});
  assert.equal(facts.summarize([done,init],[]).meta.head_sha,previous);
@@ -55,13 +55,13 @@ test('in-progress scoreboards cannot replace completed verdicts in compact or di
 
 
 test('old coordination comments and cached fragments do not project claims',()=>{
- const body='<!--tauceti-review-in-progress '+JSON.stringify({head:'a'.repeat(40),expires_at:9999999999,providers:['claude']})+'-->';
+ const body='<!--epsiloneridani-review-in-progress '+JSON.stringify({head:'a'.repeat(40),expires_at:9999999999,providers:['claude']})+'-->';
  assert.equal('markers' in facts.summarize([{body}],[]),false);
  assert.equal('markers' in facts.summarizeFragments([{meta:null,rebase_heads:[],marker:{head:'a'.repeat(40),expires_at:9999999999}}],[]),false);
 });
 
 test('scoreboard selection is independent of comment order (the parity fixture checks it against Python)',()=>{
- const board=(id,updated,state)=>({id,updated_at:updated,body:'<!--tauceti-scoreboard--> <!--tauceti-meta:v1 '+JSON.stringify({head_sha:'a'.repeat(40),states:{reuse:state},submitted_by:'r'+id})+'-->'});
+ const board=(id,updated,state)=>({id,updated_at:updated,body:'<!--epsiloneridani-scoreboard--> <!--epsiloneridani-meta:v1 '+JSON.stringify({head_sha:'a'.repeat(40),states:{reuse:state},submitted_by:'r'+id})+'-->'});
  const tied=[board('7','2026-11-16T18:00:00Z','green'),board('12','2026-11-16T18:00:00Z','blocking_request'),board('9','2026-11-16T18:00:00Z','green')];
  for(const order of [[0,1,2],[2,1,0],[1,0,2],[0,2,1]]) assert.equal(facts.summarize(order.map(i=>tied[i]),[]).meta.submitted_by,'r12');
  const edited=board('6859938902','2026-11-16T18:00:40Z','blocking_request'),posted=board('6924490807','2026-11-16T17:53:30Z','green');

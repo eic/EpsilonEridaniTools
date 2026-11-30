@@ -2,7 +2,7 @@ name: Forgejo candidate rehearsal
 run-name: ${{ format('source request={0}', github.event.client_payload.request.request_id) }}
 on:
   repository_dispatch:
-    types: [tauceti-source-candidate-v2]
+    types: [epsiloneridani-source-candidate-v2]
 permissions:
   contents: read
   pull-requests: read
@@ -11,12 +11,12 @@ permissions:
   id-token: write
 jobs:
   build:
-    uses: TauCetiProject/TauCetiTools/.github/workflows/pr-build.yml@main
+    uses: eic/EpsilonEridaniTools/.github/workflows/pr-build.yml@main
     with:
-      tools_repository: TauCetiProject/TauCetiTools
+      tools_repository: eic/EpsilonEridaniTools
       project_ref: ${{ github.workflow_sha }}
-      lean_root: TauCeti
-      roadmap_dir: TauCetiRoadmap
+      lean_root: EpsilonEridani
+      roadmap_dir: EpsilonEridaniRoadmaps
       source_candidate_enabled: true
     secrets:
       LAKE_CACHE_KEY: ${{ secrets.LAKE_CACHE_KEY }}

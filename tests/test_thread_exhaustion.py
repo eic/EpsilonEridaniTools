@@ -8,24 +8,24 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "tauceti_tools/assets/scripts/thread_exhaustion.py"
+SCRIPT = ROOT / "epsiloneridani_tools/assets/scripts/thread_exhaustion.py"
 
 LAKE_ABORT = ("libc++abi: terminating due to uncaught exception of type lean::exception: "
               "failed to create thread: Resource temporarily unavailable")
 LEANTAR = ("The global thread pool has not been initialized.: ThreadPoolBuildError { kind: IOError(Os { "
            'code: 11, kind: WouldBlock, message: "Resource temporarily unavailable" }) }')
 UNPACK_FAILED = [
-    "✔ [100/200] Unpacked TauCeti.A",
-    "✖ [101/200] Unpacking TauCeti.B",
-    "trace: .> leantar -x .lake/build/lib/lean/TauCeti/B.ltar",
+    "✔ [100/200] Unpacked EpsilonEridani.A",
+    "✖ [101/200] Unpacking EpsilonEridani.B",
+    "trace: .> leantar -x .lake/build/lib/lean/EpsilonEridani/B.ltar",
     "error: stderr:",
     LEANTAR,
     "error: external command '/toolchain/bin/leantar' exited with code 101",
     "Some required targets logged failures:",
-    "- TauCeti.B:unpack",
+    "- EpsilonEridani.B:unpack",
     "error: build failed",
 ]
-BUILD_FAILED = ["✖ [150/200] Building TauCeti.C", "error: TauCeti/C.lean:3:0: unknown identifier 'x'"]
+BUILD_FAILED = ["✖ [150/200] Building EpsilonEridani.C", "error: EpsilonEridani/C.lean:3:0: unknown identifier 'x'"]
 
 
 class ThreadExhaustion(unittest.TestCase):
@@ -51,7 +51,7 @@ class ThreadExhaustion(unittest.TestCase):
             return result.returncode, result.stdout.decode(), text
 
     def test_output_and_status_pass_through(self):
-        for lines, status in ((["✔ [1/1] Built TauCeti.A"], 0), (BUILD_FAILED, 1), ([], 3)):
+        for lines, status in ((["✔ [1/1] Built EpsilonEridani.A"], 0), (BUILD_FAILED, 1), ([], 3)):
             with self.subTest(status=status):
                 code, stdout, text = self.run_build(lines, status)
                 self.assertEqual((code, stdout), (status, text))
@@ -64,26 +64,26 @@ class ThreadExhaustion(unittest.TestCase):
         self.assertEqual(self.run_build(UNPACK_FAILED, 1, color=True)[0], 75)
 
     def test_a_lake_abort_is_infrastructure(self):
-        lines = ["✔ [9193/62168] Unpacked TauCeti.A", LAKE_ABORT]
+        lines = ["✔ [9193/62168] Unpacked EpsilonEridani.A", LAKE_ABORT]
         self.assertEqual(self.run_build(lines, -6)[0], 75)
         self.assertEqual(self.run_build(lines, 134)[0], 75)
 
     def test_a_killed_build_keeps_its_shell_status(self):
-        self.assertEqual(self.run_build(["✔ [1/2] Built TauCeti.A"], -9)[0], 137)
+        self.assertEqual(self.run_build(["✔ [1/2] Built EpsilonEridani.A"], -9)[0], 137)
 
     def test_any_other_failed_job_keeps_the_build_failure(self):
         # Candidate code can print only from a module it compiles, and under --iofail that output
         # fails the module's Building job, so printing the error text never earns a retry.
         # Lake marks a job whose log reached info (ℹ) or warning (⚠) that way, and --iofail fails it.
-        for extra in (BUILD_FAILED, ["✖ [5/9] Running TauCeti.D:extraDep"], ["✖ [7/9] Building TauCeti.E", LAKE_ABORT],
-                      ["ℹ [7/9] Built TauCeti.E (1.2s)", "info: TauCeti/E.lean:1:0: " + LAKE_ABORT],
-                      ["⚠ [7/9] Built TauCeti.E (1.2s)", "warning: TauCeti/E.lean:1:0: " + LEANTAR]):
+        for extra in (BUILD_FAILED, ["✖ [5/9] Running EpsilonEridani.D:extraDep"], ["✖ [7/9] Building EpsilonEridani.E", LAKE_ABORT],
+                      ["ℹ [7/9] Built EpsilonEridani.E (1.2s)", "info: EpsilonEridani/E.lean:1:0: " + LAKE_ABORT],
+                      ["⚠ [7/9] Built EpsilonEridani.E (1.2s)", "warning: EpsilonEridani/E.lean:1:0: " + LEANTAR]):
             with self.subTest(extra=extra[0]):
                 self.assertEqual(self.run_build(UNPACK_FAILED + extra, 1)[0], 1)
                 self.assertEqual(self.run_build(extra + [LAKE_ABORT], 134)[0], 134)
 
     def test_a_failure_without_either_error_is_not_infrastructure(self):
-        lines = ["✖ [101/200] Unpacking TauCeti.B", "error: external command 'leantar' exited with code 1"]
+        lines = ["✖ [101/200] Unpacking EpsilonEridani.B", "error: external command 'leantar' exited with code 1"]
         self.assertEqual(self.run_build(lines, 1)[0], 1)
 
     def test_a_cancelled_build_keeps_its_status(self):
@@ -118,7 +118,7 @@ class ThreadExhaustion(unittest.TestCase):
             wrapper.communicate()
 
     def test_a_job_mark_inside_an_over_long_line_is_not_a_job(self):
-        lines = UNPACK_FAILED[:-1] + ["x" * (3 << 20) + "✖ [7/9] Building TauCeti.E"]
+        lines = UNPACK_FAILED[:-1] + ["x" * (3 << 20) + "✖ [7/9] Building EpsilonEridani.E"]
         self.assertEqual(self.run_build(lines, 1)[0], 75)
         self.assertEqual(self.run_build(lines + BUILD_FAILED, 1)[0], 1)
 

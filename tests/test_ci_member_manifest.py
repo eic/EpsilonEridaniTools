@@ -5,8 +5,8 @@ import hashlib
 import unittest
 from dataclasses import replace
 
-from tauceti_tools import ci_candidate as cc
-from tauceti_tools import ci_candidate_workflow as cw
+from epsiloneridani_tools import ci_candidate as cc
+from epsiloneridani_tools import ci_candidate_workflow as cw
 from tests.test_ci_candidate import context, policy, request, run
 
 
@@ -34,7 +34,7 @@ class MemberManifests(unittest.TestCase):
                 self.assertEqual(bound.accepted_members, original.members)
                 self.assertEqual(bound.digest, original.digest)
                 self.assertEqual(incoming.digest, original.digest)
-                self.assertEqual(bound.manifest_ref, f"refs/heads/tauceti-ci/{bound.epoch}/{bound.request_id}/members")
+                self.assertEqual(bound.manifest_ref, f"refs/heads/epsiloneridani-ci/{bound.epoch}/{bound.request_id}/members")
                 with self.assertRaisesRegex(ValueError, "manifest parents"):
                     bound.member_ref(bound.accepted_members[-1])
                 self.assertEqual(bound.accepted_heads, tuple(member.head for member in bound.accepted_members))

@@ -1,9 +1,9 @@
-# Tau Ceti project architecture and manual setup
+# Epsilon Eridani project architecture and manual setup
 
 Up to date as of **2026-10-21**. Roadmap authoring is an optional work in progress;
 recheck its upstream guides when updating this manual, and advance this date after review.
 
-This document describes a project using the shared Tau Ceti workflow. Commands below use
+This document describes a project using the shared Epsilon Eridani workflow. Commands below use
 `ExampleOrg/ExampleCeti`. Substitute the organization, project name and human owner once
 when preparing an installation. Each project has its own repositories, configuration,
 credentials and merge authority. An organization can contain several projects.
@@ -27,8 +27,8 @@ latest default branch. An archive is evidence for analysis, not merge
 authority. The optional GitHub state service mirrors observations and reduces read traffic; it
 does not receive worker write credentials or decide what merges.
 
-TauCetiTools owns common script implementations and project setup. TauCetiReview and
-TauCetiProgress own their respective engines. Project repositories contain thin callers,
+EpsilonEridaniTools owns common script implementations and project setup. EpsilonEridaniReview and
+EpsilonEridaniProgress own their respective engines. Project repositories contain thin callers,
 human-owned policy and project data. Copies of shared scripts are generated installation
 artifacts, not independent implementations to edit.
 
@@ -81,40 +81,40 @@ gh api --method PUT repos/ExampleOrg/ExampleCeti-claims/actions/permissions -F e
 The claims repository holds lease refs and has Actions disabled: contributors with write access
 must not be able to install workflows that run with additional credentials.
 
-Use the default TauCetiReview rubrics or create `ExampleOrg/ExampleCetiReview` containing a
+Use the default EpsilonEridaniReview rubrics or create `ExampleOrg/ExampleCetiReview` containing a
 `rubrics/` directory. A custom rubric repository need not fork the engine. Its rubric version
 must be pinned separately when it differs from the selected engine repository.
 
 ## Configuration and ownership
 
-Install the tools, clone the content repository and create `tauceti.toml` at its root:
+Install the tools, clone the content repository and create `epsiloneridani.toml` at its root:
 
 ```sh
-uv tool install git+https://github.com/TauCetiProject/TauCetiTools
+uv tool install git+https://github.com/eic/EpsilonEridaniTools
 gh repo clone ExampleOrg/ExampleCeti
 cd ExampleCeti
-tauceti-tools init --repo ExampleOrg/ExampleCeti --owner-login ExampleMaintainer
+epsiloneridani-tools init --repo ExampleOrg/ExampleCeti --owner-login ExampleMaintainer
 ```
 
-`init` can fill an empty `tauceti.toml`; it refuses to replace a nonempty file.
-For an existing configuration, use `--output tauceti.toml.example` to generate a separate
+`init` can fill an empty `epsiloneridani.toml`; it refuses to replace a nonempty file.
+For an existing configuration, use `--output epsiloneridani.toml.example` to generate a separate
 reference and compare the settings. The template selects `merge.backend = "github-queue"`.
 Use GitHub's merge queue or explicitly configure Bors; these are the two supported merge setups.
 Check the generated Lean module roots,
 roadmap directory names and human ownership against the existing project.
 
-The [complete example](../examples/epsilon-eridani.toml) shows the full configuration.
+The [complete example](../examples/epsiloneridani.toml) is the live eic/EpsilonEridani configuration.
 Its main fields are `repositories.content`, `repositories.roadmap`, `project.branch`,
 `lean.roots` and the pinned `[tools.tools]`, `[tools.review]`, `[tools.progress]` sections.
 Use actual repository names and immutable full commit SHAs. Do not place passwords,
 tokens, PEM keys or database URLs in the public configuration.
 
 Commands select configuration in this order: explicit `--conf PATH_OR_HTTPS_URL`,
-`TAUCETI_CONF`, `./tauceti.toml`, then `tauceti.toml` at the current Git checkout's root.
-For example, `tauceti doctor` works from the content checkout or any of its subdirectories.
+`EPSILONERIDANI_CONF`, `./epsiloneridani.toml`, then `epsiloneridani.toml` at the current Git checkout's root.
+For example, `epsiloneridani doctor` works from the content checkout or any of its subdirectories.
 Git worktrees use their own root. Other parent directories are not searched.
-In a Lean checkout with no project configuration, `tauceti doctor` reports how to
-create one; elsewhere it retains the worker-host diagnostics. `tauceti-tools doctor`
+In a Lean checkout with no project configuration, `epsiloneridani doctor` reports how to
+create one; elsewhere it retains the worker-host diagnostics. `epsiloneridani-tools doctor`
 always diagnoses project setup, including a missing configuration.
 
 `doctor --fix CHECK_ID` previews a repair; add `--apply` to perform it. A successful
@@ -131,7 +131,7 @@ repository and the selected revision; otherwise it reports the access problem.
 Use `.github/CODEOWNERS` to assign human ownership, for example:
 
 ```text
-/tauceti.toml @ExampleMaintainer
+/epsiloneridani.toml @ExampleMaintainer
 /.github/ @ExampleMaintainer
 /scripts/ @ExampleMaintainer
 /lakefile.* @ExampleMaintainer
@@ -146,7 +146,7 @@ adding the file. Ordinary content PRs cannot change the policy that judges their
 An online configuration is the same canonical file, normally its raw GitHub URL:
 
 ```text
-https://raw.githubusercontent.com/ExampleOrg/ExampleCeti/main/tauceti.toml
+https://raw.githubusercontent.com/ExampleOrg/ExampleCeti/main/epsiloneridani.toml
 ```
 
 Workers save its contents locally when starting. They pass that saved path to children. Remote
@@ -163,7 +163,7 @@ If both formats already exist, compare them and retain the reviewed TOML configu
 move the Lean file to an unused backup name so it is no longer active.
 Commit both `lean-toolchain` and `lake-manifest.json`. Set the Lean library root to the
 configuration's `lean.roots`. The supplied build harness currently renders one top-level
-Lean library root. Projects with several roots keep their existing custom build workflow. A project following Tau Ceti's empty-root policy uses a glob
+Lean library root. Projects with several roots keep their existing custom build workflow. A project following Epsilon Eridani's empty-root policy uses a glob
 that builds every source module; its root module does not need individual imports.
 
 Before running Lake in either a content or roadmap checkout, add `/.lake/` to
@@ -233,13 +233,13 @@ with additional direct dependencies.
 Declare each relevant upstream using a `[[upstreams]]` table: its GitHub repository,
 Lake package name and nominated branch, and whether to update it or scan for overlaps.
 The upstreaming destination is a separate property. A project may depend on both CSLib
-and TauCeti; Mathlib can be a transitive dependency. Set `update = true` only for direct
+and EpsilonEridani; Mathlib can be a transitive dependency. Set `update = true` only for direct
 dependencies already present in the manifest. For inherited Mathlib set `update = false`;
 `overlap` and `upstream_destination` remain independent choices. The Mathlib-only starter
 must be adapted to the actual package rather than replacing its existing lakefile.
 
 Lake resolves shared dependencies using its normal precedence rules, including direct
-requirements taking priority over inherited ones. Different Mathlib pins in CSLib and Tau Ceti's
+requirements taking priority over inherited ones. Different Mathlib pins in CSLib and Epsilon Eridani's
 manifests are allowed. They are not proof that a combination is incompatible: the required build
 and review decide that. Choose direct requirements and any overrides deliberately in the
 human-owned lakefile. An existing direct override is preserved by automatic updates.
@@ -253,7 +253,7 @@ closure without running post-update hooks or fetching build caches. It does not 
 Inspect nominated branch heads without executing Lake or changing the checkout:
 
 ```sh
-tauceti-tools upstreams inspect --conf tauceti.toml --checkout .
+epsiloneridani-tools upstreams inspect --conf epsiloneridani.toml --checkout .
 ```
 
 On Linux, install elan using <https://lean-lang.org/install/manual/> and bubblewrap using the
@@ -261,7 +261,7 @@ operating system's package manager (`sudo apt-get install bubblewrap` on Ubuntu)
 project's Lake configuration and pins before preparing an update:
 
 ```sh
-tauceti-tools upstreams update --conf tauceti.toml --checkout . --apply
+epsiloneridani-tools upstreams update --conf epsiloneridani.toml --checkout . --apply
 git diff -- lake-manifest.json lean-toolchain
 ```
 
@@ -323,9 +323,9 @@ to avoid the dependency update.
 Discover the full SHA of the desired release or reviewed commit:
 
 ```sh
-gh api repos/TauCetiProject/TauCetiTools/commits/main --jq .sha
-gh api repos/TauCetiProject/TauCetiReview/commits/main --jq .sha
-gh api repos/TauCetiProject/TauCetiProgress/commits/main --jq .sha
+gh api repos/eic/EpsilonEridaniTools/commits/main --jq .sha
+gh api repos/eic/EpsilonEridaniReview/commits/main --jq .sha
+gh api repos/eic/EpsilonEridaniProgress/commits/main --jq .sha
 ```
 
 Enter those SHAs as `ref` in the respective configuration tables. Configuration is the
@@ -340,27 +340,27 @@ workflows that receive private App credentials.
 ## Workflows
 
 Clone the selected Tools revision into a separate trusted checkout. The project templates
-live in `tauceti_tools/assets/project/`; shared script implementations are under
-`tauceti_tools/assets/scripts/`. Use the selected version's template renderer to substitute
+live in `epsiloneridani_tools/assets/project/`; shared script implementations are under
+`epsiloneridani_tools/assets/scripts/`. Use the selected version's template renderer to substitute
 the project configuration, then inspect and commit the resulting callers and policy files:
 
 ```sh
 python3 - <<'PY'
 from pathlib import Path
-from tauceti_tools.project import load
-from tauceti_tools.templates import write_project
-write_project(load('tauceti.toml'), Path.cwd())
+from epsiloneridani_tools.project import load
+from epsiloneridani_tools.templates import write_project
+write_project(load('epsiloneridani.toml'), Path.cwd())
 PY
 git diff
 ```
 
 The selected Tools package must be installed in the Python environment used for this command.
-Using `uv run --with git+https://github.com/TauCetiProject/TauCetiTools@SHA python ...`
+Using `uv run --with git+https://github.com/eic/EpsilonEridaniTools@SHA python ...`
 selects a specific Tools version. Replace `SHA` with the actual configured full SHA.
 
 Downstream setup includes Lean helper sources and project policy files. CI loads shared
 script implementations from the pinned Tools checkout instead of committing compatibility
-scripts for every feature. For local execution use `tauceti-tools script SCRIPT_NAME`.
+scripts for every feature. For local execution use `epsiloneridani-tools script SCRIPT_NAME`.
 Disabled optional workflows and infrastructure test fixtures are omitted; existing project
 files are preserved. Generated external action references use fixed commit SHAs.
 Content and roadmap setup also add the Lake build directory to `.gitignore`, preserving
@@ -416,7 +416,7 @@ Open `https://github.com/ExampleOrg/ExampleCeti/settings/actions`:
 
 1. Under **Actions permissions**, enable Actions. If the organization allows only selected
    actions, allow the exact actions and reusable workflow repositories named by the installed
-   templates, including TauCetiTools and TauCetiReview.
+   templates, including EpsilonEridaniTools and EpsilonEridaniReview.
 2. Keep the normal workflow token read-only by default. Individual trusted workflows declare
    the narrower permissions they require. Do not grant all PR jobs write access to compensate
    for a broken App setup.
@@ -485,7 +485,7 @@ upgrade an existing installation's grant.
 
 ### Secret and variable inventory
 
-Store private source files under `~/.config/tauceti/projects/exampleorg__exampleceti/`, mode
+Store private source files under `~/.config/epsiloneridani/projects/exampleorg__exampleceti/`, mode
 0700 for the directory and 0600 for files. Values travel through stdin, not command arguments.
 
 | Name | Source | Location / consumer |
@@ -510,9 +510,9 @@ Store private source files under `~/.config/tauceti/projects/exampleorg__example
 For example, after saving the automation key as `automation/APP_PRIVATE_KEY`:
 
 ```sh
-chmod 600 ~/.config/tauceti/projects/exampleorg__exampleceti/automation/APP_PRIVATE_KEY
+chmod 600 ~/.config/epsiloneridani/projects/exampleorg__exampleceti/automation/APP_PRIVATE_KEY
 gh secret set APP_PRIVATE_KEY --repo ExampleOrg/ExampleCeti \
-  < ~/.config/tauceti/projects/exampleorg__exampleceti/automation/APP_PRIVATE_KEY
+  < ~/.config/epsiloneridani/projects/exampleorg__exampleceti/automation/APP_PRIVATE_KEY
 ```
 
 The browser equivalent is **Settings → Secrets and variables → Actions → New repository
@@ -596,8 +596,8 @@ Authenticate under the intended contributor account:
 gh auth login
 codex login
 # or: claude auth login
-tauceti --conf ./tauceti.toml status
-tauceti --conf ./tauceti.toml work --only review
+epsiloneridani --conf ./epsiloneridani.toml status
+epsiloneridani --conf ./epsiloneridani.toml work --only review
 ```
 
 The worker creates/uses the contributor's fork. It needs permission to push to that fork,
@@ -605,7 +605,7 @@ not write access to canonical content. A token restricted to the canonical repos
 insufficient for authoring. Subscription credentials remain local; Bubble's proxy scopes must
 use the configured project. Provider quota is shared across projects using that account.
 
-Persistent worker definitions add `conf = "/absolute/path/to/tauceti.toml"` or a canonical
+Persistent worker definitions add `conf = "/absolute/path/to/epsiloneridani.toml"` or a canonical
 HTTPS URL. Worker IDs are project-local for working data. In one shared manager configuration,
 use distinct definition IDs so management commands remain unambiguous.
 
@@ -621,7 +621,7 @@ Set `repositories.claims` to the separate writable namespace and enable claims a
 Install the claims App only there, place its credentials in the content admission workflow,
 and keep Actions disabled on the claims repository. Run the admission workflow in dry-run
 mode first to inspect the intended contributors. Contributors without shared access continue
-coordinating within their own fork. No project uses Tau Ceti's namespace by default.
+coordinating within their own fork. No project uses Epsilon Eridani's namespace by default.
 
 ### Archives
 
@@ -644,7 +644,7 @@ For a downstream, select a full commit SHA compatible with `lean-toolchain` in
 `api-docs.yml` builds a temporary nested documentation project from that revision's lockfile
 and the library's exact dependency pins. It generates an import-all root without changing
 the library root. It publishes a plain API reference at `/docs`, including `SOURCE_SHA`,
-then advances `docgen` to that published commit. No Tau Ceti website sources are required.
+then advances `docgen` to that published commit. No Epsilon Eridani website sources are required.
 
 Create the Pages site with `gh api --method POST repos/OWNER/PROJECT/pages -f build_type=workflow`.
 If the site already exists, use `--method PUT` instead. Alternatively open **Settings → Pages →
@@ -660,11 +660,11 @@ numeric ID. A second automation App is unnecessary.
 
 ### Roadmap authoring (WIP)
 
-[TauCetiRoadmapWorker](https://github.com/TauCetiProject/TauCetiRoadmapWorker) automates
+[EpsilonEridaniRoadmapWorker](https://github.com/eic/EpsilonEridaniRoadmapWorker) automates
 roadmap planning and authoring: humans file targets, agents prepare designs and packages,
 independent agents review them, and accepted packages become draft PRs in the roadmap
 repository. Humans review and merge those final PRs. Its job board is
-[TauCetiRoadmapJobs](https://github.com/TauCetiProject/TauCetiRoadmapJobs).
+[EpsilonEridaniRoadmapJobs](https://github.com/eic/EpsilonEridaniRoadmapJobs).
 This is an **optional extra, still under development**, introduced in the
 [downstream setup discussion](https://leanprover.zulipchat.com/#narrow/channel/638283-Tau-Ceti-scientific-advisory-board/topic/Tau.20Ceti.20downstreams/near/633525014).
 Existing human-authored roadmaps need none of this. It is separate from Progress, which reports
@@ -672,15 +672,15 @@ implementation progress rather than authoring targets.
 
 For a downstream, prepare your own job board, for example
 `ExampleOrg/ExampleCetiRoadmapJobs`, using the worker's current
-[operator and maintainer guide](https://github.com/TauCetiProject/TauCetiRoadmapWorker/blob/main/docs/OPERATORS.md).
+[operator and maintainer guide](https://github.com/eic/EpsilonEridaniRoadmapWorker/blob/main/docs/OPERATORS.md).
 Use its
-[configuration example](https://github.com/TauCetiProject/TauCetiRoadmapWorker/blob/main/tauceti-roadmap.toml.example)
-to create a separate, human-owned `tauceti-roadmap.toml`. In that file:
+[configuration example](https://github.com/eic/EpsilonEridaniRoadmapWorker/blob/main/epsiloneridani-roadmap.toml.example)
+to create a separate, human-owned `epsiloneridani-roadmap.toml`. In that file:
 
 - Set `repositories.content = "ExampleOrg/ExampleCetiRoadmap"` (the roadmap repository)
   and `repositories.library = "ExampleOrg/ExampleCeti"` (the Lean library).
 - Set `repositories.board` to your job board. Choose your own packages repository and claims
-  namespace, or use the documented board/fork defaults. Do not inherit Tau Ceti's destinations.
+  namespace, or use the documented board/fork defaults. Do not inherit Epsilon Eridani's destinations.
 - Match the roadmap paths and default branch to your roadmap repository. Choose authorized
   target filers, operators and independent reviewers, and keep `roadmap.open_as_draft = true`
   and `redteam.ready_after = false` for human review.
@@ -689,13 +689,13 @@ to create a separate, human-owned `tauceti-roadmap.toml`. In that file:
   running an authoring worker alone does not advance the board.
 
 Publish that configuration on the job board's default branch. In the content project's
-`tauceti.toml`, add the URL to the existing `[roadmap]` table and enable the feature in the
+`epsiloneridani.toml`, add the URL to the existing `[roadmap]` table and enable the feature in the
 existing `[features]` table (do not duplicate those tables):
 
 ```toml
 [roadmap]
 # Keep existing active_dir and completed_dir settings.
-authoring_conf_url = "https://raw.githubusercontent.com/ExampleOrg/ExampleCetiRoadmapJobs/main/tauceti-roadmap.toml"
+authoring_conf_url = "https://raw.githubusercontent.com/ExampleOrg/ExampleCetiRoadmapJobs/main/epsiloneridani-roadmap.toml"
 
 [features]
 # Keep existing feature choices.
@@ -705,14 +705,14 @@ roadmap_authoring = true
 On each operator host, authenticate `gh` and the chosen agent CLI, then install and check:
 
 ```sh
-uv tool install git+https://github.com/TauCetiProject/TauCetiRoadmapWorker
-tauceti-roadmap --conf https://raw.githubusercontent.com/ExampleOrg/ExampleCetiRoadmapJobs/main/tauceti-roadmap.toml doctor
+uv tool install git+https://github.com/eic/EpsilonEridaniRoadmapWorker
+epsiloneridani-roadmap --conf https://raw.githubusercontent.com/ExampleOrg/ExampleCetiRoadmapJobs/main/epsiloneridani-roadmap.toml doctor
 ```
 
 The roadmap worker's own `doctor` checks its host tools, repository access, claims, state,
 sources cache, PDF extraction/OCR and sandbox. Follow its current guide for Lean package
 caches and source access; downloaded texts stay in the operator's local cache.
-`tauceti-tools doctor --check features.roadmap_authoring` prints this handoff and the configured
+`epsiloneridani-tools doctor --check features.roadmap_authoring` prints this handoff and the configured
 command. It leaves enabled authoring **pending**, since it does not run the dedicated doctor
 or establish runtime health. It installs nothing and starts no workers or maintenance.
 `--no-extras` omits the check; `features.roadmap_authoring = false` (the default) disables it.
@@ -723,13 +723,13 @@ and revise this section as the integration develops.
 
 Set an explicit Zulip site, channel and topic. Create a bot on that site, save its email and
 API key as the notification workflow's secrets, and confirm membership in the destination.
-Do not reuse Tau Ceti's topic accidentally. Progress prose is machine-written and is not a
+Do not reuse Epsilon Eridani's topic accidentally. Progress prose is machine-written and is not a
 human-reviewed roadmap; its publication is separately enabled.
 
 ### Runners and audits
 
 The starter selects ordinary GitHub runners. Namespace and self-hosted fleets require the
-downstream's account, labels and read credentials. Do not copy Tau Ceti's runner group names.
+downstream's account, labels and read credentials. Do not copy Epsilon Eridani's runner group names.
 Security-audit/release workers are administrator features and use the configured source scope,
 protected audit branch and explicit alert destination. Never bypass a blocked audit by changing
 worker identity.
@@ -749,7 +749,7 @@ Adding, replacing, resizing, or retiring hosts changes the available collection
 through their registered runners; no repository machine-ID list is required.
 Each runner must be online, idle, unreserved, and advertise exactly one permanent
 `fleet-<machine-id>` and ephemeral `fleet-instance-<instance-id>` identity, plus
-the appropriate `tauceti-fleet-pr` or `tauceti-fleet-staging` class. PR-only hosts
+the appropriate `epsiloneridani-fleet-pr` or `epsiloneridani-fleet-staging` class. PR-only hosts
 remain ineligible for staging. Staging retries exclude previously failed machine IDs.
 
 Enable fleet routing explicitly with the existing `FLEET_CI_ENABLED`,
@@ -762,8 +762,8 @@ Partial or ambiguous inventories retain the existing cloud fallback. The picker
 uses this inventory to choose a destination; it does not reserve a runner.
 
 Named machine entries remain available as optional priority tiers. A generic
-`fleet` tier dispatches PR jobs to the `TauCetiFleet` group with the
-`self-hosted`, `linux`, `x64`, and `tauceti-fleet-pr` labels. GitHub assigns the
+`fleet` tier dispatches PR jobs to the `EpsilonEridaniFleet` group with the
+`self-hosted`, `linux`, `x64`, and `epsiloneridani-fleet-pr` labels. GitHub assigns the
 next matching runner, including a replacement on another enrolled host. A
 simultaneous picker can cause a brief pool queue rather than pinning a job to a
 retired instance. Named PR tiers keep their permanent machine label, but omit
@@ -813,11 +813,11 @@ The picker compares the label case-insensitively with the PR's labels: the
 `pull_request_target` event's own when they include it, otherwise one read of the PR's current
 labels, since an `opened` event usually predates labelling (a Forgejo PR's from its forge, for
 the queue's `pr`-priority main-integration builds). Such a build targets the
-`tauceti-fleet-pr-priority` class, regardless of `pr_queue_limit` and cloud capacity, while an
+`epsiloneridani-fleet-pr-priority` class, regardless of `pr_queue_limit` and cloud capacity, while an
 online Fleet runner offers that class; otherwise, or if the labels cannot be read, it is routed
 like any other PR build. Every Fleet PR runner offers the class, and while priority builds wait,
 updated hosts register freed slots as runners that offer only it, so no ordinary build can take
-them (TauCetiFleet `services/ci-broker/README.md`, "Priority PR builds"). Waiting priority builds
+them (EpsilonEridaniFleet `services/ci-broker/README.md`, "Priority PR builds"). Waiting priority builds
 count toward `pr_queue_limit`, so ordinary builds spill to later tiers sooner. A label added
 after a build was queued takes effect at the PR's next build.
 
@@ -843,7 +843,7 @@ pool preference list, and capacity observations must still be complete.
 
 The cap observation alone cannot prevent simultaneous pickers from overshooting.
 Consumers that need a scheduler ceiling must share the same
-`tauceti-namespace-build-<namespace_slot>` concurrency groups across every Namespace
+`epsiloneridani-namespace-build-<namespace_slot>` concurrency groups across every Namespace
 build workflow, with `queue: max` and `cancel-in-progress: false`. The picker emits
 `namespace_slot = run_id % namespace_cap` from the validated policy. Consumers must
 bound accepted slots to `0 <= slot < cap <= 64` and use slot zero on invalid output.
@@ -864,7 +864,7 @@ mechanism if an organization-wide ceiling is required.
 requires explicit artifact/revision endpoints and a service name. Anonymous read access and
 trusted publication are separate permissions. Obtain a scoped write key from the provider and
 store it only in the trusted publication job; ordinary PR builds never publish shared outputs.
-Use the configured repository identity in cache mappings. No downstream inherits Tau Ceti's
+Use the configured repository identity in cache mappings. No downstream inherits Epsilon Eridani's
 writer credentials or bucket permissions.
 
 Dot-notation lint has a separate, optional parsing-context cache:
@@ -873,13 +873,13 @@ Dot-notation lint has a separate, optional parsing-context cache:
 python3 scripts/lint-dot-notation.py --context-cache /trusted-cache/dot-notation/context.json
 ```
 
-This stores Mathlib namespace components and TauCeti type-namespace ownership per source-content
+This stores Mathlib namespace components and EpsilonEridani type-namespace ownership per source-content
 SHA-256. Each invocation inventories and hashes current source bytes, but parses only new contents;
 the base-tree ownership comparison uses the same entries. The parser's source hash, Python version, and Unicode tables invalidate
 the complete cache when parsing semantics change. Unknown or damaged formats fall back to parsing. Findings,
 baseline comparisons, and the full-lint fallback after ownership changes are always recomputed.
 
-The CI template creates the JSON directory (about 2 MB for TauCeti) from a fresh full scan,
+The CI template creates the JSON directory (about 2 MB for EpsilonEridani) from a fresh full scan,
 then saves it from the default branch before any library code executes. Main never restores it. Cache service failures do not
 block the build. The reusable PR build restores it before candidate execution and
 never publishes it. Treat it as trusted derived data, like a build cache: do not restore
@@ -890,7 +890,7 @@ To abandon existing snapshots, increment `dot-notation-context-v1` in both workf
 ## Bors
 
 Bors is always operated by the downstream. `hosted` supplies its PostgreSQL database as a
-separate Neon project managed by the Tau Ceti operator. `custom` supplies PostgreSQL from the
+separate Neon project managed by the Epsilon Eridani operator. `custom` supplies PostgreSQL from the
 downstream's provider. `off` keeps the selected GitHub merge backend. The database option does not select where
 the runtime runs.
 
@@ -919,7 +919,7 @@ For Docker, remove the Neon URI query suffix `?sslmode=require&channel_binding=r
 (or its `sslmode=require` variant) before saving `DATABASE_URL`; the Compose template sets
 `DATABASE_USE_SSL=true` for Postgrex. The Cloudflare upload helper does this normalization.
 Copy the other private file contents into their corresponding runtime variables. Put the numeric
-App ID in `GITHUB_INTEGRATION_ID`; put the automation/review App ID in `TAUCETI_REVIEW_APP_ID`.
+App ID in `GITHUB_INTEGRATION_ID`; put the automation/review App ID in `EPSILONERIDANI_REVIEW_APP_ID`.
 Set `BORS_PROJECT` and `BORS_BASE_BRANCH` to the configured content repository and branch.
 Register the App webhook and callback URLs as above. Sign in to Bors and synchronize the
 installation so the repository is registered in its database.
@@ -971,8 +971,8 @@ alone is insufficient reason to change merge authority.
 
 ## GitHub state
 
-The hosted Tau Ceti mirror publishes read-only queries for `TauCetiProject/TauCeti`
-without a client token, allowing ordinary Tau Ceti workers to use it by default.
+The hosted Epsilon Eridani mirror publishes read-only queries for `eic/EpsilonEridani`
+without a client token, allowing ordinary Epsilon Eridani workers to use it by default.
 Service operators may explicitly publish other public repositories using the
 `PUBLIC_READ_REPOSITORIES` JSON name list. A name must also exist in
 `ALLOWED_REPOSITORIES`; publishing a name does not enroll a repository or expose
@@ -984,7 +984,7 @@ the existing stable pagination with temporary R2 continuation pages, instead of
 falling back to GitHub because of inventory size. Missing coverage still uses
 the worker's normal fallback.
 An absent GitHub state section defaults to the public mirror for the canonical
-Tau Ceti content repository; an explicit `mode = "off"` still disables it.
+Epsilon Eridani content repository; an explicit `mode = "off"` still disables it.
 
 Public queries require the `PUBLIC_QUERY_LIMIT` binding (1,200 queries per minute per client IP, including individual batch queries). Identical reads share preparation and public reads use a separate page cache bounded at sixteen entries and 12 MiB of serialized results. Shared-IP fleets have room for normal survey, dispatch and continuation bursts; public reads have no separate concurrency refusal or total-snapshot size cutoff. Set `PUBLIC_READ_REPOSITORIES = "[]"` explicitly to revoke public access; `keep_vars` preserves omitted deployment variables.
 
@@ -1029,7 +1029,7 @@ python3 - <<'PY'
 import hashlib, json, os, secrets
 from pathlib import Path
 
-path = Path.home() / ".config/tauceti/projects/exampleorg__exampleceti/github_state/client-token"
+path = Path.home() / ".config/epsiloneridani/projects/exampleorg__exampleceti/github_state/client-token"
 path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
 path.parent.chmod(0o700)
 if not path.exists():
@@ -1043,7 +1043,7 @@ PY
 ```
 
 The downstream administrator obtains the installation ID from their account's **Installed
-GitHub Apps → tauceti-github-state → Configure** page: the number in
+GitHub Apps → epsiloneridani-github-state → Configure** page: the number in
 `/settings/installations/NUMBER`. Send that installation ID, the printed grant object,
 repository name and canonical configuration URL to the infrastructure operator in the
 enrollment request. These are not secrets. Keep the raw token on the downstream machine;
@@ -1055,7 +1055,7 @@ request in local files. From the downstream checkout, replace `INSTALLATION_ID` 
 the number above:
 
 ```sh
-tauceti-tools github-state request --installation INSTALLATION_ID
+epsiloneridani-tools github-state request --installation INSTALLATION_ID
 ```
 
 This reuses an existing token, writes `client-grant.json` and `access-request.md` beside
@@ -1069,7 +1069,7 @@ After approving the request, the operator obtains the repository ID:
 gh api repos/ExampleOrg/ExampleCeti --jq .id
 ```
 
-In https://dash.cloudflare.com/, select **Workers & Pages → tauceti-github-state → Settings →
+In https://dash.cloudflare.com/, select **Workers & Pages → epsiloneridani-github-state → Settings →
 Variables and Secrets**. Edit `ALLOWED_REPOSITORIES`, preserving its existing entries, and
 append this object with the two actual decimal IDs as JSON strings:
 
@@ -1079,7 +1079,7 @@ append this object with the two actual decimal IDs as JSON strings:
 
 Deploy the change. In the same panel edit the **Secret** `CLIENT_TOKENS`. The operator
 retains the complete JSON array privately at
-`~/.config/tauceti-github-state/client-tokens.json`, with file permissions `0600`. Append
+`~/.config/epsiloneridani-github-state/client-tokens.json`, with file permissions `0600`. Append
 the request's grant object to that complete array and deploy the entire updated array.
 The new value is an array, even for a single client; each entry has the `hash` and
 `repositories` fields shown above. Reuse an identical grant on repeated enrollment.
@@ -1093,9 +1093,9 @@ from the original private token:
 python3 - <<'PY'
 import hashlib, json
 from pathlib import Path
-path = Path.home() / ".config/tauceti-github-state/client-token"
+path = Path.home() / ".config/epsiloneridani-github-state/client-token"
 print(json.dumps([{"hash": hashlib.sha256(path.read_text().strip().encode()).hexdigest(),
-                   "repositories": ["TauCetiProject/TauCeti"]}]))
+                   "repositories": ["eic/EpsilonEridani"]}]))
 PY
 ```
 
@@ -1106,13 +1106,13 @@ private file for subsequent enrollments.
 The equivalent local-file helper, for a service with only its original client, is:
 
 ```sh
-tauceti-tools github-state initial-grants
+epsiloneridani-tools github-state initial-grants
 ```
 
-It reads `~/.config/tauceti-github-state/client-token` and writes a new private
-`~/.config/tauceti-github-state/client-tokens.json`, refusing to overwrite an existing file.
+It reads `~/.config/epsiloneridani-github-state/client-token` and writes a new private
+`~/.config/epsiloneridani-github-state/client-tokens.json`, refusing to overwrite an existing file.
 Use `--token-file`, `--repository` and `--output` if the original client's token, repository
-(default `TauCetiProject/TauCeti`) or retained-array path differs. Append the downstream
+(default `eic/EpsilonEridani`) or retained-array path differs. Append the downstream
 grant to the complete array before uploading it; this command does not upload anything.
 
 For later code updates run `npx wrangler deploy` from the service checkout. Its `keep_vars`
@@ -1132,9 +1132,9 @@ request = urllib.request.Request(
     "https://github-state.taucetiproject.org/admin/bootstrap",
     data=json.dumps({"repository": "ExampleOrg/ExampleCeti"}).encode(),
     headers={
-        "Authorization": "Bearer " + (Path.home() / ".config/tauceti-github-state/admin-token").read_text().strip(),
+        "Authorization": "Bearer " + (Path.home() / ".config/epsiloneridani-github-state/admin-token").read_text().strip(),
         "Content-Type": "application/json",
-        "User-Agent": "TauCetiWorker/1.0",
+        "User-Agent": "EpsilonEridaniWorker/1.0",
     },
 )
 with urllib.request.urlopen(request, timeout=30) as response:
@@ -1145,7 +1145,7 @@ PY
 The equivalent operator command is:
 
 ```sh
-tauceti-tools github-state bootstrap --conf https://raw.githubusercontent.com/ExampleOrg/ExampleCeti/main/tauceti.toml
+epsiloneridani-tools github-state bootstrap --conf https://raw.githubusercontent.com/ExampleOrg/ExampleCeti/main/epsiloneridani.toml
 ```
 
 It reads the same private admin token. Its destination defaults to the operator's
@@ -1160,10 +1160,10 @@ its bootstrap inventory and writable storage.
 
 Tell the downstream administrator when approval and initialization are complete. Their
 client token is already stored privately under
-`~/.config/tauceti/projects/exampleorg__exampleceti/github_state/client-token`. Set
+`~/.config/epsiloneridani/projects/exampleorg__exampleceti/github_state/client-token`. Set
 `services.github_state.url` to the hosted endpoint and pass `--github-state-token-file`
 with that path when starting workers. The administrator may instead set
-`TAUCETI_GITHUB_STATE_TOKEN_FILE` for diagnostics. The App private key and service admin
+`EPSILONERIDANI_GITHUB_STATE_TOKEN_FILE` for diagnostics. The App private key and service admin
 token stay with the operator; neither is a downstream client credential. Raw tokens never
 belong in project configuration or infrastructure-request issues.
 
@@ -1234,7 +1234,7 @@ Changing configuration never implies deleting a database, archive or deployment.
 ### Operator database commands
 
 The infrastructure operator keeps a private registry, separate from every public repository.
-For example, save `~/.config/tauceti/neon-projects.json` with mode 0600:
+For example, save `~/.config/epsiloneridani/neon-projects.json` with mode 0600:
 
 ```json
 {
@@ -1253,18 +1253,18 @@ For example, save `~/.config/tauceti/neon-projects.json` with mode 0600:
 
 In the Neon console select the operator organization, open **Settings → API keys**, create
 an organization API key for this administration, and save it privately as
-`~/.config/tauceti/neon-api-key`. Copy `org_id` from **Settings → General information**
+`~/.config/epsiloneridani/neon-api-key`. Copy `org_id` from **Settings → General information**
 ([Neon organization instructions](https://neon.com/docs/manage/orgs-api)). The following command previews the resource settings; it
 creates nothing:
 
 ```sh
-tauceti-tools neon provision --conf ./tauceti.toml \
-  --registry ~/.config/tauceti/neon-projects.json \
-  --token-file ~/.config/tauceti/neon-api-key
+epsiloneridani-tools neon provision --conf ./epsiloneridani.toml \
+  --registry ~/.config/epsiloneridani/neon-projects.json \
+  --token-file ~/.config/epsiloneridani/neon-api-key
 ```
 
 After confirming the project, paid organization and capacity, run the same command with
-`--apply --output ~/.config/tauceti/exampleceti-database-url`. The registry records the Neon
+`--apply --output ~/.config/epsiloneridani/exampleceti-database-url`. The registry records the Neon
 project ID. Repeating the operation reuses that identity or discovers the existing named
 project; an uncertain create response requires inspection before retrying. The output file
 contains the direct URI and is mode 0600. Send only that credential to the downstream privately.
@@ -1307,9 +1307,9 @@ npx wrangler r2 bucket create exampleceti-bors-webhooks
 Add a top-level `vars` object containing `BORS_PROJECT: "ExampleOrg/ExampleCeti"`,
 `BORS_BASE_BRANCH: "main"`, `BORS_STAGE_DISPATCH_PROJECT: "ExampleOrg/ExampleCeti"`,
 `PUBLIC_HOST: "bors.example.org"`, and `BORS_SPECULATIVE_TRAINS: "false"`.
-Set `TAUCETI_REVIEW_APP_ID` to the automation App's numeric ID and `BORS_REVIEW_LOGIN`
+Set `EPSILONERIDANI_REVIEW_APP_ID` to the automation App's numeric ID and `BORS_REVIEW_LOGIN`
 to its exact `APP_SLUG[bot]` login. These are public identifiers, not keys.
-Exact-run cancellation and speculative trains remain Tau Ceti-only; downstream deployments
+Exact-run cancellation and speculative trains remain Epsilon Eridani-only; downstream deployments
 do not need cancellation actor or workflow IDs.
 The repository ID used in a Bors observation URL is instead Bors's own database repository ID,
 visible in its `/repositories/NUMBER` UI. Set `services.bors.repository_id` to that number;
@@ -1443,12 +1443,12 @@ In the content repository's Actions variables enter:
 | `LAKE_CACHE_REVISION_ENDPOINT` | `revision_write_url` |
 
 Save `ACCESS_KEY_ID:SECRET_ACCESS_KEY` as the sole line of the private file
-`~/.config/tauceti/projects/exampleorg__exampleceti/cache/LAKE_CACHE_KEY`, mode 0600.
+`~/.config/epsiloneridani/projects/exampleorg__exampleceti/cache/LAKE_CACHE_KEY`, mode 0600.
 Upload it without placing the value on a command line:
 
 ```sh
 gh secret set LAKE_CACHE_KEY --repo ExampleOrg/ExampleCeti \
-  < ~/.config/tauceti/projects/exampleorg__exampleceti/cache/LAKE_CACHE_KEY
+  < ~/.config/epsiloneridani/projects/exampleorg__exampleceti/cache/LAKE_CACHE_KEY
 ```
 
 A post-merge `CI` run stages outputs and its existing `publish-lake-cache` job uploads them.

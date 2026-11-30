@@ -12,8 +12,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from tauceti_tools.project import ConfigError, Project
-from tauceti_tools.upstreams import ResolutionUnavailable, api, guard, release, sandbox_command, toolchain_for, update
+from epsiloneridani_tools.project import ConfigError, Project
+from epsiloneridani_tools.upstreams import ResolutionUnavailable, api, guard, release, sandbox_command, toolchain_for, update
 
 PIN = "leanprover/lean4:v4.36.0-rc1"
 
@@ -32,7 +32,7 @@ class UpstreamTests(unittest.TestCase):
                 (root / "lean-toolchain").write_text(PIN + "\n")
             (base / "lake-manifest.json").write_text(json.dumps({"packages": [direct]}))
             for raw in [*(json.dumps(value) for value in malformed), "[" * 2000 + "]" * 2000]:
-                with self.subTest(raw=raw[:80]), patch("tauceti_tools.upstreams.api") as lookup:
+                with self.subTest(raw=raw[:80]), patch("epsiloneridani_tools.upstreams.api") as lookup:
                     (candidate / "lake-manifest.json").write_text(raw)
                     with self.assertRaises(ConfigError) as error:
                         guard(SimpleNamespace(github_upstreams=[]), base, base, candidate)
@@ -53,7 +53,7 @@ class UpstreamTests(unittest.TestCase):
         for status in (404, 422):
             for metadata in ({"private": False}, {"private": True}, {}):
                 with self.subTest(status=status, metadata=metadata), patch(
-                    "tauceti_tools.upstreams.subprocess.run",
+                    "epsiloneridani_tools.upstreams.subprocess.run",
                     side_effect=[reply(status, {"message": "Not Found"}), reply(200, metadata)],
                 ) as run:
                     expected = ConfigError if metadata.get("private") is False else ResolutionUnavailable
@@ -66,20 +66,20 @@ class UpstreamTests(unittest.TestCase):
                                      ["gh", "api", "--hostname", "github.com", "--include", target])
                     self.assertEqual(run.call_args_list[1].args[0][-1], "repos/owner/dependency")
         for status in (401, 403, 429, 500, 503):
-            with self.subTest(status=status), patch("tauceti_tools.upstreams.subprocess.run",
+            with self.subTest(status=status), patch("epsiloneridani_tools.upstreams.subprocess.run",
                                                    return_value=reply(status, {"message": "unavailable"})):
                 with self.assertRaisesRegex(ResolutionUnavailable, f"HTTP {status}"):
                     api(target)
         for failure in (OSError("credential detail"), subprocess.TimeoutExpired("gh", 30)):
-            with self.subTest(failure=failure), patch("tauceti_tools.upstreams.subprocess.run", side_effect=failure):
+            with self.subTest(failure=failure), patch("epsiloneridani_tools.upstreams.subprocess.run", side_effect=failure):
                 with self.assertRaises(ResolutionUnavailable) as error:
                     api(target)
                 self.assertNotIn("credential detail", str(error.exception))
-        with patch("tauceti_tools.upstreams.subprocess.run", return_value=reply(200, {"status": "ahead"})):
+        with patch("epsiloneridani_tools.upstreams.subprocess.run", return_value=reply(200, {"status": "ahead"})):
             self.assertEqual(api(target), {"status": "ahead"})
 
     def test_missing_sandbox_is_infrastructure(self):
-        with patch("tauceti_tools.upstreams.shutil.which", return_value=None):
+        with patch("epsiloneridani_tools.upstreams.shutil.which", return_value=None):
             with self.assertRaises(ResolutionUnavailable):
                 sandbox_command(Path("work"), Path("sysroot"), Path("driver"))
 
@@ -101,9 +101,9 @@ class UpstreamTests(unittest.TestCase):
                 (root / "lean-toolchain").write_text(PIN + "\n")
             (base / "lake-manifest.json").write_text(json.dumps(before))
             (candidate / "lake-manifest.json").write_text(json.dumps(expected))
-            with patch("tauceti_tools.upstreams.api", return_value={"status": "ahead"}), \
-                    patch("tauceti_tools.upstreams.toolchain_for", return_value=PIN), \
-                    patch("tauceti_tools.upstreams.resolve", return_value=expected) as resolver, \
+            with patch("epsiloneridani_tools.upstreams.api", return_value={"status": "ahead"}), \
+                    patch("epsiloneridani_tools.upstreams.toolchain_for", return_value=PIN), \
+                    patch("epsiloneridani_tools.upstreams.resolve", return_value=expected) as resolver, \
                     redirect_stdout(io.StringIO()):
                 guard(project, base, base, candidate)
                 resolver.assert_called_once_with(base, [dict(direct, rev="c" * 40)], PIN)
@@ -140,8 +140,8 @@ class UpstreamTests(unittest.TestCase):
                          ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "Fixture")):
                 subprocess.run(["git", "-C", str(root), *args], check=True)
             original = {name: (root / name).read_bytes() for name in ("lake-manifest.json", "lean-toolchain")}
-            with patch("tauceti_tools.upstreams.inspect", return_value=([{"package": "cslib", "new": "c" * 40}], PIN)), \
-                    patch("tauceti_tools.upstreams.resolve", side_effect=ConfigError("Lake failure")), \
+            with patch("epsiloneridani_tools.upstreams.inspect", return_value=([{"package": "cslib", "new": "c" * 40}], PIN)), \
+                    patch("epsiloneridani_tools.upstreams.resolve", side_effect=ConfigError("Lake failure")), \
                     redirect_stdout(io.StringIO()):
                 with self.assertRaisesRegex(ConfigError, "Lake failure"):
                     update(None, root, apply=True)
@@ -152,8 +152,8 @@ class UpstreamTests(unittest.TestCase):
             root = Path(tmp)
             (root / "lean-toolchain").write_text(PIN)
             rows = [{"name": "cslib", "url": "https://github.com/leanprover/cslib", "type": "git", "rev": "a" * 40},
-                    {"name": "TauCeti", "url": "https://github.com/TauCetiProject/TauCeti", "type": "git", "rev": "b" * 40}]
-            with patch("tauceti_tools.upstreams.file_at", side_effect=["leanprover/lean4:v4.35.0", PIN]):
+                    {"name": "EpsilonEridani", "url": "https://github.com/eic/EpsilonEridani", "type": "git", "rev": "b" * 40}]
+            with patch("epsiloneridani_tools.upstreams.file_at", side_effect=["leanprover/lean4:v4.35.0", PIN]):
                 self.assertEqual(toolchain_for(root, rows), PIN)
         self.assertLess(release(PIN), release("leanprover/lean4:v4.36.0"))
         with self.assertRaises(ConfigError):
@@ -163,7 +163,7 @@ class UpstreamTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         pins = re.compile(r"^\s*((?:BWRAP|ELAN)_[A-Z0-9_]+):\s*(\S+)\s*$", re.MULTILINE)
         shared = dict(pins.findall((root / ".github/workflows/pr-build.yml").read_text()))
-        updater = dict(pins.findall((root / "tauceti_tools/assets/project/.github/workflows/update-upstreams.yml").read_text()))
+        updater = dict(pins.findall((root / "epsiloneridani_tools/assets/project/.github/workflows/update-upstreams.yml").read_text()))
         self.assertEqual(len(shared), 5)
         self.assertEqual(updater, shared)
 

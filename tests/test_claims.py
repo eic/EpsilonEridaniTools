@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tauceti_tools.claims import GitClaim
+from epsiloneridani_tools.claims import GitClaim
 
 
 class GitLeaseTest(unittest.TestCase):
@@ -29,7 +29,7 @@ class GitLeaseTest(unittest.TestCase):
             with patch.dict(os.environ, env):
                 holder = GitClaim("test/claims", "review/race", "holder")
                 self.assertEqual(holder.acquire(), 0)
-                ref = "refs/tauceti-claims/" + holder.key
+                ref = "refs/epsiloneridani-claims/" + holder.key
                 old = subprocess.check_output([git, "-C", str(remote), "rev-parse", ref]).decode().strip()
                 holder.ttl += 1  # A different payload gives the renewal a distinct commit.
                 self.assertEqual(holder.command("renew"), 0)
@@ -96,14 +96,14 @@ class GitLeaseTest(unittest.TestCase):
             )
             tree = subprocess.check_output(["git", "-C", str(remote), "mktree"], input=b"").decode().strip()
             payload = (
-                b'{"schema":"tauceti-claim/v1","resource":"review/live","owner":"holder","expires_at":2000000000.0}'
+                b'{"schema":"epsiloneridani-claim/v1","resource":"review/live","owner":"holder","expires_at":2000000000.0}'
             )
             oid = (
                 subprocess.check_output(["git", "-C", str(remote), "commit-tree", tree], env=author, input=payload)
                 .decode()
                 .strip()
             )
-            ref = "refs/tauceti-claims/review/live"
+            ref = "refs/epsiloneridani-claims/review/live"
             subprocess.run(["git", "-C", str(remote), "update-ref", ref, oid], check=True)
             env = dict(
                 GIT_CONFIG_COUNT="1",
@@ -143,7 +143,7 @@ class GitLeaseTest(unittest.TestCase):
             malformed = "a-bad"
             expired = "z-expired"
             for key, expiry in ((malformed, 10**30), (expired, 0)):
-                payload = dict(schema="tauceti-claim/v1", resource=key, owner="other", expires_at=expiry)
+                payload = dict(schema="epsiloneridani-claim/v1", resource=key, owner="other", expires_at=expiry)
                 oid = (
                     subprocess.check_output(
                         ["git", "-C", str(remote), "commit-tree", tree], env=author, input=json.dumps(payload).encode()
@@ -151,7 +151,7 @@ class GitLeaseTest(unittest.TestCase):
                     .decode()
                     .strip()
                 )
-                subprocess.run(["git", "-C", str(remote), "update-ref", "refs/tauceti-claims/" + key, oid], check=True)
+                subprocess.run(["git", "-C", str(remote), "update-ref", "refs/epsiloneridani-claims/" + key, oid], check=True)
             with patch.dict(os.environ, env):
                 claim = GitClaim("test/claims", malformed, "owner")
                 self.assertEqual(claim.acquire(), 2)
@@ -159,8 +159,8 @@ class GitLeaseTest(unittest.TestCase):
             references = subprocess.check_output(
                 ["git", "-C", str(remote), "for-each-ref", "--format=%(refname)"]
             ).decode()
-            self.assertIn("refs/tauceti-claims/" + malformed, references)
-            self.assertNotIn("refs/tauceti-claims/" + expired, references)
+            self.assertIn("refs/epsiloneridani-claims/" + malformed, references)
+            self.assertNotIn("refs/epsiloneridani-claims/" + expired, references)
 
     def test_unavailable_or_malformed_history_cannot_become_an_expired_lease(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -197,7 +197,7 @@ class GitLeaseTest(unittest.TestCase):
                     .decode()
                     .strip()
                 )
-                ref = "refs/tauceti-claims/" + claim.key
+                ref = "refs/epsiloneridani-claims/" + claim.key
                 subprocess.run(["git", "-C", str(remote), "update-ref", ref, oid], check=True)
                 self.assertEqual(claim.acquire(), 2)
                 self.assertEqual(claim.command("holds"), 2)

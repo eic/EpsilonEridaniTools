@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from tauceti_tools.survey_facts import in_scope, summarize, target_focuses
+from epsiloneridani_tools.survey_facts import in_scope, summarize, target_focuses
 
 
 def cases():
@@ -42,14 +42,14 @@ def cases():
                 ]
             )
             body = (
-                rng.choice(["plain", "<!--tauceti-scoreboard-->"])
-                + "\n<!--tauceti-meta:v1 "
+                rng.choice(["plain", "<!--epsiloneridani-scoreboard-->"])
+                + "\n<!--epsiloneridani-meta:v1 "
                 + json.dumps(payload)
                 + "-->"
             )
             if rng.choice([True, False]):
                 body += (
-                    "\n<!--tauceti-review-in-progress "
+                    "\n<!--epsiloneridani-review-in-progress "
                     + json.dumps(
                         {
                             "head": str(i),
@@ -65,8 +65,8 @@ def cases():
         issues.append(
             {
                 "id": "99",
-                "body": "Merge-queue recovery for head `x`\r\n<!--tauceti-rebase:v1 " + "a" * 40 + "-->\r\n",
-                "user": {"login": "tauceti-review-bot[bot]"},
+                "body": "Merge-queue recovery for head `x`\r\n<!--epsiloneridani-rebase:v1 " + "a" * 40 + "-->\r\n",
+                "user": {"login": "epsiloneridani-review-bot[bot]"},
                 "updated_at": "4",
             }
         )
@@ -74,12 +74,12 @@ def cases():
             issues.append(
                 {
                     "id": str(200 + k),
-                    "body": prefix + "<!--tauceti-blocked:v1 " + "a" * 40 + "-->\nEvidence",
+                    "body": prefix + "<!--epsiloneridani-blocked:v1 " + "a" * 40 + "-->\nEvidence",
                     "user": {"login": "Author"},
                     "updated_at": "5",
                 }
             )
-        reviews = [{"id": "18446744073709551600", "body": "<!--tauceti-rubric:reuse -->"}]
+        reviews = [{"id": "18446744073709551600", "body": "<!--epsiloneridani-rubric:reuse -->"}]
         reviews.append({"id": None, "in_reply_to_id": "18446744073709551600", "body": "contest"})
         for j in range(rng.randrange(6)):
             reviews.append(
@@ -87,7 +87,7 @@ def cases():
                     "id": str(18446744073709551601 + j),
                     "in_reply_to_id": "18446744073709551600",
                     "body": rng.choice(
-                        ["contest", "<!--tauceti-reply:reuse:through:1-->", "<!--tauceti-rubric:reuse -->"]
+                        ["contest", "<!--epsiloneridani-reply:reuse:through:1-->", "<!--epsiloneridani-rubric:reuse -->"]
                     ),
                     "created_at": str(j),
                 }
@@ -102,7 +102,7 @@ def cases():
                 ["roadmap/none"],
             ]
         )
-        body = "<!--tauceti-target:v1 " + json.dumps({"focus": rng.choice(["PDE", "Topology", "auto"])}) + "-->"
+        body = "<!--epsiloneridani-target:v1 " + json.dumps({"focus": rng.choice(["PDE", "Topology", "auto"])}) + "-->"
         row = {
             "labels": [{"name": label} for label in labels],
             "body": body,

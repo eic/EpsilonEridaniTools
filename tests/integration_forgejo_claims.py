@@ -16,9 +16,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from fixtures.forgejo_https import source_fixture
 
-from tauceti_tools.ci_candidate import RepositoryIdentity
-from tauceti_tools.claims import ForgejoGitClaim
-from tauceti_tools.forge import ForgeError, Forgejo, RepositoryRef
+from epsiloneridani_tools.ci_candidate import RepositoryIdentity
+from epsiloneridani_tools.claims import ForgejoGitClaim
+from epsiloneridani_tools.forge import ForgeError, Forgejo, RepositoryRef
 
 
 @unittest.skipUnless(os.environ.get("FORGEJO_BINARY"), "set FORGEJO_BINARY for disposable HTTPS claims")
@@ -89,9 +89,9 @@ class NativeGitClaims(unittest.TestCase):
                     "-c",
                     """
 import json, os, signal, sys
-from tauceti_tools.ci_candidate import RepositoryIdentity
-from tauceti_tools.claims import ForgejoGitClaim
-from tauceti_tools.forge import Forgejo
+from epsiloneridani_tools.ci_candidate import RepositoryIdentity
+from epsiloneridani_tools.claims import ForgejoGitClaim
+from epsiloneridani_tools.forge import Forgejo
 value = json.load(sys.stdin)
 repository = RepositoryIdentity.parse(value['repository'])
 source = RepositoryIdentity.parse(value['source'])

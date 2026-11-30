@@ -20,13 +20,13 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-DRIVER = ROOT / "tauceti_tools/assets/scripts/LocalAxioms.lean"
+DRIVER = ROOT / "epsiloneridani_tools/assets/scripts/LocalAxioms.lean"
 LEAN = os.environ.get("LEAN") or shutil.which("lean")
 
 
 class NativeCache(unittest.TestCase):
     def test_cache_shared_across_isolated_homes_and_explicit_bubble_override(self):
-        wrapper = runpy.run_path(str(ROOT / "tauceti_tools/assets/scripts/local_axioms.py"))
+        wrapper = runpy.run_path(str(ROOT / "epsiloneridani_tools/assets/scripts/local_axioms.py"))
         with tempfile.TemporaryDirectory() as name:
             login = Path(name)
             with (
@@ -34,17 +34,17 @@ class NativeCache(unittest.TestCase):
                 patch("pwd.getpwuid", return_value=SimpleNamespace(pw_dir=str(login))),
             ):
                 with patch.dict(os.environ, {}, clear=False):
-                    os.environ.pop("TAUCETI_LOCAL_AXIOMS_CACHE", None)
-                    self.assertEqual(wrapper["cache_root"](), login / ".cache/tauceti/local-axioms")
+                    os.environ.pop("EPSILONERIDANI_LOCAL_AXIOMS_CACHE", None)
+                    self.assertEqual(wrapper["cache_root"](), login / ".cache/epsiloneridani/local-axioms")
             override = login / "bubble"
             with (
-                patch.dict(os.environ, TAUCETI_LOCAL_AXIOMS_CACHE=str(override)),
+                patch.dict(os.environ, EPSILONERIDANI_LOCAL_AXIOMS_CACHE=str(override)),
                 patch("pwd.getpwuid", side_effect=KeyError("unmapped uid")),
             ):
                 self.assertEqual(wrapper["cache_root"](), override)
 
     def test_concurrent_build_reuse_invalidation_and_interrupted_build(self):
-        wrapper = runpy.run_path(str(ROOT / "tauceti_tools/assets/scripts/local_axioms.py"))
+        wrapper = runpy.run_path(str(ROOT / "epsiloneridani_tools/assets/scripts/local_axioms.py"))
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
             prefix = root / "toolchain"
@@ -93,7 +93,7 @@ class NativeCache(unittest.TestCase):
             listed.write_text("")
             command = [
                 sys.executable,
-                str(ROOT / "tauceti_tools/assets/scripts/local_axioms.py"),
+                str(ROOT / "epsiloneridani_tools/assets/scripts/local_axioms.py"),
                 "--modules",
                 str(listed),
             ]
@@ -112,7 +112,7 @@ class LocalAxioms(unittest.TestCase):
     def setUpClass(cls):
         cls.tooling = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.tooling.cleanup)
-        wrapper = runpy.run_path(str(ROOT / "tauceti_tools/assets/scripts/local_axioms.py"))
+        wrapper = runpy.run_path(str(ROOT / "epsiloneridani_tools/assets/scripts/local_axioms.py"))
         prefix = Path(subprocess.check_output([LEAN, "--print-prefix"], text=True).strip())
         cls.native = os.environ.get("LOCAL_AXIOMS_EXE") or wrapper["checker"](DRIVER, prefix, Path(cls.tooling.name))
 
@@ -137,7 +137,7 @@ class LocalAxioms(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return path
 
-    def audit(self, modules, *, root="TauCeti"):
+    def audit(self, modules, *, root="EpsilonEridani"):
         listed = self.root / "module list.txt"
         listed.write_text("\n".join(modules) + "\n")
         result = subprocess.run(
@@ -164,30 +164,30 @@ class LocalAxioms(unittest.TestCase):
         return result
 
     def test_reads_only_changed_artifact_even_when_imports_are_unavailable(self):
-        dependency = self.build("TauCeti.Dependency", "module\npublic theorem prior : True := True.intro\n")
-        self.build("TauCeti.Changed", "module\npublic import TauCeti.Dependency\npublic theorem now : True := prior\n")
+        dependency = self.build("EpsilonEridani.Dependency", "module\npublic theorem prior : True := True.intro\n")
+        self.build("EpsilonEridani.Changed", "module\npublic import EpsilonEridani.Dependency\npublic theorem now : True := prior\n")
         # If the checker follows imports at all, this must fail. Unrelated source artifacts are
         # deliberately missing too: neither a full inventory nor an imported environment can work.
         for suffix in (".olean", ".olean.server", ".olean.private"):
             dependency.with_suffix(suffix).unlink()
         for i in range(100):
-            (self.root / "TauCeti" / f"Unrelated{i}.lean").write_text("module\npublic axiom unrelated : False\n")
-        result = self.audit(["TauCeti.Changed"])
+            (self.root / "EpsilonEridani" / f"Unrelated{i}.lean").write_text("module\npublic axiom unrelated : False\n")
+        result = self.audit(["EpsilonEridani.Changed"])
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("checked 1 changed module(s), 1 declaration(s)", result.stdout)
         print(f"changed-file check with missing imports/100 unrelated files: {self.elapsed:.3f}s", flush=True)
 
     def test_allowed_axioms_private_opaque_and_empty_modules(self):
         self.build(
-            "TauCeti.Good",
+            "EpsilonEridani.Good",
             "module\npublic section\n"
             "private theorem hidden : True := True.intro\n"
             "theorem ext (a b : Prop) (h : a ↔ b) : a = b := propext h\n"
             "noncomputable def chosen : Nat := Classical.choice inferInstance\n"
             "opaque good : True := True.intro\n",
         )
-        self.build("TauCeti.Empty", "module\n")
-        result = self.audit(["TauCeti.Good", "TauCeti.Empty"])
+        self.build("EpsilonEridani.Empty", "module\n")
+        result = self.audit(["EpsilonEridani.Good", "EpsilonEridani.Empty"])
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("checked 2 changed module(s)", result.stdout)
 
@@ -205,30 +205,30 @@ class LocalAxioms(unittest.TestCase):
         }
         for name, (body, message) in cases.items():
             with self.subTest(name=name):
-                self.build("TauCeti.Bad", "module\npublic import Lean\n" + body + "\n")
-                result = self.audit(["TauCeti.Bad"])
+                self.build("EpsilonEridani.Bad", "module\npublic import Lean\n" + body + "\n")
+                result = self.audit(["EpsilonEridani.Bad"])
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertIn(message, result.stderr)
 
     def test_private_parts_are_required(self):
-        path = self.build("TauCeti.Hidden", "module\nprivate theorem bad : False := by sorry\n")
+        path = self.build("EpsilonEridani.Hidden", "module\nprivate theorem bad : False := by sorry\n")
         for suffix in (".olean.private", ".olean.server", ".olean"):
             with self.subTest(suffix=suffix):
                 part = path.with_suffix(suffix)
                 saved = part.read_bytes()
                 part.unlink()
-                result = self.audit(["TauCeti.Hidden"])
+                result = self.audit(["EpsilonEridani.Hidden"])
                 self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
                 part.write_bytes(saved)
 
     def test_direct_escape_hatch_references_without_loading_dependency(self):
         dependency = self.build("Dependency", "module\npublic axiom Lean.trustCompiler : False\n")
         self.build(
-            "TauCeti.Use", "module\npublic import Dependency\npublic theorem bad : False := Lean.trustCompiler\n"
+            "EpsilonEridani.Use", "module\npublic import Dependency\npublic theorem bad : False := Lean.trustCompiler\n"
         )
         for suffix in (".olean", ".olean.server", ".olean.private"):
             dependency.with_suffix(suffix).unlink()
-        result = self.audit(["TauCeti.Use"])
+        result = self.audit(["EpsilonEridani.Use"])
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("directly uses Lean.trustCompiler", result.stderr)
 
@@ -236,27 +236,27 @@ class LocalAxioms(unittest.TestCase):
         result = self.audit([])
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("checked 0 changed module(s)", result.stdout)
-        for modules in (["TauCeti.Missing"], ["Mathlib.Algebra"], ["../TauCeti/Hidden"]):
+        for modules in (["EpsilonEridani.Missing"], ["Mathlib.Algebra"], ["../EpsilonEridani/Hidden"]):
             result = self.audit(modules)
             self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_candidate_initializers_never_execute(self):
         marker = self.root / "initializer-ran"
         self.build(
-            "TauCeti.Initializer",
+            "EpsilonEridani.Initializer",
             "module\npublic import Lean\n"
             f'initialize IO.FS.writeFile "{marker}" "bad"\n'
             "public theorem good : True := True.intro\n",
         )
-        result = self.audit(["TauCeti.Initializer"])
+        result = self.audit(["EpsilonEridani.Initializer"])
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertFalse(marker.exists())
 
     def test_nonmodule_header_does_not_read_stale_module_parts(self):
-        path = self.build("TauCeti.Changed", "module\npublic theorem good : True := True.intro\n")
-        self.build("TauCeti.Changed", "theorem good : True := True.intro\n")
+        path = self.build("EpsilonEridani.Changed", "module\npublic theorem good : True := True.intro\n")
+        self.build("EpsilonEridani.Changed", "theorem good : True := True.intro\n")
         self.assertTrue(path.with_suffix(".olean.private").exists())
-        result = self.audit(["TauCeti.Changed"])
+        result = self.audit(["EpsilonEridani.Changed"])
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("missing leading module", result.stderr)
 

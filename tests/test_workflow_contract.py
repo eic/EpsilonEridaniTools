@@ -1,7 +1,7 @@
 """Tests for tests/workflow_contract.py, and the live contract when its checkouts are given.
 
-The live check runs in workflow-contract.yml with TAUCETI_CONTRACT_PROJECT (a TauCeti checkout)
-and TAUCETI_CONTRACT_FLEET (a TauCetiFleet checkout) set; elsewhere it is skipped.
+The live check runs in workflow-contract.yml with EPSILONERIDANI_CONTRACT_PROJECT (a EpsilonEridani checkout)
+and EPSILONERIDANI_CONTRACT_FLEET (a EpsilonEridaniFleet checkout) set; elsewhere it is skipped.
 """
 
 import json
@@ -16,14 +16,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import workflow_contract  # noqa: E402
 
 FLEET = """\
-const TAUCETI='TauCetiProject/TauCeti/.github/workflows/';
-const HARNESS='TauCetiProject/TauCetiTools/.github/workflows/';
+const EPSILONERIDANI='eic/EpsilonEridani/.github/workflows/';
+const HARNESS='eic/EpsilonEridaniTools/.github/workflows/';
 export const CHECKS={
-  3:expect('TauCetiFleet',main(TAUCETI,['pr-build.yml']),
-    [...main(TAUCETI,['api-docs.yml']),...main(HARNESS,['build.yml'])]),
-  6:expect('TauCetiQueueControl',main(TAUCETI,['pr-build.yml']),
-    main(HARNESS,['build.yml']),'TauCetiProject/TauCeti'),
-  [INFRA_GROUP]:{name:'TauCetiInfra',workflows:false,repositories:INFRA_REPOSITORIES},
+  3:expect('EpsilonEridaniFleet',main(EPSILONERIDANI,['pr-build.yml']),
+    [...main(EPSILONERIDANI,['api-docs.yml']),...main(HARNESS,['build.yml'])]),
+  6:expect('EpsilonEridaniQueueControl',main(EPSILONERIDANI,['pr-build.yml']),
+    main(HARNESS,['build.yml']),'eic/EpsilonEridani'),
+  [INFRA_GROUP]:{name:'EpsilonEridaniInfra',workflows:false,repositories:INFRA_REPOSITORIES},
 };
 """
 
@@ -31,15 +31,15 @@ CONTRACT = """\
 workflows:
   build.yml:
     callers:
-      TauCetiProject/TauCeti:
+      eic/EpsilonEridani:
         - {file: stub.yml, job: build, name: build, triggers: [pull_request_target]}
     jobs: [compile]
-    runner_groups: [TauCetiFleet]
+    runner_groups: [EpsilonEridaniFleet]
   inner.yml:
     internal: true
 runner_labels:
-  tauceti-fleet-pr: [TauCetiFleet]
-  tauceti-fleet-queue-control: [TauCetiQueueControl]
+  epsiloneridani-fleet-pr: [EpsilonEridaniFleet]
+  epsiloneridani-fleet-queue-control: [EpsilonEridaniQueueControl]
 """
 
 CALLEE = """\
@@ -89,9 +89,9 @@ permissions:
   statuses: write
 jobs:
   build:
-    uses: TauCetiProject/TauCetiTools/.github/workflows/build.yml@main
+    uses: eic/EpsilonEridaniTools/.github/workflows/build.yml@main
     with:
-      runner: '{"group":"TauCetiFleet","labels":["self-hosted","tauceti-fleet-pr"]}'
+      runner: '{"group":"EpsilonEridaniFleet","labels":["self-hosted","epsiloneridani-fleet-pr"]}'
       fast: true
     secrets:
       TOKEN: ${{ secrets.TOKEN }}
@@ -145,11 +145,11 @@ class ContractTests(unittest.TestCase):
 
     def test_fleet_policy_is_read_from_the_broker_table(self):
         policy = workflow_contract.fleet_policy(self.fixture.base / "fleet")
-        self.assertIsNone(policy["TauCetiInfra"])
-        self.assertIn("TauCetiProject/TauCetiTools/.github/workflows/build.yml@refs/heads/main",
-                      policy["TauCetiQueueControl"])
-        self.assertIn("TauCetiProject/TauCeti/.github/workflows/api-docs.yml@refs/heads/main",
-                      policy["TauCetiFleet"])
+        self.assertIsNone(policy["EpsilonEridaniInfra"])
+        self.assertIn("eic/EpsilonEridaniTools/.github/workflows/build.yml@refs/heads/main",
+                      policy["EpsilonEridaniQueueControl"])
+        self.assertIn("eic/EpsilonEridani/.github/workflows/api-docs.yml@refs/heads/main",
+                      policy["EpsilonEridaniFleet"])
 
     def test_nested_job_asking_beyond_the_ceiling_fails(self):
         # Tools #288: a callee job asked for issues: write, which the caller did not grant.
@@ -209,8 +209,8 @@ class ContractTests(unittest.TestCase):
 
     def test_restricted_group_must_admit_the_defining_file(self):
         self.fixture.edit("fleet/services/ci-broker/src/github.mjs", "...main(HARNESS,['build.yml'])", "")
-        self.assertViolation("runner group TauCetiFleet, whose Fleet policy does not admit "
-                             "TauCetiProject/TauCetiTools/.github/workflows/build.yml")
+        self.assertViolation("runner group EpsilonEridaniFleet, whose Fleet policy does not admit "
+                             "eic/EpsilonEridaniTools/.github/workflows/build.yml")
 
     def test_restricted_label_through_a_nested_input_is_traced(self):
         self.fixture.write("tools/.github/workflows/inner.yml", INNER.replace(
@@ -218,16 +218,16 @@ class ContractTests(unittest.TestCase):
             "runs-on: ubuntu-24.04", "runs-on: ${{ fromJSON(inputs.where) }}"))
         self.fixture.edit("tools/.github/workflows/build.yml", "    uses: ./.github/workflows/inner.yml\n",
                           "    uses: ./.github/workflows/inner.yml\n    with:\n      where: ${{ inputs.runner }}\n")
-        self.assertViolation("inner.yml job pick: can run in runner group TauCetiFleet")
+        self.assertViolation("inner.yml job pick: can run in runner group EpsilonEridaniFleet")
 
     def test_runtime_runner_needs_declared_groups(self):
         self.fixture.edit("tools/.github/workflows/build.yml", "runs-on: ${{ fromJSON(inputs.runner) }}",
                           "runs-on: ${{ fromJSON(needs.nested.outputs.runner) }}")
-        self.fixture.edit("tools/.github/workflow-contract.yml", "    runner_groups: [TauCetiFleet]\n", "")
+        self.fixture.edit("tools/.github/workflow-contract.yml", "    runner_groups: [EpsilonEridaniFleet]\n", "")
         self.assertViolation("picks its runner at run time")
 
     def test_unknown_group_fails(self):
-        self.fixture.edit("project/.github/workflows/stub.yml", '"group":"TauCetiFleet"', '"group":"Elsewhere"')
+        self.fixture.edit("project/.github/workflows/stub.yml", '"group":"EpsilonEridaniFleet"', '"group":"Elsewhere"')
         self.assertViolation("runner group Elsewhere, which Fleet does not know")
 
     def test_caller_must_keep_its_triggers_and_name(self):
@@ -286,7 +286,7 @@ class ContractTests(unittest.TestCase):
         self.fixture.edit("project/.github/workflows/stub.yml", "jobs:\n  build:\n",
                           "concurrency: {group: nested-lock}\njobs:\n  build:\n")
         self.fixture.edit("project/.github/workflows/stub.yml",
-                          """      runner: '{"group":"TauCetiFleet","labels":["self-hosted","tauceti-fleet-pr"]}'""",
+                          """      runner: '{"group":"EpsilonEridaniFleet","labels":["self-hosted","epsiloneridani-fleet-pr"]}'""",
                           "      runner: nested-lock")
         self.assertViolation("wait on itself")
 
@@ -296,7 +296,7 @@ class ContractTests(unittest.TestCase):
         self.fixture.edit("project/.github/workflows/stub.yml", "jobs:\n  build:\n",
                           "concurrency: {group: \"${{ format('lock-{0}', (github.workflow)) }}\"}\njobs:\n  build:\n")
         self.fixture.edit("project/.github/workflows/stub.yml",
-                          """      runner: '{"group":"TauCetiFleet","labels":["self-hosted","tauceti-fleet-pr"]}'""",
+                          """      runner: '{"group":"EpsilonEridaniFleet","labels":["self-hosted","epsiloneridani-fleet-pr"]}'""",
                           "      runner: ${{ github.workflow }}")
         self.fixture.edit("tools/.github/workflows/build.yml", "runs-on: ${{ fromJSON(inputs.runner) }}", "runs-on: ubuntu-24.04")
         self.assertViolation("wait on itself")
@@ -320,24 +320,24 @@ class ContractTests(unittest.TestCase):
     def test_conditions_between_shown_routes_need_no_declaration(self):
         runs_on = ("${{ vars.FLEET == 'true' && github.event_name != 'pull_request' && "
                    "!contains(github.event.pull_request.labels.*.name, 'x') && "
-                   "fromJSON('{\"group\":\"TauCetiFleet\",\"labels\":[\"self-hosted\"]}') || 'ubuntu-24.04' }}")
+                   "fromJSON('{\"group\":\"EpsilonEridaniFleet\",\"labels\":[\"self-hosted\"]}') || 'ubuntu-24.04' }}")
         self.fixture.write("tools/.github/workflows/inner.yml", INNER.replace("runs-on: ubuntu-24.04", "runs-on: " + json.dumps(runs_on)))
-        self.assertViolation("inner.yml job pick: can run in runner group TauCetiFleet, whose Fleet policy")
+        self.assertViolation("inner.yml job pick: can run in runner group EpsilonEridaniFleet, whose Fleet policy")
         self.assertFalse(any("picks its runner" in e for e in self.fixture.errors()))
 
     def test_predicate_around_a_literal_is_a_condition(self):
         runs_on = ("${{ contains(fromJSON('[\"push\"]'), github.event_name) && "
-                   "fromJSON('[\"self-hosted\",\"tauceti-fleet-pr\"]') || 'ubuntu-24.04' }}")
+                   "fromJSON('[\"self-hosted\",\"epsiloneridani-fleet-pr\"]') || 'ubuntu-24.04' }}")
         self.fixture.write("tools/.github/workflows/inner.yml", INNER.replace("runs-on: ubuntu-24.04", "runs-on: " + json.dumps(runs_on)))
         errors = self.fixture.errors()
         self.assertFalse(any("picks its runner" in e for e in errors), errors)
-        self.assertTrue(any("inner.yml job pick: can run in runner group TauCetiFleet" in e for e in errors), errors)
+        self.assertTrue(any("inner.yml job pick: can run in runner group EpsilonEridaniFleet" in e for e in errors), errors)
 
     def test_caller_passing_a_variable_as_a_runner_is_traced(self):
         self.fixture.edit("project/.github/workflows/stub.yml",
-                          """      runner: '{"group":"TauCetiFleet","labels":["self-hosted","tauceti-fleet-pr"]}'""",
+                          """      runner: '{"group":"EpsilonEridaniFleet","labels":["self-hosted","epsiloneridani-fleet-pr"]}'""",
                           "      runner: ${{ vars.BUILD_RUNNER }}")
-        self.fixture.edit("tools/.github/workflow-contract.yml", "    runner_groups: [TauCetiFleet]\n", "")
+        self.fixture.edit("tools/.github/workflow-contract.yml", "    runner_groups: [EpsilonEridaniFleet]\n", "")
         self.assertViolation("build.yml job compile: picks its runner at run time")
 
     def test_group_named_through_an_input_is_traced(self):
@@ -345,8 +345,8 @@ class ContractTests(unittest.TestCase):
             "on:\n  workflow_call: {}\n", "on:\n  workflow_call:\n    inputs:\n      group: {type: string}\n").replace(
             "runs-on: ubuntu-24.04", "runs-on:\n      group: ${{ inputs.group }}\n      labels: [self-hosted]"))
         self.fixture.edit("tools/.github/workflows/build.yml", "    uses: ./.github/workflows/inner.yml\n",
-                          "    uses: ./.github/workflows/inner.yml\n    with:\n      group: TauCetiFleet\n")
-        self.assertViolation("inner.yml job pick: can run in runner group TauCetiFleet")
+                          "    uses: ./.github/workflows/inner.yml\n    with:\n      group: EpsilonEridaniFleet\n")
+        self.assertViolation("inner.yml job pick: can run in runner group EpsilonEridaniFleet")
 
     def test_unresolved_runner_needs_declared_groups(self):
         for runs_on in ("${{ matrix.runner }}", "${{ fromJSON(vars.RUNNER) }}", "${{ inputs.unknown }}"):
@@ -356,13 +356,13 @@ class ContractTests(unittest.TestCase):
                 self.assertViolation("inner.yml job pick: picks its runner at run time")
 
     def test_commented_out_fleet_admission_does_not_count(self):
-        self.fixture.edit("fleet/services/ci-broker/src/github.mjs", "[...main(TAUCETI,['api-docs.yml']),...main(HARNESS,['build.yml'])]",
-                          "[...main(TAUCETI,['api-docs.yml'])] /* ...main(HARNESS,['build.yml']) */")
+        self.fixture.edit("fleet/services/ci-broker/src/github.mjs", "[...main(EPSILONERIDANI,['api-docs.yml']),...main(HARNESS,['build.yml'])]",
+                          "[...main(EPSILONERIDANI,['api-docs.yml'])] /* ...main(HARNESS,['build.yml']) */")
         self.assertViolation("whose Fleet policy does not admit")
 
     def test_unreadable_fleet_policy_is_refused(self):
-        self.fixture.edit("fleet/services/ci-broker/src/github.mjs", "main(HARNESS,['build.yml']),'TauCetiProject",
-                          "extra(HARNESS,['build.yml']),'TauCetiProject")
+        self.fixture.edit("fleet/services/ci-broker/src/github.mjs", "main(HARNESS,['build.yml']),'eic",
+                          "extra(HARNESS,['build.yml']),'eic")
         with self.assertRaisesRegex(ValueError, "unreadable Fleet runner policy"):
             self.fixture.errors()
 
@@ -393,11 +393,11 @@ class ContractTests(unittest.TestCase):
         self.assertViolation("projects call Tools workflows at @main")
 
 
-@unittest.skipUnless(os.environ.get("TAUCETI_CONTRACT_PROJECT"), "needs TauCeti and TauCetiFleet checkouts")
+@unittest.skipUnless(os.environ.get("EPSILONERIDANI_CONTRACT_PROJECT"), "needs EpsilonEridani and EpsilonEridaniFleet checkouts")
 class LiveContract(unittest.TestCase):
-    def test_tauceti_main_and_fleet_main_meet_the_contract(self):
+    def test_epsiloneridani_main_and_fleet_main_meet_the_contract(self):
         checker = workflow_contract.Checker(
-            workflow_contract.TOOLS_ROOT, os.environ["TAUCETI_CONTRACT_PROJECT"], os.environ["TAUCETI_CONTRACT_FLEET"])
+            workflow_contract.TOOLS_ROOT, os.environ["EPSILONERIDANI_CONTRACT_PROJECT"], os.environ["EPSILONERIDANI_CONTRACT_FLEET"])
         errors = checker.run()
         self.assertEqual(errors, [], "\n" + "\n".join(errors))
 

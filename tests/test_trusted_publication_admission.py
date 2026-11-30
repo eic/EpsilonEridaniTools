@@ -32,10 +32,10 @@ class TrustedAdmission(unittest.TestCase):
         self.head = subprocess.run([*git, 'rev-parse', 'HEAD'], check=True,
                                    capture_output=True, text=True).stdout.strip()
         config = self.root / 'gitconfig'
-        config.write_text(f'[url "{origin}"]\n\tinsteadOf = https://github.com/TauCetiProject/TauCeti\n'
+        config.write_text(f'[url "{origin}"]\n\tinsteadOf = https://github.com/eic/EpsilonEridani\n'
                           '[protocol "file"]\n\tallow = always\n')
         self.env = {**os.environ, 'GIT_CONFIG_GLOBAL': str(config), 'GIT_CONFIG_NOSYSTEM': '1',
-                    'TAUCETI_REPO': 'TauCetiProject/TauCeti', 'SOURCE_CANDIDATE': 'false',
+                    'EPSILONERIDANI_REPO': 'eic/EpsilonEridani', 'SOURCE_CANDIDATE': 'false',
                     'GITHUB_REF': 'refs/heads/main', 'GITHUB_SHA': self.head, 'EVENT': 'schedule'}
 
     def admit(self, **values):

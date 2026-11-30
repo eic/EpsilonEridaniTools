@@ -46,7 +46,7 @@ test('reporting sums cumulative counters from complete cached scoreboard fragmen
   const head='a'.repeat(40),key='issue_comments:{"number":7}';
   await db.prepare('INSERT INTO resources VALUES (?,?,?,?,?,?,?,0)').run('pr','7','',JSON.stringify({number:7,state:'CLOSED',headRefOid:head}),'',123,1);
   await db.prepare('INSERT INTO collections VALUES (?,?,?,?,?,?,?)').run(key,'issue_comments','{"number":7}',1,120,1,null);
-  await db.prepare('INSERT INTO survey_hydrated VALUES (?,?)').run('7','tauceti-survey-facts/v1:completed-scoreboards:queue-recovery');
+  await db.prepare('INSERT INTO survey_hydrated VALUES (?,?)').run('7','epsiloneridani-survey-facts/v1:completed-scoreboards:queue-recovery');
   for(const [id,round,sha] of [['101',3,head],['102',2,'old-head']]) {
    await db.prepare('INSERT INTO survey_fragments VALUES (?,?,?,?)').run('issue_comments',id,'7',JSON.stringify({meta:{round,head_sha:sha}}));
    await db.prepare('INSERT INTO members VALUES (?,?)').run(key,id);
@@ -67,7 +67,7 @@ test('cached review counters require a current-head board and valid counters',as
   const key='issue_comments:{"number":7}';
   await db.prepare('INSERT INTO resources VALUES (?,?,?,?,?,?,?,0)').run('pr','7','',JSON.stringify({number:7,state:'OPEN',headRefOid:'new-head'}),'',123,1);
   await db.prepare('INSERT INTO collections VALUES (?,?,?,?,?,?,?)').run(key,'issue_comments','{"number":7}',1,120,1,null);
-  await db.prepare('INSERT INTO survey_hydrated VALUES (?,?)').run('7','tauceti-survey-facts/v1:completed-scoreboards:queue-recovery');
+  await db.prepare('INSERT INTO survey_hydrated VALUES (?,?)').run('7','epsiloneridani-survey-facts/v1:completed-scoreboards:queue-recovery');
   await db.prepare('INSERT INTO survey_fragments VALUES (?,?,?,?)').run('issue_comments','101','7',JSON.stringify({meta:{round:3,head_sha:'old-head'}}));
   await db.prepare('INSERT INTO members VALUES (?,?)').run(key,'101');
   assert.equal((await (await query(state,[7])).json()).prs[0].review_passes,null);
@@ -91,7 +91,7 @@ test('LOC uses complete cached files at the exact PR head without scheduling wor
   const put=async ()=>(await db.prepare('INSERT OR REPLACE INTO resources VALUES (?,?,?,?,?,?,?,0)').run('pr','7','',JSON.stringify(p),'',Date.now(),1));
   await put();
   const file=(name,added,deleted,sha=head)=>({filename:name,status:'modified',additions:added,deletions:deleted,blob_url:`https://github.com/org/repo/blob/${sha}/${name}`});
-  for(const f of [file('TauCeti/A.lean',30,4),file('README.md',2,1)]){
+  for(const f of [file('EpsilonEridani/A.lean',30,4),file('README.md',2,1)]){
    const id='7:'+f.filename;
    await db.prepare('INSERT INTO resources VALUES (?,?,?,?,?,?,?,0)').run('files',id,'7',JSON.stringify(f),'',Date.now(),1);
    await db.prepare('INSERT INTO members VALUES (?,?)').run(key,id);
@@ -105,8 +105,8 @@ test('LOC uses complete cached files at the exact PR head without scheduling wor
   assert.deepEqual(measured.diff_totals,{files:2,added:32,deleted:5});
   p.headRefOid='c'.repeat(40);await put();
   assert.equal((await (await query(state,[7])).json()).prs[0].lean_loc,null,'an old-head diff must not count');
-  const newer={filename:'TauCeti/A.lean',status:'modified',additions:30,deletions:4,blob_url:`https://github.com/org/repo/blob/${p.headRefOid}/TauCeti/A.lean`};
-  await db.prepare("UPDATE resources SET data=? WHERE kind='files' AND id='7:TauCeti/A.lean'").run(JSON.stringify(newer));
+  const newer={filename:'EpsilonEridani/A.lean',status:'modified',additions:30,deletions:4,blob_url:`https://github.com/org/repo/blob/${p.headRefOid}/EpsilonEridani/A.lean`};
+  await db.prepare("UPDATE resources SET data=? WHERE kind='files' AND id='7:EpsilonEridani/A.lean'").run(JSON.stringify(newer));
   newer.filename='README.md';newer.additions=2;newer.deletions=1;newer.blob_url=`https://github.com/org/repo/blob/${p.headRefOid}/README.md`;
   await db.prepare("UPDATE resources SET data=? WHERE kind='files' AND id='7:README.md'").run(JSON.stringify(newer));
   await db.prepare('UPDATE collections SET revision=revision+1 WHERE key=?').run(key);
@@ -221,10 +221,10 @@ test('background Bors receipt import is shared and rate limited; activity reads 
  const {db,state}=(await fixture()),original=globalThis.fetch;
  try{
   const head='c'.repeat(40),base='a'.repeat(40),commit='b'.repeat(40);
-  await state.setMeta('repository',{name:'TauCetiProject/TauCeti'});
+  await state.setMeta('repository',{name:'eic/EpsilonEridani'});
   await state.setMeta('activity_landings_checked',Date.now()); // Earlier public-fetch failure must not delay the transport upgrade.
-  const v={schema:'tauceti-bors.candidates/v1',repo:'TauCetiProject/TauCeti',base:'main',timestamp_unit:'unix_microseconds',candidates:[{
-   snapshot:{contract:'tauceti-bors.candidate/v1',base:'main',base_sha:base,members:[{pr:7,head_sha:head}]},
+  const v={schema:'epsiloneridani-bors.candidates/v1',repo:'eic/EpsilonEridani',base:'main',timestamp_unit:'unix_microseconds',candidates:[{
+   snapshot:{contract:'epsiloneridani-bors.candidate/v1',base:'main',base_sha:base,members:[{pr:7,head_sha:head}]},
    events:[{kind:'constructed',details:{commit,base_sha:base}},{kind:'promoted',source:'github.base_push_response',observed_at:1792380591874607,details:{base:'main',base_sha:base,commit}}]
   }]};
   let calls=0;
@@ -248,7 +248,7 @@ test('background Bors receipt import is shared and rate limited; activity reads 
 test('review coordination counts starts even when cached/deleted comments precede the create webhook',async()=>{
  const {db,state}=await fixture();try{
   const at=Date.now(),base={created_at:new Date(at).toISOString()};
-  const marker=(id,extra)=>({...base,id,body:'<!--tauceti-review-in-progress '+JSON.stringify({schema:'tauceti-review-in-progress/v1',expires_at:Math.floor(at/1000)+1800,...extra})+'-->'});
+  const marker=(id,extra)=>({...base,id,body:'<!--epsiloneridani-review-in-progress '+JSON.stringify({schema:'epsiloneridani-review-in-progress/v1',expires_at:Math.floor(at/1000)+1800,...extra})+'-->'});
   const dual=marker(100,{coordination_protocol:'git+comment/v1',git_claim:true});
   await db.prepare('INSERT INTO resources VALUES (?,?,?,?,?,?,?,?)').run('issue_comments','100','7',JSON.stringify(dual),'',at,1,1);
   await state.recordReviewStart(dual,at); // delivery receipts handle retries, not resource presence

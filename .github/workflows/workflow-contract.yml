@@ -1,7 +1,7 @@
 name: workflow-contract
-# TauCeti calls this repository's workflows at @main, so they are checked against TauCeti main's
-# callers and TauCetiFleet main's runner policy on every change here, and on a schedule to catch
-# a change on the TauCeti or Fleet side. See .github/workflow-contract.yml.
+# EpsilonEridani calls this repository's workflows at @main, so they are checked against EpsilonEridani main's
+# callers and EpsilonEridaniFleet main's runner policy on every change here, and on a schedule to catch
+# a change on the EpsilonEridani or Fleet side. See .github/workflow-contract.yml.
 on:
   push:
     branches: [main]
@@ -17,7 +17,7 @@ permissions:
 jobs:
   workflow-contract:
     # Same placement as checks.yml (FLEET_INFRA_CI); fork pull requests always run hosted.
-    runs-on: ${{ vars.FLEET_INFRA_CI == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('{"group":"TauCetiInfra","labels":["self-hosted","linux","x64","tauceti-fleet-infra"]}') || 'ubuntu-24.04' }}
+    runs-on: ${{ vars.FLEET_INFRA_CI == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('{"group":"EpsilonEridaniInfra","labels":["self-hosted","linux","x64","epsiloneridani-fleet-infra"]}') || 'ubuntu-24.04' }}
     timeout-minutes: 10
     env:
       ACTIONLINT_VER: 1.7.12
@@ -29,14 +29,14 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: TauCetiProject/TauCeti
+          repository: eic/EpsilonEridani
           ref: main
           path: project
           sparse-checkout: .github
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: TauCetiProject/TauCetiFleet
+          repository: eic/EpsilonEridaniFleet
           ref: main
           path: fleet
           sparse-checkout: services/ci-broker/src
@@ -45,11 +45,11 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install 'PyYAML>=6'
-      - name: Check TauCeti's callers and Fleet's runner policy against these workflows
+      - name: Check EpsilonEridani's callers and Fleet's runner policy against these workflows
         working-directory: tools
         env:
-          TAUCETI_CONTRACT_PROJECT: ${{ github.workspace }}/project
-          TAUCETI_CONTRACT_FLEET: ${{ github.workspace }}/fleet
+          EPSILONERIDANI_CONTRACT_PROJECT: ${{ github.workspace }}/project
+          EPSILONERIDANI_CONTRACT_FLEET: ${{ github.workspace }}/fleet
         run: python -m unittest tests/test_workflow_contract.py -v
       - name: Install pinned actionlint
         run: |

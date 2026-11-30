@@ -50,7 +50,7 @@ def main():
     def call(path, body=None, token='admin', headers=None):
         request_id = run + '-' + uuid.uuid4().hex
         data = None if body is None else json.dumps(body).encode()
-        values = {'Content-Type': 'application/json', 'User-Agent': 'TauCetiWorker/1.0 (+https://github.com/TauCetiProject/TauCetiWorker)', 'X-Request-ID': request_id}
+        values = {'Content-Type': 'application/json', 'User-Agent': 'EpsilonEridaniWorker/1.0 (+https://github.com/eic/EpsilonEridaniWorker)', 'X-Request-ID': request_id}
         if token:
             values['Authorization'] = 'Bearer ' + (root / (token + '-token')).read_text().strip()
         values.update(headers or {})

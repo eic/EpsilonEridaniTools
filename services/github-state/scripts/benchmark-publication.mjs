@@ -15,7 +15,7 @@ const bundle=await build({stdin:{contents:"export {RepositoryState} from './repo
   if(!args.path.startsWith(resolve('src')+'/'))return;
   const path='services/github-state/src/'+relative(resolve('src'),args.path);
   return {contents:execFileSync('git',['show',baselineCommit+':'+path],{encoding:'utf8'}),loader:'ts'};
- });b.onLoad({filter:/github_catalog\.json$/},args=>args.path===resolve('../../tauceti_tools/github_catalog.json')?{contents:execFileSync('git',['show',baselineCommit+':tauceti_tools/github_catalog.json'],{encoding:'utf8'}),loader:'json'}:undefined);}},
+ });b.onLoad({filter:/github_catalog\.json$/},args=>args.path===resolve('../../epsiloneridani_tools/github_catalog.json')?{contents:execFileSync('git',['show',baselineCommit+':epsiloneridani_tools/github_catalog.json'],{encoding:'utf8'}),loader:'json'}:undefined);}},
  {name:'context',setup(b){b.onResolve({filter:/^cloudflare:workers$/},()=>({path:'context',namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:'export class DurableObject {constructor(ctx,env){this.ctx=ctx;this.env=env}}',loader:'js'}));}}
 ]});
 const {RepositoryState:Baseline,PostgresStore:BaselineStore}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));

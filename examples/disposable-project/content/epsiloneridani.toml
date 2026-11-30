@@ -1,0 +1,93 @@
+# Canonical, human-owned project configuration. No credentials belong here.
+schema_version = 1
+
+[project]
+name = "ExampleCeti"
+branch = "main"
+codeowners = ["@ExampleMaintainer"]
+
+[repositories]
+content = "ExampleOrg/ExampleCeti"
+roadmap = "ExampleOrg/ExampleCetiRoadmap"
+review = "eic/EpsilonEridaniReview"
+# Enable and create these repositories when choosing the corresponding extras.
+# data = "ExampleOrg/ExampleCetiData"
+# ci = "ExampleOrg/ExampleCetiCI"
+# claims = "ExampleOrg/ExampleCeti-claims"
+
+[lean]
+roots = ["ExampleCeti"]
+root_module = "empty"
+
+[roadmap]
+active_dir = "ExampleCetiRoadmap"
+completed_dir = "Completed"
+
+# Select full commit SHAs before installing the core workflows.
+# Discover a version with: gh api repos/eic/EpsilonEridaniTools/commits/main --jq .sha
+# [tools.tools]
+# repo = "eic/EpsilonEridaniTools"
+# ref = "FULL_COMMIT_SHA"
+# [tools.review]
+# repo = "eic/EpsilonEridaniReview"
+# ref = "FULL_COMMIT_SHA"
+# [tools.progress]
+# repo = "eic/EpsilonEridaniProgress"
+# ref = "FULL_COMMIT_SHA"
+
+[merge]
+backend = "github-queue"
+checks = ["build", "bump-guard", "scope"]
+
+[[upstreams]]
+repo = "leanprover-community/mathlib4"
+package = "mathlib"
+branch = "master"
+update = true
+overlap = true
+upstream_destination = true
+
+# Everything below is optional. Use doctor --no-extras to report only core setup.
+[features]
+archives = false
+ci_archive = false
+claims = false
+docs = false
+progress = false
+zulip = false
+fleet = false
+security_audit = false
+
+[services.github_state]
+mode = "off" # off | hosted | custom
+# url = "https://github-state.example.org"
+
+[services.bors]
+mode = "off" # hosted supplies Neon only; YOU operate the runtime
+deployment = "docker" # docker | cloudflare
+# url = "https://bors.example.org"
+# image = "ghcr.io/taucetiproject/bors-ng@sha256:SELECT_RELEASE_DIGEST"
+
+[services.cache]
+mode = "off"
+# name = "exampleceti-public"
+# artifact_url = "https://cache.example.org/artifacts"
+# revision_url = "https://cache.example.org/revisions"
+
+[publication]
+# docs_url = "https://exampleorg.github.io/ExampleCeti/docs"
+# zulip_site = "https://leanprover.zulipchat.com"
+# zulip_channel = "Project channel"
+# zulip_topic = "Progress logs"
+
+[tools.tools]
+repo="eic/EpsilonEridaniTools"
+ref="02db6ea51c27553cb6271e605612a56169ae72f6"
+
+[tools.review]
+repo="eic/EpsilonEridaniReview"
+ref="66cc20065f94fdd4ddfea884eb3a201cce9d5876"
+
+[tools.progress]
+repo="eic/EpsilonEridaniProgress"
+ref="5e6625a243df7d3711623661a72f39c8afa58a07"

@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-SCRIPT = Path(__file__).parents[1] / "tauceti_tools/assets/scripts/ci_git.py"
+SCRIPT = Path(__file__).parents[1] / "epsiloneridani_tools/assets/scripts/ci_git.py"
 spec = importlib.util.spec_from_file_location("ci_git", SCRIPT)
 ci_git = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ci_git)
@@ -185,10 +185,10 @@ class ReviewSizeTests(unittest.TestCase):
         self.git("config", "user.email", "ci@example.invalid")
         (self.repo / "lean-toolchain").write_text("leanprover/lean4:v4.23.0\n")
         (self.repo / "lake-manifest.json").write_text("{}\n")
-        (self.repo / "TauCeti").mkdir()
+        (self.repo / "EpsilonEridani").mkdir()
         # Distinct lines keep similarity meaningful for rename detection.
-        self.write("TauCeti/Brenier.lean", 1200)
-        self.write("TauCeti/Other.lean", 10)
+        self.write("EpsilonEridani/Brenier.lean", 1200)
+        self.write("EpsilonEridani/Other.lean", 10)
         self.base = self.commit("base")
 
     def git(self, *args):
@@ -209,47 +209,47 @@ class ReviewSizeTests(unittest.TestCase):
             return ci_git.review_size(git, self.base, head or self.commit("head"))
 
     def test_pure_rename_counts_one_file_and_no_lines(self):
-        self.git("mv", "TauCeti/Other.lean", "TauCeti/Renamed.lean")
+        self.git("mv", "EpsilonEridani/Other.lean", "EpsilonEridani/Renamed.lean")
         size = self.measure()
         self.assertEqual((size["additions"], size["deletions"], size["files"]), (0, 0, 1))
         self.assertEqual(size["new_lean_files"], [])
         self.assertFalse(size["too_large"])
 
     def test_rename_with_edits_counts_only_the_edits(self):
-        self.git("mv", "TauCeti/Brenier.lean", "TauCeti/Moved.lean")
-        lines = (self.repo / "TauCeti/Moved.lean").read_text().splitlines(keepends=True)
+        self.git("mv", "EpsilonEridani/Brenier.lean", "EpsilonEridani/Moved.lean")
+        lines = (self.repo / "EpsilonEridani/Moved.lean").read_text().splitlines(keepends=True)
         lines[5] = "-- edited\n"
-        (self.repo / "TauCeti/Moved.lean").write_text("".join(lines) + "-- appended\n")
+        (self.repo / "EpsilonEridani/Moved.lean").write_text("".join(lines) + "-- appended\n")
         size = self.measure()
         self.assertEqual((size["additions"], size["deletions"], size["files"]), (2, 1, 1))
         self.assertEqual(size["new_files_too_long"], [])
 
     def test_move_into_new_directory_with_new_sibling_matches_github(self):
         # The PR 40160 shape: Brenier.lean becomes Brenier/Basic.lean beside new files.
-        self.git("mv", "TauCeti/Brenier.lean", "TauCeti/Brenier.lean.tmp")
-        (self.repo / "TauCeti/Brenier").mkdir()
-        self.git("mv", "TauCeti/Brenier.lean.tmp", "TauCeti/Brenier/Basic.lean")
-        lines = (self.repo / "TauCeti/Brenier/Basic.lean").read_text().splitlines(keepends=True)
-        (self.repo / "TauCeti/Brenier/Basic.lean").write_text("".join(lines[:1000] + ["-- moved\n"]))
-        self.write("TauCeti/Brenier/Dual.lean", 900, start=5000)
+        self.git("mv", "EpsilonEridani/Brenier.lean", "EpsilonEridani/Brenier.lean.tmp")
+        (self.repo / "EpsilonEridani/Brenier").mkdir()
+        self.git("mv", "EpsilonEridani/Brenier.lean.tmp", "EpsilonEridani/Brenier/Basic.lean")
+        lines = (self.repo / "EpsilonEridani/Brenier/Basic.lean").read_text().splitlines(keepends=True)
+        (self.repo / "EpsilonEridani/Brenier/Basic.lean").write_text("".join(lines[:1000] + ["-- moved\n"]))
+        self.write("EpsilonEridani/Brenier/Dual.lean", 900, start=5000)
         size = self.measure()
         self.assertEqual((size["additions"], size["deletions"], size["files"]), (901, 200, 2))
-        self.assertEqual(size["new_lean_files"], [("TauCeti/Brenier/Dual.lean", 900)])
+        self.assertEqual(size["new_lean_files"], [("EpsilonEridani/Brenier/Dual.lean", 900)])
         self.assertFalse(size["too_large"])
         self.assertEqual(size["new_files_too_long"], [])
 
     def test_binary_files_count_as_files_with_zero_lines(self):
-        (self.repo / "TauCeti/Data.lean").write_bytes(b"\0binary\n" * 3000)
+        (self.repo / "EpsilonEridani/Data.lean").write_bytes(b"\0binary\n" * 3000)
         size = self.measure()
         self.assertEqual((size["additions"], size["deletions"], size["files"]), (0, 0, 1))
-        self.assertEqual(size["new_lean_files"], [("TauCeti/Data.lean", 0)])
+        self.assertEqual(size["new_lean_files"], [("EpsilonEridani/Data.lean", 0)])
 
     def test_line_caps_and_lake_pin_exemption(self):
-        self.write("TauCeti/Other.lean", ci_git.REVIEW_ADDED_LINE_CAP, start=9000)
+        self.write("EpsilonEridani/Other.lean", ci_git.REVIEW_ADDED_LINE_CAP, start=9000)
         size = self.measure()
         self.assertEqual((size["additions"], size["deletions"]), (3000, 10))
         self.assertFalse(size["too_large"])
-        self.write("TauCeti/Other.lean", 3001, start=9000)
+        self.write("EpsilonEridani/Other.lean", 3001, start=9000)
         size = self.measure()
         self.assertEqual((size["additions"], size["deletions"]), (3001, 10))
         self.assertFalse(size["pins_changed"])
@@ -260,21 +260,21 @@ class ReviewSizeTests(unittest.TestCase):
         self.assertFalse(size["too_large"])
 
     def test_removed_line_cap_is_separate_and_lower(self):
-        self.write("TauCeti/Old.lean", 2001, start=20000)
+        self.write("EpsilonEridani/Old.lean", 2001, start=20000)
         self.base = self.commit("base with a long file")
-        (self.repo / "TauCeti/Old.lean").unlink()
+        (self.repo / "EpsilonEridani/Old.lean").unlink()
         size = self.measure()
         self.assertEqual((size["additions"], size["deletions"]), (0, 2001))
         self.assertTrue(size["too_large"])
-        self.write("TauCeti/Old.lean", 1, start=20000)
+        self.write("EpsilonEridani/Old.lean", 1, start=20000)
         size = self.measure()
         self.assertEqual((size["additions"], size["deletions"]), (0, 2000))
         self.assertFalse(size["too_large"])
 
     def test_large_refactor_lifts_the_three_caps_but_not_the_new_file_cap(self):
         for index in range(ci_git.REVIEW_FILE_CAP):
-            (self.repo / "TauCeti" / f"F{index}.lean").write_text(f"-- {index}\n")
-        self.write("TauCeti/Long.lean", 2001, start=8000)
+            (self.repo / "EpsilonEridani" / f"F{index}.lean").write_text(f"-- {index}\n")
+        self.write("EpsilonEridani/Long.lean", 2001, start=8000)
         head = self.commit("head")
         with ci_git.object_reader(self.repo) as git:
             plain = ci_git.pr_guards(git, self.base, head, scope=False)
@@ -283,27 +283,27 @@ class ReviewSizeTests(unittest.TestCase):
         self.assertFalse(exempt["too_large"])
         self.assertTrue(exempt["large_refactor"])
         self.assertEqual(exempt["violations"], [
-            "TauCeti/Long.lean: new Lean files must be at most 1250 lines (found 2001). "
+            "EpsilonEridani/Long.lean: new Lean files must be at most 1250 lines (found 2001). "
             "Split it, or grow an existing file (allowed up to 1500)."])
 
     def test_file_cap_applies_to_pin_bumps(self):
         (self.repo / "lean-toolchain").write_text("leanprover/lean4:v4.24.0\n")
         for index in range(ci_git.REVIEW_FILE_CAP):
-            (self.repo / "TauCeti" / f"F{index}.lean").write_text(f"-- {index}\n")
+            (self.repo / "EpsilonEridani" / f"F{index}.lean").write_text(f"-- {index}\n")
         size = self.measure()
         self.assertEqual(size["files"], ci_git.REVIEW_FILE_CAP + 1)
         self.assertTrue(size["too_large"])
 
     def test_added_file_length_uses_line_count(self):
-        self.write("TauCeti/Exact.lean", 1250, start=7000)
-        self.write("TauCeti/Long.lean", 1251, start=8000)
-        self.write("TauCeti/notes.txt", 1500, start=9000)
+        self.write("EpsilonEridani/Exact.lean", 1250, start=7000)
+        self.write("EpsilonEridani/Long.lean", 1251, start=8000)
+        self.write("EpsilonEridani/notes.txt", 1500, start=9000)
         size = self.measure()
-        self.assertEqual(size["new_lean_files"], [("TauCeti/Exact.lean", 1250), ("TauCeti/Long.lean", 1251)])
-        self.assertEqual(size["new_files_too_long"], [("TauCeti/Long.lean", 1251)])
+        self.assertEqual(size["new_lean_files"], [("EpsilonEridani/Exact.lean", 1250), ("EpsilonEridani/Long.lean", 1251)])
+        self.assertEqual(size["new_files_too_long"], [("EpsilonEridani/Long.lean", 1251)])
 
     def test_unusual_filenames_and_cli(self):
-        self.git("mv", "TauCeti/Other.lean", "TauCeti/Tab\tand\nnewline.lean")
+        self.git("mv", "EpsilonEridani/Other.lean", "EpsilonEridani/Tab\tand\nnewline.lean")
         head = self.commit("head")
         output = subprocess.check_output(
             [sys.executable, str(SCRIPT), "review-size", "--checkout", str(self.repo), "--base", self.base, "--head", head]
@@ -318,7 +318,7 @@ class ReviewSizeTests(unittest.TestCase):
 
     def test_pr_guards_report_every_failed_guard_and_scope(self):
         self.assertEqual(self.guards()["violations"], [])
-        self.write("TauCeti/Long.lean", 3001, start=8000)
+        self.write("EpsilonEridani/Long.lean", 3001, start=8000)
         (self.repo / "scripts").mkdir()
         (self.repo / "scripts/tool.py").write_text("print()\n")
         (self.repo / "lakefile.toml").write_text('name = "x"\n')
@@ -328,27 +328,27 @@ class ReviewSizeTests(unittest.TestCase):
         self.assertEqual(result["out_of_scope"], ["lakefile.toml", "scripts/tool.py"])
         too_large, long_file, scope = result["violations"]
         self.assertIn("too large to review: +3004 / -0 lines across 4 files (cap: 3000 added lines, 2000 removed lines", too_large)
-        self.assertIn("TauCeti/Long.lean: new Lean files must be at most 1250 lines (found 3001)", long_file)
+        self.assertIn("EpsilonEridani/Long.lean: new Lean files must be at most 1250 lines (found 3001)", long_file)
         self.assertIn("lakefile.toml, scripts/tool.py", scope)
         self.assertEqual(len(self.guards(scope=False)["violations"]), 2)
 
     def test_scope_sees_both_sides_of_a_rename_out_of_the_library(self):
-        self.git("mv", "TauCeti/Other.lean", "Other.lean")
+        self.git("mv", "EpsilonEridani/Other.lean", "Other.lean")
         self.assertEqual(self.guards()["out_of_scope"], ["Other.lean"])
-        self.assertEqual(ci_git.out_of_scope(["TauCeti.lean", "TauCeti/A.lean", "TauCetiX/A.lean"]),
-                         ["TauCetiX/A.lean"])
+        self.assertEqual(ci_git.out_of_scope(["EpsilonEridani.lean", "EpsilonEridani/A.lean", "EpsilonEridaniX/A.lean"]),
+                         ["EpsilonEridaniX/A.lean"])
 
     def test_pr_guards_and_scope_cli(self):
-        self.write("TauCeti/Long.lean", 1251, start=8000)
+        self.write("EpsilonEridani/Long.lean", 1251, start=8000)
         head = self.commit("head")
         output = subprocess.check_output(
             [sys.executable, str(SCRIPT), "pr-guards", "--checkout", str(self.repo), "--base", self.base, "--head", head]
         )
         result = json.loads(output)
-        self.assertEqual(result["new_files_too_long"], [["TauCeti/Long.lean", 1251]])
+        self.assertEqual(result["new_files_too_long"], [["EpsilonEridani/Long.lean", 1251]])
         self.assertEqual(len(result["violations"]), 1)
         outside = subprocess.run(
-            [sys.executable, str(SCRIPT), "scope"], input=b"TauCeti/A.lean\nlean-toolchain\n.github/x.yml\n",
+            [sys.executable, str(SCRIPT), "scope"], input=b"EpsilonEridani/A.lean\nlean-toolchain\n.github/x.yml\n",
             check=True, capture_output=True,
         ).stdout
         self.assertEqual(outside, b".github/x.yml\n")
@@ -359,16 +359,16 @@ class ReviewSizeTests(unittest.TestCase):
 
     def test_text_content_guard_rejects_binary_and_non_utf8_content(self):
         self.assertEqual(self.forbidden(), [])
-        (self.repo / "TauCeti/Nul.lean").write_bytes(b"theorem x : True := trivial\n\0\n")
-        (self.repo / "TauCeti/Latin1.lean").write_bytes("-- café\n".encode("latin-1"))
+        (self.repo / "EpsilonEridani/Nul.lean").write_bytes(b"theorem x : True := trivial\n\0\n")
+        (self.repo / "EpsilonEridani/Latin1.lean").write_bytes("-- café\n".encode("latin-1"))
         (self.repo / "web").mkdir()
         (self.repo / "web/logo.png").write_bytes(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR")
-        (self.repo / "TauCeti/Unicode.lean").write_text("-- ∀ ε > 0, café\n", encoding="utf-8")
-        (self.repo / "TauCeti/Other.lean").write_bytes(b"\xff\xfe-\0-\0\n\0")
+        (self.repo / "EpsilonEridani/Unicode.lean").write_text("-- ∀ ε > 0, café\n", encoding="utf-8")
+        (self.repo / "EpsilonEridani/Other.lean").write_bytes(b"\xff\xfe-\0-\0\n\0")
         self.assertEqual(self.forbidden(), [
-            ("TauCeti/Latin1.lean", "is not valid UTF-8"),
-            ("TauCeti/Nul.lean", "contains a NUL byte"),
-            ("TauCeti/Other.lean", "contains a NUL byte"),
+            ("EpsilonEridani/Latin1.lean", "is not valid UTF-8"),
+            ("EpsilonEridani/Nul.lean", "contains a NUL byte"),
+            ("EpsilonEridani/Other.lean", "contains a NUL byte"),
             ("web/logo.png", "contains a NUL byte"),
         ])
 
@@ -376,19 +376,19 @@ class ReviewSizeTests(unittest.TestCase):
         (self.repo / "web").mkdir()
         (self.repo / "web/logo.png").write_bytes(b"\x89PNG\0")
         self.base = self.commit("binary already on the base")
-        (self.repo / "TauCeti/Other.lean").write_text("-- edited\n")
+        (self.repo / "EpsilonEridani/Other.lean").write_text("-- edited\n")
         self.assertEqual(self.forbidden(), [])
         (self.repo / "web/logo.png").unlink()
         self.assertEqual(self.forbidden(), [])
-        self.git("mv", "TauCeti/Brenier.lean", "TauCeti/Moved.lean")
+        self.git("mv", "EpsilonEridani/Brenier.lean", "EpsilonEridani/Moved.lean")
         self.assertEqual(self.forbidden(), [])
 
     def test_text_content_guard_rejects_a_renamed_binary(self):
         (self.repo / "web").mkdir()
         (self.repo / "web/logo.png").write_bytes(b"\x89PNG\0" * 100)
         self.base = self.commit("binary already on the base")
-        self.git("mv", "web/logo.png", "TauCeti/logo.png")
-        self.assertEqual(self.forbidden(), [("TauCeti/logo.png", "contains a NUL byte")])
+        self.git("mv", "web/logo.png", "EpsilonEridani/logo.png")
+        self.assertEqual(self.forbidden(), [("EpsilonEridani/logo.png", "contains a NUL byte")])
 
     def test_text_content_guard_allowlist_is_exact_and_empty(self):
         self.assertEqual(ci_git.TEXT_CONTENT_ALLOWLIST, frozenset())
@@ -399,24 +399,24 @@ class ReviewSizeTests(unittest.TestCase):
             self.assertEqual(self.forbidden(), [("web/logo.png.txt", "contains a NUL byte")])
 
     def test_text_content_guard_rejects_lfs_pointers_submodules_and_symlinked_attributes(self):
-        (self.repo / "TauCeti/Big.lean").write_text(
+        (self.repo / "EpsilonEridani/Big.lean").write_text(
             "version https://git-lfs.github.com/spec/v1\noid sha256:" + "0" * 64 + "\nsize 12\n")
-        os.symlink("TauCeti/Other.lean", self.repo / ".gitattributes")
-        os.symlink("Other.lean", self.repo / "TauCeti/Link.lean")
+        os.symlink("EpsilonEridani/Other.lean", self.repo / ".gitattributes")
+        os.symlink("Other.lean", self.repo / "EpsilonEridani/Link.lean")
         self.git("add", "--all")
         # A gitlink has no worktree directory, so `commit` (which adds everything) would drop it.
-        self.git("update-index", "--add", "--cacheinfo", f"160000,{self.base},TauCeti/Sub")
+        self.git("update-index", "--add", "--cacheinfo", f"160000,{self.base},EpsilonEridani/Sub")
         self.git("commit", "--quiet", "-m", "gitlink")
         with ci_git.object_reader(self.repo) as git:
             found = ci_git.forbidden_content(git, self.base, self.git("rev-parse", "HEAD"))
         self.assertEqual(found, [
             (".gitattributes", "is a symbolic link"),
-            ("TauCeti/Big.lean", "is a Git LFS pointer"),
-            ("TauCeti/Sub", "is a submodule (gitlink)"),
+            ("EpsilonEridani/Big.lean", "is a Git LFS pointer"),
+            ("EpsilonEridani/Sub", "is a submodule (gitlink)"),
         ])
 
     def test_text_content_guard_rejects_diff_hiding_gitattributes(self):
-        (self.repo / "TauCeti/.gitattributes").write_text(
+        (self.repo / "EpsilonEridani/.gitattributes").write_text(
             "# comment\n"
             "*.lean text eol=lf whitespace=trailing-space diff\n"
             "* text=auto\n"
@@ -449,29 +449,29 @@ class ReviewSizeTests(unittest.TestCase):
             "line 8 sets `diff=hidden`",
             "line 9 sets `-text`",
         ])
-        self.assertEqual({path for path, _ in found}, {"TauCeti/.gitattributes"})
+        self.assertEqual({path for path, _ in found}, {"EpsilonEridani/.gitattributes"})
 
     def test_text_content_guard_rejects_control_characters(self):
-        (self.repo / "TauCeti/Image.ppm").write_bytes(b"P6\n1 1\n255\n\x01\x02\x03")
-        (self.repo / "TauCeti/Escape.lean").write_text("-- \x1b[2J\n")
-        (self.repo / "TauCeti/C1.lean").write_text("-- \x85\n", encoding="utf-8")
-        (self.repo / "TauCeti/Fine.lean").write_text("-- tab\there\r\n\x0c\n")
+        (self.repo / "EpsilonEridani/Image.ppm").write_bytes(b"P6\n1 1\n255\n\x01\x02\x03")
+        (self.repo / "EpsilonEridani/Escape.lean").write_text("-- \x1b[2J\n")
+        (self.repo / "EpsilonEridani/C1.lean").write_text("-- \x85\n", encoding="utf-8")
+        (self.repo / "EpsilonEridani/Fine.lean").write_text("-- tab\there\r\n\x0c\n")
         self.assertEqual(self.forbidden(), [
-            ("TauCeti/C1.lean", "contains the control character U+0085"),
-            ("TauCeti/Escape.lean", "contains the control character U+001B"),
-            ("TauCeti/Image.ppm", "contains the control character U+0001"),
+            ("EpsilonEridani/C1.lean", "contains the control character U+0085"),
+            ("EpsilonEridani/Escape.lean", "contains the control character U+001B"),
+            ("EpsilonEridani/Image.ppm", "contains the control character U+0001"),
         ])
 
     def test_lfs_pointer_variants_git_lfs_accepts(self):
         pointer = "oid sha256:" + "0" * 64 + "\nsize 12\n"
-        (self.repo / "TauCeti/A.lean").write_text("\nversion https://git-lfs.github.com/spec/v1\n" + pointer)
-        (self.repo / "TauCeti/B.lean").write_text("version https://hawser.github.com/spec/v1\n" + pointer)
-        (self.repo / "TauCeti/C.lean").write_text("-- version https://git-lfs.github.com/spec/v1 is a URL\n")
+        (self.repo / "EpsilonEridani/A.lean").write_text("\nversion https://git-lfs.github.com/spec/v1\n" + pointer)
+        (self.repo / "EpsilonEridani/B.lean").write_text("version https://hawser.github.com/spec/v1\n" + pointer)
+        (self.repo / "EpsilonEridani/C.lean").write_text("-- version https://git-lfs.github.com/spec/v1 is a URL\n")
         self.assertEqual(self.forbidden(), [
-            ("TauCeti/A.lean", "is a Git LFS pointer"), ("TauCeti/B.lean", "is a Git LFS pointer")])
+            ("EpsilonEridani/A.lean", "is a Git LFS pointer"), ("EpsilonEridani/B.lean", "is a Git LFS pointer")])
 
     def test_gitattributes_lookalike_names_and_git_whitespace(self):
-        (self.repo / "TauCeti/.GitAttributes").write_text("* -diff\n")
+        (self.repo / "EpsilonEridani/.GitAttributes").write_text("* -diff\n")
         (self.repo / "web").mkdir()
         (self.repo / "web/.git‌attributes").write_text("* -diff\n")
         (self.repo / "web/.gitattributes.").write_text("* -diff\n")
@@ -484,7 +484,7 @@ class ReviewSizeTests(unittest.TestCase):
             "* linguist-generated=false -linguist-generated !linguist-generated\n")
         found = self.forbidden()
         self.assertEqual(found, sorted([
-            ("TauCeti/.GitAttributes", "line 1 sets `-diff`"),
+            ("EpsilonEridani/.GitAttributes", "line 1 sets `-diff`"),
             ("docs/.gitattributes", "line 1 sets `-diff`"),
             ("docs/.gitattributes", "line 3 sets `linguist-generated=0`"),
             ("docs/.gitattributes", "line 4 sets `linguist-generated=FALSE`"),
@@ -493,26 +493,26 @@ class ReviewSizeTests(unittest.TestCase):
         ]))
 
     def test_pr_guards_report_forbidden_content_without_lifting_it(self):
-        (self.repo / "TauCeti/Nul.lean").write_bytes(b"\0")
+        (self.repo / "EpsilonEridani/Nul.lean").write_bytes(b"\0")
         head = self.commit("head")
         with ci_git.object_reader(self.repo) as git:
             for kwargs in ({}, {"scope": False}, {"scope": False, "large_refactor": True}):
                 result = ci_git.pr_guards(git, self.base, head, **kwargs)
-                self.assertEqual(result["forbidden_content"], [("TauCeti/Nul.lean", "contains a NUL byte")])
+                self.assertEqual(result["forbidden_content"], [("EpsilonEridani/Nul.lean", "contains a NUL byte")])
                 self.assertEqual(len(result["violations"]), 1)
-                self.assertIn("TauCeti/Nul.lean contains a NUL byte", result["violations"][0])
+                self.assertIn("EpsilonEridani/Nul.lean contains a NUL byte", result["violations"][0])
         output = json.loads(subprocess.check_output(
             [sys.executable, str(SCRIPT), "pr-guards", "--no-scope", "--checkout", str(self.repo),
              "--base", self.base, "--head", head]))
-        self.assertEqual(output["forbidden_content"], [["TauCeti/Nul.lean", "contains a NUL byte"]])
+        self.assertEqual(output["forbidden_content"], [["EpsilonEridani/Nul.lean", "contains a NUL byte"]])
 
     def test_forbidden_content_sentence_lists_at_most_twenty_paths(self):
         for index in range(25):
-            (self.repo / f"TauCeti/B{index:02}.bin").write_bytes(b"\0")
+            (self.repo / f"EpsilonEridani/B{index:02}.bin").write_bytes(b"\0")
         result = self.guards(scope=False)
         self.assertEqual(len(result["forbidden_content"]), 25)
         (sentence,) = result["violations"]
-        self.assertIn("TauCeti/B19.bin contains a NUL byte; and 5 more.", sentence)
+        self.assertIn("EpsilonEridani/B19.bin contains a NUL byte; and 5 more.", sentence)
         self.assertNotIn("B20", sentence)
 
     def test_unreadable_blob_listing_fails_closed(self):

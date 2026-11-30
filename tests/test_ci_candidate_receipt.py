@@ -13,10 +13,10 @@ from unittest.mock import patch
 
 import yaml
 
-from tauceti_tools import ci_candidate as cc
-from tauceti_tools import ci_candidate_workflow as cw
-from tauceti_tools.ci_candidate_evidence import GitHubEvidence
-from tauceti_tools.forge import GITHUB
+from epsiloneridani_tools import ci_candidate as cc
+from epsiloneridani_tools import ci_candidate_workflow as cw
+from epsiloneridani_tools.ci_candidate_evidence import GitHubEvidence
+from epsiloneridani_tools.forge import GITHUB
 from tests import test_ci_candidate_workflow as workflow_fixtures
 from tests.test_ci_candidate import context, policy, request, run
 from tests.test_ci_member_manifest import retained_request
@@ -330,7 +330,7 @@ class Receipts(unittest.TestCase):
         req = request(config)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            conf = root / "tauceti.toml"
+            conf = root / "epsiloneridani.toml"
             conf.write_bytes(CONFIG)
             receipt = root / cc.RECEIPT_FILE
             output = root / "outputs"

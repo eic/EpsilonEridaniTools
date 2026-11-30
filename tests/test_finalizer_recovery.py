@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tauceti_tools/assets/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "epsiloneridani_tools/assets/scripts"))
 import finalize_batch as finalizer
 
 
@@ -22,12 +22,12 @@ ENV = dict(STATUS_SHA="a" * 40, GITHUB_RUN_ID="12", GITHUB_RUN_ATTEMPT="2",
 class Recovery(unittest.TestCase):
     def intent(self, state="failure"):
         return finalizer.status_intent(ENV, dict(state=state, context="build", description="audit result",
-            target_url="https://github.com/TauCetiProject/TauCeti/actions/runs/12"))
+            target_url="https://github.com/eic/EpsilonEridani/actions/runs/12"))
 
     def test_original_failed_batch_returns_failure_but_removes_published_intent(self):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / "intent.json"
-            with patch.dict(os.environ, dict(ENV, TAUCETI_STATUS_INTENT=str(target)), clear=True), \
+            with patch.dict(os.environ, dict(ENV, EPSILONERIDANI_STATUS_INTENT=str(target)), clear=True), \
                  patch.object(finalizer, "api", side_effect=[dict(run_attempt=2), [], {}]) as request, \
                  contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(finalizer.main(), 1)
@@ -51,7 +51,7 @@ class Recovery(unittest.TestCase):
                 path = Path(directory) / "intent.json"
                 path.write_text(json.dumps(self.intent(state)))
                 status = dict(context="build", state="success",
-                              target_url="https://github.com/TauCetiProject/TauCeti/actions/runs/13", created_at="2026-10-21T01:00:00Z")
+                              target_url="https://github.com/eic/EpsilonEridani/actions/runs/13", created_at="2026-10-21T01:00:00Z")
                 with patch.object(finalizer, "api", side_effect=[dict(run_attempt=2, run_started_at="2026-10-21T00:00:00Z"), [status]]) as request, \
                      contextlib.redirect_stdout(io.StringIO()):
                     self.assertEqual(finalizer.main(["--resume", str(path)]), 0)
@@ -60,17 +60,17 @@ class Recovery(unittest.TestCase):
                 self.assertIn("/commits/" + "a" * 40 + "/statuses?per_page=100", request.call_args.args[0])
 
     def test_status_fence_requires_exact_repository_run_url_and_context(self):
-        for context, url in [("scope", "https://github.com/TauCetiProject/TauCeti/actions/runs/13"),
+        for context, url in [("scope", "https://github.com/eic/EpsilonEridani/actions/runs/13"),
                              ("build", "https://github.com/other/repo/actions/runs/13"),
-                             ("build", "https://github.com/TauCetiProject/TauCeti/actions/runs/13/evil"),
-                             ("build", "https://github.com/TauCetiProject/TauCeti/actions/runs/11")]:
+                             ("build", "https://github.com/eic/EpsilonEridani/actions/runs/13/evil"),
+                             ("build", "https://github.com/eic/EpsilonEridani/actions/runs/11")]:
             with self.subTest(context=context, url=url), patch.object(finalizer, "api", return_value=[dict(context=context, target_url=url)]):
                 self.assertFalse(finalizer.newer_build_status(self.intent()))
 
     def test_only_newest_build_status_is_authoritative(self):
-        newer_history = dict(context="build", target_url="https://github.com/TauCetiProject/TauCeti/actions/runs/13", created_at="2026-10-21T01:00:00Z")
-        for current in [dict(context="build", target_url="https://github.com/TauCetiProject/TauCeti/actions/runs/12"),
-                        dict(context="build", target_url="https://github.com/TauCetiProject/TauCeti/actions/runs/11"),
+        newer_history = dict(context="build", target_url="https://github.com/eic/EpsilonEridani/actions/runs/13", created_at="2026-10-21T01:00:00Z")
+        for current in [dict(context="build", target_url="https://github.com/eic/EpsilonEridani/actions/runs/12"),
+                        dict(context="build", target_url="https://github.com/eic/EpsilonEridani/actions/runs/11"),
                         dict(context="build", target_url="https://other.example/current-verdict")]:
             with self.subTest(current=current), patch.object(finalizer, "api", return_value=[current, newer_history]):
                 self.assertFalse(finalizer.newer_build_status(self.intent()))
@@ -79,7 +79,7 @@ class Recovery(unittest.TestCase):
 
     def test_rerun_can_replace_a_higher_run_id_status_created_before_this_attempt(self):
         intent = self.intent()
-        newer = dict(context="build", target_url="https://github.com/TauCetiProject/TauCeti/actions/runs/13",
+        newer = dict(context="build", target_url="https://github.com/eic/EpsilonEridani/actions/runs/13",
                      created_at="2026-10-21T01:00:00Z")
         with patch.object(finalizer, "api", side_effect=[dict(run_attempt=2, run_started_at="2026-10-21T02:00:00Z"), [newer], {}]) as request, \
              contextlib.redirect_stdout(io.StringIO()):
@@ -99,7 +99,7 @@ class Recovery(unittest.TestCase):
     def test_newer_status_appearing_during_quota_wait_is_rechecked(self):
         now = [0]
         def sleep(delay): now[0] += delay
-        newer = dict(context="build", target_url="https://github.com/TauCetiProject/TauCeti/actions/runs/13", created_at="2026-10-21T01:00:00Z")
+        newer = dict(context="build", target_url="https://github.com/eic/EpsilonEridani/actions/runs/13", created_at="2026-10-21T01:00:00Z")
         deferred = finalizer.Deferred("ci-status-app", 1060)
         with patch.object(finalizer, "api", side_effect=[dict(run_attempt=2), [], deferred, dict(run_attempt=2, run_started_at="2026-10-21T00:00:00Z"), [newer]]) as request, \
              patch.object(finalizer.time, "monotonic", side_effect=lambda: now[0]), \
@@ -168,7 +168,7 @@ class Withdrawn(unittest.TestCase):
                 path = Path(directory) / "intent.json"
                 path.write_text(json.dumps(finalizer.finalization_intent(self.env)))
                 output = io.StringIO()
-                with patch.dict(os.environ, dict(self.env, TAUCETI_STATUS_INTENT=str(path)), clear=True), \
+                with patch.dict(os.environ, dict(self.env, EPSILONERIDANI_STATUS_INTENT=str(path)), clear=True), \
                      patch.object(finalizer, "terminal_state",
                                   side_effect=lambda env: terminal_state(env, observe=lambda *_: self.data)), \
                      patch.object(finalizer, "api") as request, contextlib.redirect_stdout(output):
@@ -180,7 +180,7 @@ class Withdrawn(unittest.TestCase):
 
     def test_withdrawal_during_status_retry_retires_existing_success_intent(self):
         intent = finalizer.status_intent(self.env, dict(state="success", context="build",
-            description="audited", target_url="https://github.com/TauCetiProject/TauCeti/actions/runs/12"))
+            description="audited", target_url="https://github.com/eic/EpsilonEridani/actions/runs/12"))
         for resume in (False, True):
             for conclusion in (None, "cancelled"):
                 with self.subTest(resume=resume, conclusion=conclusion), tempfile.TemporaryDirectory() as directory:
@@ -208,7 +208,7 @@ class Withdrawn(unittest.TestCase):
 
     def test_canceled_run_with_invalid_or_unavailable_bors_still_posts_failure(self):
         intent = finalizer.status_intent(self.env, dict(state="success", context="build",
-            description="audited", target_url="https://github.com/TauCetiProject/TauCeti/actions/runs/12"))
+            description="audited", target_url="https://github.com/eic/EpsilonEridani/actions/runs/12"))
         for data in (None, dict(self.data, repo="other/repo"), OSError("unavailable"),
                      ValueError("incorrectly scoped bors observation")):
             observation = dict(side_effect=data) if isinstance(data, Exception) else dict(return_value=data)

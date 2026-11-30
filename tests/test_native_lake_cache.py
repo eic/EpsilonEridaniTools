@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-SCRIPTS = Path(__file__).parents[1] / "tauceti_tools/assets/scripts"
+SCRIPTS = Path(__file__).parents[1] / "epsiloneridani_tools/assets/scripts"
 sys.path.insert(0, str(SCRIPTS))
 spec = importlib.util.spec_from_file_location("native_lake_cache_tests", SCRIPTS / "test_lake_cache_publish.py")
 module = importlib.util.module_from_spec(spec)

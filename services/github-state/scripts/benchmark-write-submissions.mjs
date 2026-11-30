@@ -31,7 +31,7 @@ async function measure(label,mode){
   for(let number=7;number<10;number++){await f.state.put('pr',String(number),record(number,old),Date.now()-1000);await f.state.enqueue(query(number));}
   for(let number=200;number<202;number++)await f.state.enqueue({repository:repo,operation:'issue_comments',args:{number}});
   let reads=0,bors=0;const requests=[];
-  f.state.env={...f.state.env,ALLOWED_REPOSITORIES:JSON.stringify([{id:'100',name:repo,installation:'200',bors_receipts_url:'https://bors.test/receipts'}]),BORS_ACTIVITY:{fetch:async()=>{bors++;await pause(50);return Response.json({schema:'tauceti-bors.candidates/v1',repo,base:'main',timestamp_unit:'unix_microseconds',candidates:[]});}},INSTALLATIONS:{idFromName:id=>id,get:()=>({fetch:async(url,init)=>{
+  f.state.env={...f.state.env,ALLOWED_REPOSITORIES:JSON.stringify([{id:'100',name:repo,installation:'200',bors_receipts_url:'https://bors.test/receipts'}]),BORS_ACTIVITY:{fetch:async()=>{bors++;await pause(50);return Response.json({schema:'epsiloneridani-bors.candidates/v1',repo,base:'main',timestamp_unit:'unix_microseconds',candidates:[]});}},INSTALLATIONS:{idFromName:id=>id,get:()=>({fetch:async(url,init)=>{
    assert.equal(new URL(url).pathname,'/read');const input=JSON.parse(init.body);reads++;requests.push({operation:input.query.operation,number:input.query.args.number});
    await pause(50);return Response.json({data:input.query.operation==='pr'?record(input.query.args.number,head):input.query.args.number===201?[{id:'1001',body:'completed history',author:{login:'fixture'},createdAt:'2026-11-01T09:00:00Z',updatedAt:'2026-11-01T09:00:00Z'}]:[],api:'core'});
   }})}};

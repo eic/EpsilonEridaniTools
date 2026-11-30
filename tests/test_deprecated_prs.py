@@ -10,13 +10,13 @@ from unittest.mock import Mock, patch
 
 import yaml
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "tauceti_tools/assets/scripts"
+SCRIPTS = Path(__file__).resolve().parents[1] / "epsiloneridani_tools/assets/scripts"
 sys.path.insert(0, str(SCRIPTS))
 import deprecated_prs as sweep
-from tauceti_tools.survey_facts import deprecation_repair_finished, rebase_heads
+from epsiloneridani_tools.survey_facts import deprecation_repair_finished, rebase_heads
 
 HEAD, MAIN, OLD, NEW = (c * 40 for c in "abcd")
-REPO = "TauCetiProject/TauCeti"
+REPO = "eic/EpsilonEridani"
 DISTINCTIVE = "AnalyticAt.exists_eventuallyEq_pow_smul_nonzero_iff"
 NAMES = {DISTINCTIVE, "BoundedContinuousFunction.add_apply"}
 
@@ -45,7 +45,7 @@ class FakeAPI:
         self.calls = []
         self.live = live()
         self.comments = []
-        self.files = [dict(filename="TauCeti/A.lean", status="added",
+        self.files = [dict(filename="EpsilonEridani/A.lean", status="added",
                            patch="+hA.exists_eventuallyEq_pow_smul_nonzero_iff.mpr hgn")]
         self.source = "hA.exists_eventuallyEq_pow_smul_nonzero_iff.mpr hgn\n"
         self.pin = NEW
@@ -57,7 +57,7 @@ class FakeAPI:
                 return copy.deepcopy(self.live)
             if "/contents/lake-manifest.json?ref=" in path:
                 return encoded(manifest(self.pin))
-            if "/contents/TauCeti/A.lean?ref=" in path:
+            if "/contents/EpsilonEridani/A.lean?ref=" in path:
                 return encoded(self.source)
             raise AssertionError(path)
         return {}
@@ -139,7 +139,7 @@ f.add_apply
         writes = [c for c in api.calls if c[0] != "GET"]
         self.assertEqual([c[1] for c in writes], [f"repos/{REPO}/issues/17/comments", f"repos/{REPO}/issues/17/labels"])
         self.assertEqual(writes[1][2], {"labels": ["needs-rebase"]})
-        comment = dict(body=writes[0][2]["body"], user=dict(login="tauceti-review-bot[bot]"))
+        comment = dict(body=writes[0][2]["body"], user=dict(login="epsiloneridani-review-bot[bot]"))
         self.assertEqual(rebase_heads([comment]), [HEAD])
         api = FakeAPI()
         api.comments = [comment]
@@ -170,25 +170,25 @@ f.add_apply
         self.assertFalse(any(c[1].endswith("/labels") for c in api.calls))
 
     def test_only_an_old_authenticated_deprecation_request_can_resolve(self):
-        comment = dict(user=dict(login="tauceti-review-bot[bot]"), body=(
+        comment = dict(user=dict(login="epsiloneridani-review-bot[bot]"), body=(
             f"Merge-queue recovery for head `{HEAD[:7]}`: Mathlib dependency changed.\n\n"
-            f"<!--tauceti-rebase:v1 {HEAD}-->\n<!--tauceti-deprecation:v1 {HEAD}-->"))
+            f"<!--epsiloneridani-rebase:v1 {HEAD}-->\n<!--epsiloneridani-deprecation:v1 {HEAD}-->"))
         self.assertFalse(deprecation_repair_finished([comment], HEAD))
         self.assertTrue(deprecation_repair_finished([comment], MAIN))
         self.assertFalse(deprecation_repair_finished([comment | {"user": dict(login="untrusted")}], MAIN))
-        ordinary = comment | {"body": comment["body"].split("\n<!--tauceti-deprecation:")[0]}
+        ordinary = comment | {"body": comment["body"].split("\n<!--epsiloneridani-deprecation:")[0]}
         self.assertFalse(deprecation_repair_finished([ordinary], MAIN))
-        current = dict(user=dict(login="tau-ceti-bors[bot]"), body=(
-            f"Merge-queue recovery for head `{MAIN[:7]}`: existing request.\n<!--tauceti-rebase:v1 {MAIN}-->"))
+        current = dict(user=dict(login="epsilon-eridani-bors[bot]"), body=(
+            f"Merge-queue recovery for head `{MAIN[:7]}`: existing request.\n<!--epsiloneridani-rebase:v1 {MAIN}-->"))
         self.assertFalse(deprecation_repair_finished([comment, current], MAIN))
 
     def test_existing_status_reconciliation_clears_only_after_stable_fresh_head_ci(self):
         sys.path.insert(0, str(SCRIPTS / "pr_status"))
         import readiness
         import labels
-        comment = dict(user=dict(login="tauceti-review-bot[bot]"), body=(
+        comment = dict(user=dict(login="epsiloneridani-review-bot[bot]"), body=(
             f"Merge-queue recovery for head `{HEAD[:7]}`: Mathlib dependency changed.\n\n"
-            f"<!--tauceti-rebase:v1 {HEAD}-->\n<!--tauceti-deprecation:v1 {HEAD}-->"))
+            f"<!--epsiloneridani-rebase:v1 {HEAD}-->\n<!--epsiloneridani-deprecation:v1 {HEAD}-->"))
         current = live() | {"number": 17, "head": {"sha": MAIN}, "labels": [{"name": "needs-rebase"}]}
         statuses = {k: "success" for k in ["build", "scope", "bump-guard"]}
         for change in ["none", "new-head", "hold", "red", "same-head"]:

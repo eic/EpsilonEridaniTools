@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tauceti_tools.assets.scripts import ci_report_assets as reports
+from epsiloneridani_tools.assets.scripts import ci_report_assets as reports
 
 
 class PublishedReportsTests(unittest.TestCase):
@@ -19,7 +19,7 @@ class PublishedReportsTests(unittest.TestCase):
                 path = f'/v1/ci/assets/{revision}/{name}'
                 assets[name] = {'url': path, 'revision': revision}
                 responses[path] = data
-        value = {'schema': 'tauceti-ci.manifest/v1', 'mode': 'live',
+        value = {'schema': 'epsiloneridani-ci.manifest/v1', 'mode': 'live',
                  'history': {'status': 'ready'}, 'assets': assets,
                  'groups': {group: {'status': 'updated'} for group in reports.GROUPS}}
         responses['/v1/ci/manifest.json'] = json.dumps(value).encode()

@@ -5,7 +5,7 @@ Mathlib manifest and toolchain. They contain no credentials or enabled optional 
 The configuration selects immutable commits from the published Tools, Review and Progress
 repositories.
 
-Copy these trees out of Tools. In `content/tauceti.toml`, replace `ExampleOrg`, `ExampleCeti`
+Copy these trees out of Tools. In `content/epsiloneridani.toml`, replace `ExampleOrg`, `ExampleCeti`
 and `ExampleMaintainer` with your actual repository/root/owner names. Rename the Lean roots,
 Lake package names and roadmap directories to match, or keep ExampleCeti for a throwaway run.
 Create the two repositories using the commands in the [manual](../../docs/project-setup.md#repositories),
@@ -15,10 +15,10 @@ does not authorize agents to invent a mathematical programme.
 From the content checkout, install the Tools commit selected in the configuration and run:
 
 ```sh
-tauceti-tools doctor --conf ./tauceti.toml
-tauceti-tools doctor --conf ./tauceti.toml --fix workflows
-tauceti-tools doctor --conf ./tauceti.toml --fix workflows --apply
-tauceti-tools doctor --conf ./tauceti.toml --fix roadmap.workflows --apply
+epsiloneridani-tools doctor --conf ./epsiloneridani.toml
+epsiloneridani-tools doctor --conf ./epsiloneridani.toml --fix workflows
+epsiloneridani-tools doctor --conf ./epsiloneridani.toml --fix workflows --apply
+epsiloneridani-tools doctor --conf ./epsiloneridani.toml --fix roadmap.workflows --apply
 ```
 
 Preview/inspect the generated workflow PRs, then merge them normally. Register the project-owned

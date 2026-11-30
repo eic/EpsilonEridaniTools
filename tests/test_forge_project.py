@@ -7,10 +7,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tauceti_tools.forge import GITHUB, AmbiguousWrite, ForgeError, Incomplete, Unsupported
-from tauceti_tools.forge_cli import _checkout_repository as checkout_repository
-from tauceti_tools.forge_cli import run
-from tauceti_tools.project import ConfigError, load, parse
+from epsiloneridani_tools.forge import GITHUB, AmbiguousWrite, ForgeError, Incomplete, Unsupported
+from epsiloneridani_tools.forge_cli import _checkout_repository as checkout_repository
+from epsiloneridani_tools.forge_cli import run
+from epsiloneridani_tools.project import ConfigError, load, parse
 
 CONFIG = """schema_version = 2
 [forges.source]
@@ -65,7 +65,7 @@ class ConfigurationTests(unittest.TestCase):
             ).encode()
         )
         self.assertEqual(project.upstreams[0]["repo"], "one/Dependency")
-        self.assertEqual(json.loads(project.environment()["TAUCETI_UPSTREAMS"])[0]["repo"], "one/Dependency")
+        self.assertEqual(json.loads(project.environment()["EPSILONERIDANI_UPSTREAMS"])[0]["repo"], "one/Dependency")
 
 
 class CommandTests(unittest.TestCase):
@@ -75,18 +75,18 @@ class CommandTests(unittest.TestCase):
         self.config = Path(self.temp.name) / "project.toml"
         self.config.write_text(CONFIG)
         routing = patch(
-            "tauceti_tools.forge_cli._checkout_repository",
+            "epsiloneridani_tools.forge_cli._checkout_repository",
             return_value=parse(CONFIG.encode()).repository_ref("content"),
         )
         routing.start()
         self.addCleanup(routing.stop)
 
     def test_foreign_origin_never_receives_token(self):
-        with patch("tauceti_tools.forge_cli.Forgejo") as client:
+        with patch("epsiloneridani_tools.forge_cli.Forgejo") as client:
             for origin in [None, "https://other.example.org", "http://127.0.0.1:1234"]:
-                env = {"TAUCETI_FORGEJO_TOKEN_FILE": "/private/token"}
+                env = {"EPSILONERIDANI_FORGEJO_TOKEN_FILE": "/private/token"}
                 if origin:
-                    env["TAUCETI_FORGEJO_ORIGIN"] = origin
+                    env["EPSILONERIDANI_FORGEJO_ORIGIN"] = origin
                 with self.subTest(origin=origin), self.assertRaises(ForgeError):
                     run(["--conf", str(self.config), "pr", "view", "12"], environment=env)
             client.assert_not_called()
@@ -95,26 +95,26 @@ class CommandTests(unittest.TestCase):
         self.config.write_text(
             CONFIG.replace('content = {forge="source", name="one/Project"}', 'content = "one/Project"')
         )
-        with patch("tauceti_tools.forge_cli._delegate", return_value=0) as delegate:
+        with patch("epsiloneridani_tools.forge_cli._delegate", return_value=0) as delegate:
             run(["--conf", str(self.config), "pr", "view", "12"], environment={})
         self.assertEqual(delegate.call_args.args[1], {})
 
     def test_attacker_config_cannot_select_a_credential_origin(self):
         self.config.write_text(CONFIG.replace("https://git.example.org", "http://127.0.0.1:2345"))
-        with patch("tauceti_tools.forge_cli.Forgejo") as client:
+        with patch("epsiloneridani_tools.forge_cli.Forgejo") as client:
             with self.assertRaises(ForgeError):
                 run(
                     ["--conf", str(self.config), "pr", "view", "12", "-R", "127.0.0.1:2345/one/Project"],
                     environment={
-                        "TAUCETI_FORGEJO_TOKEN_FILE": "/private/nonexistent-token",
-                        "TAUCETI_FORGEJO_ORIGIN": "http://127.0.0.1:2346",
+                        "EPSILONERIDANI_FORGEJO_TOKEN_FILE": "/private/nonexistent-token",
+                        "EPSILONERIDANI_FORGEJO_ORIGIN": "http://127.0.0.1:2346",
                     },
                 )
             client.assert_not_called()
 
     def test_enterprise_token_requires_trusted_origin(self):
         self.config.write_text(CONFIG.replace('kind = "forgejo"', 'kind = "github"'))
-        with patch("tauceti_tools.forge_cli._delegate") as delegated, self.assertRaises(ForgeError):
+        with patch("epsiloneridani_tools.forge_cli._delegate") as delegated, self.assertRaises(ForgeError):
             run(
                 ["--conf", str(self.config), "pr", "view", "12", "-R", "git.example.org/one/Project"],
                 environment={"GH_ENTERPRISE_TOKEN": "test-only-sentinel"},
@@ -132,14 +132,14 @@ class CommandTests(unittest.TestCase):
                 checkout_repository([ref])
 
     def test_missing_source_fields_are_unknown(self):
-        with patch("tauceti_tools.forge_cli.Forgejo") as client:
+        with patch("epsiloneridani_tools.forge_cli.Forgejo") as client:
             client.return_value.pull.return_value = {"number": 12}
             for field in ["isDraft", "state", "headRefOid", "author"]:
                 with self.subTest(field=field), self.assertRaises(Incomplete):
                     run(["--conf", str(self.config), "pr", "view", "12", "--json", field])
 
     def test_forgejo_view_json_projection(self):
-        with patch("tauceti_tools.forge_cli.Forgejo") as client, contextlib.redirect_stdout(io.StringIO()) as output:
+        with patch("epsiloneridani_tools.forge_cli.Forgejo") as client, contextlib.redirect_stdout(io.StringIO()) as output:
             client.return_value.pull.return_value = {
                 "number": 12,
                 "title": "Proof",
@@ -151,19 +151,19 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(json.loads(output.getvalue()), {"number": 12, "title": "Proof", "headRefOid": "a" * 40})
 
     def test_unsupported_mutation_does_not_delegate(self):
-        with patch("tauceti_tools.forge_cli._delegate") as delegate:
+        with patch("epsiloneridani_tools.forge_cli._delegate") as delegate:
             with self.assertRaises(Unsupported):
                 run(["--conf", str(self.config), "pr", "merge", "12"])
             delegate.assert_not_called()
 
     def test_unknown_json_field_is_not_fabricated(self):
-        with patch("tauceti_tools.forge_cli.Forgejo") as client:
+        with patch("epsiloneridani_tools.forge_cli.Forgejo") as client:
             client.return_value.pull.return_value = {"number": 12}
             with self.assertRaises(Unsupported):
                 run(["--conf", str(self.config), "pr", "view", "12", "--json", "inventedField"])
 
     def test_explicit_github_host_delegates_with_qualified_environment(self):
-        with patch("tauceti_tools.forge_cli._delegate", return_value=0) as delegate:
+        with patch("epsiloneridani_tools.forge_cli._delegate", return_value=0) as delegate:
             run(["--conf", str(self.config), "pr", "view", "12", "-R", "github.com/one/Project"])
         self.assertEqual(delegate.call_args.args[1]["GH_REPO"], "github.com/one/Project")
         self.assertEqual(delegate.call_args.args[1]["GH_HOST"], "github.com")
@@ -178,7 +178,7 @@ class CommandTests(unittest.TestCase):
             command.return_value.returncode = 0
             run(
                 ["--conf", str(self.config), "pr", "view", "12", "-R", "github.com/one/Project"],
-                environment={**os.environ, "TAUCETI_REAL_GH": "/usr/bin/real-gh"},
+                environment={**os.environ, "EPSILONERIDANI_REAL_GH": "/usr/bin/real-gh"},
             )
         self.assertEqual(
             command.call_args.args[0], ["/usr/bin/real-gh", "pr", "view", "12", "-R", "github.com/one/Project"]
@@ -203,7 +203,7 @@ class CommandTests(unittest.TestCase):
                         "-R",
                         "github.com/one/Project",
                     ],
-                    environment={**os.environ, "TAUCETI_REAL_GH": "/usr/bin/real-gh"},
+                    environment={**os.environ, "EPSILONERIDANI_REAL_GH": "/usr/bin/real-gh"},
                 )
                 self.assertEqual(
                     command.call_args.args[0],
@@ -228,12 +228,12 @@ class CommandTests(unittest.TestCase):
                     "-R",
                     "github.com/one/Project",
                 ],
-                environment={**os.environ, "TAUCETI_REAL_GH": "/usr/bin/real-gh"},
+                environment={**os.environ, "EPSILONERIDANI_REAL_GH": "/usr/bin/real-gh"},
             )
         self.assertIn("--conf=literal", command.call_args.args[0])
 
     def test_boolean_native_flags_cannot_bypass_mixed_origin_checks(self):
-        with patch("tauceti_tools.forge_cli._delegate") as delegated, self.assertRaises(Unsupported):
+        with patch("epsiloneridani_tools.forge_cli._delegate") as delegated, self.assertRaises(Unsupported):
             run(
                 ["--conf", str(self.config), "pr", "create", "-f", "-R", "git.example.org/one/Project"],
                 environment={"GH_ENTERPRISE_TOKEN": "test-only-sentinel"},
@@ -241,10 +241,10 @@ class CommandTests(unittest.TestCase):
         delegated.assert_not_called()
 
     def test_checkout_configuration_is_not_implicitly_trusted(self):
-        (Path(self.temp.name) / "tauceti.toml").write_text(CONFIG)
+        (Path(self.temp.name) / "epsiloneridani.toml").write_text(CONFIG)
         with (
-            patch("tauceti_tools.forge_cli.load") as loader,
-            patch("tauceti_tools.forge_cli._delegate", return_value=0) as delegated,
+            patch("epsiloneridani_tools.forge_cli.load") as loader,
+            patch("epsiloneridani_tools.forge_cli._delegate", return_value=0) as delegated,
         ):
             run(["pr", "view", "12", "-R", "one/Project"], environment={})
         loader.assert_not_called()
@@ -253,30 +253,30 @@ class CommandTests(unittest.TestCase):
     def test_inherited_snapshot_prevents_online_configuration_refetch(self):
         source = "https://configuration.example.invalid/project.toml"
         with (
-            patch("tauceti_tools.forge_cli.load", wraps=load) as loader,
-            patch("tauceti_tools.forge_cli.Forgejo") as client,
+            patch("epsiloneridani_tools.forge_cli.load", wraps=load) as loader,
+            patch("epsiloneridani_tools.forge_cli.Forgejo") as client,
             contextlib.redirect_stdout(io.StringIO()),
         ):
             client.return_value.pull.return_value = {"number": 12}
             run(
                 ["pr", "view", "12", "--json", "number"],
                 environment={
-                    "TAUCETI_CONF": source,
-                    "TAUCETI_CONF_SOURCE": source,
-                    "TAUCETI_CONF_SNAPSHOT": str(self.config),
+                    "EPSILONERIDANI_CONF": source,
+                    "EPSILONERIDANI_CONF_SOURCE": source,
+                    "EPSILONERIDANI_CONF_SNAPSHOT": str(self.config),
                 },
             )
         loader.assert_called_once_with(str(self.config))
 
     def test_list_passes_bounded_request_to_direct_reader(self):
-        with patch("tauceti_tools.forge_cli.Forgejo") as client, contextlib.redirect_stdout(io.StringIO()) as output:
+        with patch("epsiloneridani_tools.forge_cli.Forgejo") as client, contextlib.redirect_stdout(io.StringIO()) as output:
             client.return_value.pulls.return_value = [{"number": 3}, {"number": 2}]
             run(["--conf", str(self.config), "pr", "list", "--limit", "2", "--json", "number"])
         self.assertEqual(json.loads(output.getvalue()), [{"number": 3}, {"number": 2}])
         self.assertEqual(client.return_value.pulls.call_args.kwargs["limit"], 2)
 
     def test_merged_filter_is_forwarded_to_native_reader(self):
-        with patch("tauceti_tools.forge_cli.Forgejo") as client, contextlib.redirect_stdout(io.StringIO()) as output:
+        with patch("epsiloneridani_tools.forge_cli.Forgejo") as client, contextlib.redirect_stdout(io.StringIO()) as output:
             client.return_value.pulls.return_value = [
                 {"number": 3, "merged": True},
             ]
@@ -285,7 +285,7 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(client.return_value.pulls.call_args.kwargs["state"], "merged")
 
     def test_issue_filters_and_projection(self):
-        with patch("tauceti_tools.forge_cli.Forgejo") as client, contextlib.redirect_stdout(io.StringIO()) as output:
+        with patch("epsiloneridani_tools.forge_cli.Forgejo") as client, contextlib.redirect_stdout(io.StringIO()) as output:
             client.return_value.issues.return_value = [{"number": 3, "title": "Proof", "state": "open"}]
             run(
                 [
@@ -306,14 +306,14 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(client.return_value.issues.call_args.kwargs["author"], "operator")
 
     def test_me_author_uses_selected_forge_account(self):
-        with patch("tauceti_tools.forge_cli.Forgejo") as client, contextlib.redirect_stdout(io.StringIO()):
+        with patch("epsiloneridani_tools.forge_cli.Forgejo") as client, contextlib.redirect_stdout(io.StringIO()):
             client.return_value.current_user.return_value = {"id": 2, "login": "forgejo-operator"}
             client.return_value.pulls.return_value = []
             run(["--conf", str(self.config), "pr", "list", "-A", "@me", "--json", "number"])
         self.assertEqual(client.return_value.pulls.call_args.kwargs["author"], "forgejo-operator")
 
     def test_repository_positional_target_resolves_before_native_request(self):
-        with patch("tauceti_tools.forge_cli.Forgejo") as client, contextlib.redirect_stdout(io.StringIO()) as output:
+        with patch("epsiloneridani_tools.forge_cli.Forgejo") as client, contextlib.redirect_stdout(io.StringIO()) as output:
             client.return_value.repository.return_value = {"name": "Project", "default_branch": "main"}
             run(
                 [
@@ -331,33 +331,33 @@ class CommandTests(unittest.TestCase):
     def test_unsupported_commands_fail_before_credential_or_delegation(self):
         for command in [["issue", "create", "--editor"], ["pr", "merge", "3"], ["repo", "clone", "one/Project"]]:
             with (
-                patch("tauceti_tools.forge_cli._delegate") as delegate,
-                patch("tauceti_tools.forge_cli.Forgejo") as client,
+                patch("epsiloneridani_tools.forge_cli._delegate") as delegate,
+                patch("epsiloneridani_tools.forge_cli.Forgejo") as client,
             ):
                 with self.assertRaises(Unsupported):
-                    run(["--conf", str(self.config), *command], environment={"TAUCETI_FORGEJO_TOKEN_FILE": "/missing"})
+                    run(["--conf", str(self.config), *command], environment={"EPSILONERIDANI_FORGEJO_TOKEN_FILE": "/missing"})
                 delegate.assert_not_called()
                 client.assert_not_called()
 
     def test_supported_mutations_still_require_credential_origin(self):
-        with patch("tauceti_tools.forge_cli.Forgejo") as client, self.assertRaises(ForgeError):
+        with patch("epsiloneridani_tools.forge_cli.Forgejo") as client, self.assertRaises(ForgeError):
             run(
                 ["--conf", str(self.config), "issue", "create", "-t", "Title", "-b", "body"],
-                environment={"TAUCETI_FORGEJO_TOKEN_FILE": "/missing"},
+                environment={"EPSILONERIDANI_FORGEJO_TOKEN_FILE": "/missing"},
             )
         client.assert_not_called()
 
     def test_mixed_github_comment_preserves_flag_like_body_and_native_argv(self):
         argv = ["issue", "comment", "12", "--body", "-R", "--repo", "github.com/one/Project"]
-        with patch("tauceti_tools.forge_cli._delegate", return_value=0) as delegate:
+        with patch("epsiloneridani_tools.forge_cli._delegate", return_value=0) as delegate:
             run(["--conf", str(self.config), *argv], environment={})
         self.assertEqual(delegate.call_args.args[0], argv)
         self.assertEqual(delegate.call_args.args[1]["GH_HOST"], "github.com")
 
     def test_auth_hostname_has_authority_over_repository_environment(self):
         with (
-            patch("tauceti_tools.forge_cli.Forgejo") as client,
-            patch("tauceti_tools.forge_cli._delegate") as delegate,
+            patch("epsiloneridani_tools.forge_cli.Forgejo") as client,
+            patch("epsiloneridani_tools.forge_cli._delegate") as delegate,
             contextlib.redirect_stdout(io.StringIO()),
         ):
             client.return_value.current_user.return_value = {"id": 2, "login": "native-user"}
@@ -369,7 +369,7 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(client.call_args.args[0].url, "https://git.example.org")
 
     def test_api_explicit_hostname_overrides_ambiguous_repo_context(self):
-        with patch("tauceti_tools.forge_cli.Forgejo") as client, contextlib.redirect_stdout(io.StringIO()):
+        with patch("epsiloneridani_tools.forge_cli.Forgejo") as client, contextlib.redirect_stdout(io.StringIO()):
             client.return_value.forge = parse(CONFIG.encode()).repository_ref("content").forge
             client.return_value.max_bytes = 16 * 1024 * 1024
             client.return_value.request.return_value = {"id": 2, "full_name": "one/Project"}
@@ -383,8 +383,8 @@ class CommandTests(unittest.TestCase):
         for name in ["one/Project", "one/Roadmap"]:
             with (
                 self.subTest(name=name),
-                patch("tauceti_tools.forge_cli.Forgejo") as client,
-                patch("tauceti_tools.forge_cli._delegate") as delegate,
+                patch("epsiloneridani_tools.forge_cli.Forgejo") as client,
+                patch("epsiloneridani_tools.forge_cli._delegate") as delegate,
                 contextlib.redirect_stdout(io.StringIO()),
             ):
                 client.return_value.forge = parse(CONFIG.encode()).repository_ref("content").forge
@@ -400,7 +400,7 @@ class CommandTests(unittest.TestCase):
     def test_github_api_keeps_the_callers_field_placeholder_context(self):
         env = {"GH_REPO": "github.com/different/Repository"}
         argv = ["api", "graphql", "--hostname", "github.com", "-F", "owner={owner}", "-f", "query=query{viewer{login}}"]
-        with patch("tauceti_tools.forge_cli._delegate", return_value=0) as delegate:
+        with patch("epsiloneridani_tools.forge_cli._delegate", return_value=0) as delegate:
             run(["--conf", str(self.config), *argv], environment=env)
         self.assertEqual(delegate.call_args.args[0], argv)
         self.assertEqual(delegate.call_args.args[1]["GH_REPO"], env["GH_REPO"])
@@ -408,8 +408,8 @@ class CommandTests(unittest.TestCase):
     def test_github_api_mutation_delegates_original_payload(self):
         argv = ["api", "repos/one/Roadmap/issues", "-X", "POST", "-f", "body=--hostname=git.example.org"]
         with (
-            patch("tauceti_tools.forge_cli._delegate", return_value=0) as delegate,
-            patch("tauceti_tools.forge_cli.Forgejo") as client,
+            patch("epsiloneridani_tools.forge_cli._delegate", return_value=0) as delegate,
+            patch("epsiloneridani_tools.forge_cli.Forgejo") as client,
         ):
             self.assertEqual(run(["--conf", str(self.config), *argv], environment={}), 0)
         self.assertEqual(delegate.call_args.args[0], argv)
@@ -418,8 +418,8 @@ class CommandTests(unittest.TestCase):
 
     def test_api_unknown_paths_headers_and_writes_never_open_credentials(self):
         env = {
-            "TAUCETI_FORGEJO_TOKEN_FILE": "/private/does-not-exist",
-            "TAUCETI_FORGEJO_ORIGIN": "https://git.example.org",
+            "EPSILONERIDANI_FORGEJO_TOKEN_FILE": "/private/does-not-exist",
+            "EPSILONERIDANI_FORGEJO_ORIGIN": "https://git.example.org",
         }
         for args in [
             ["user", "-X", "POST"],
@@ -429,7 +429,7 @@ class CommandTests(unittest.TestCase):
         ]:
             with (
                 self.subTest(args=args),
-                patch("tauceti_tools.forge_cli.Forgejo") as client,
+                patch("epsiloneridani_tools.forge_cli.Forgejo") as client,
                 self.assertRaises(Unsupported),
             ):
                 run(["--conf", str(self.config), "api", *args], environment=env)
@@ -437,8 +437,8 @@ class CommandTests(unittest.TestCase):
 
     def test_api_absolute_url_cannot_choose_a_fallback_host(self):
         with (
-            patch("tauceti_tools.forge_cli._delegate") as delegate,
-            patch("tauceti_tools.forge_cli.Forgejo") as client,
+            patch("epsiloneridani_tools.forge_cli._delegate") as delegate,
+            patch("epsiloneridani_tools.forge_cli.Forgejo") as client,
             self.assertRaises(Unsupported),
         ):
             run(["--conf", str(self.config), "api", "https://attacker.example/repos/one/Roadmap"], environment={})
@@ -446,28 +446,28 @@ class CommandTests(unittest.TestCase):
         client.assert_not_called()
 
     def test_ambiguous_write_has_distinct_exit_status_and_stderr_marker(self):
-        from tauceti_tools.forge_cli import main
+        from epsiloneridani_tools.forge_cli import main
 
         stderr = io.StringIO()
         with (
-            patch("tauceti_tools.forge_cli.run", side_effect=AmbiguousWrite("POST may have applied")),
+            patch("epsiloneridani_tools.forge_cli.run", side_effect=AmbiguousWrite("POST may have applied")),
             contextlib.redirect_stderr(stderr),
         ):
             self.assertEqual(main(), 2)
         self.assertTrue(stderr.getvalue().startswith("gh: ambiguous-write:"))
 
     def test_unconfigured_bare_repository_is_rejected_before_credentials(self):
-        with patch("tauceti_tools.forge_cli.Forgejo") as client, self.assertRaises(Unsupported):
+        with patch("epsiloneridani_tools.forge_cli.Forgejo") as client, self.assertRaises(Unsupported):
             run(["--conf", str(self.config), "issue", "create", "-t", "Title", "-R", "unknown/repo"], environment={})
         client.assert_not_called()
 
     def test_ci_repository_is_included_in_host_ambiguity(self):
-        with patch("tauceti_tools.forge_cli.Forgejo") as client, self.assertRaisesRegex(Unsupported, "ambiguous"):
+        with patch("epsiloneridani_tools.forge_cli.Forgejo") as client, self.assertRaisesRegex(Unsupported, "ambiguous"):
             run(["--conf", str(self.config), "pr", "view", "12", "-R", "one/Project"], environment={})
         client.assert_not_called()
 
     def test_jq_option_payload_rejected_before_credentials(self):
-        with patch("tauceti_tools.forge_cli.Forgejo") as client, self.assertRaises(Unsupported):
+        with patch("epsiloneridani_tools.forge_cli.Forgejo") as client, self.assertRaises(Unsupported):
             run(
                 ["--conf", str(self.config), "pr", "view", "12", "-R", "git.example.org/one/Project", "--jq", "-n"],
                 environment={},
@@ -475,7 +475,7 @@ class CommandTests(unittest.TestCase):
         client.assert_not_called()
 
     def test_configured_host_allows_qualified_fork_without_extra_config(self):
-        with patch("tauceti_tools.forge_cli.Forgejo") as client, contextlib.redirect_stdout(io.StringIO()):
+        with patch("epsiloneridani_tools.forge_cli.Forgejo") as client, contextlib.redirect_stdout(io.StringIO()):
             client.return_value.pull.return_value = {"number": 12, "title": "Fork proof"}
             run(
                 [
@@ -494,7 +494,7 @@ class CommandTests(unittest.TestCase):
 
     def test_invalid_read_arguments_fail_before_routing(self):
         for command in [["pr", "list", "-l", "bug,"], ["pr", "list", "--search", "anything"], ["pr", "view", "1_2"]]:
-            with patch("tauceti_tools.forge_cli.Forgejo") as client, self.assertRaises((Unsupported, ValueError)):
+            with patch("epsiloneridani_tools.forge_cli.Forgejo") as client, self.assertRaises((Unsupported, ValueError)):
                 run(["--conf", str(self.config), *command])
             client.assert_not_called()
 

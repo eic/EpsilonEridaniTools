@@ -6,10 +6,10 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from tauceti_tools.forge import Forge, ForgeError, Incomplete, RepositoryRef, Unsupported
-from tauceti_tools.forge_api import execute, plan
-from tauceti_tools.forge_cli import run
-from tauceti_tools.forge_command import parse_command
+from epsiloneridani_tools.forge import Forge, ForgeError, Incomplete, RepositoryRef, Unsupported
+from epsiloneridani_tools.forge_api import execute, plan
+from epsiloneridani_tools.forge_cli import run
+from epsiloneridani_tools.forge_command import parse_command
 
 
 class SourceRestReads(unittest.TestCase):
@@ -119,10 +119,10 @@ class SourceRestReads(unittest.TestCase):
 
     def test_zero_stats_reuse_verified_reconstruction_and_propagate_missing_proof(self):
         self.pull.update(changed_files=0, additions=0, deletions=0)
-        with patch("tauceti_tools.forge_rest_read.ForgejoReader._hydrate", side_effect=Incomplete("unbound diff")):
+        with patch("epsiloneridani_tools.forge_rest_read.ForgejoReader._hydrate", side_effect=Incomplete("unbound diff")):
             with self.assertRaisesRegex(Incomplete, "unbound diff"):
                 self.read("pulls/12")
-        with patch("tauceti_tools.forge_rest_read.ForgejoReader._hydrate", return_value={
+        with patch("epsiloneridani_tools.forge_rest_read.ForgejoReader._hydrate", return_value={
             "headRefOid": "a" * 40, "changedFiles": 1, "additions": 2, "deletions": 0,
         }):
             row = self.read("pulls/12")
@@ -276,11 +276,11 @@ roadmap={forge="source",name="one/roadmap"}
 ''')
             for args in [["repos/one/project/pulls/12", "--include"], ["repos/one/project/issues/12/comments?since=2026-01-01"],
                          ["repos/one/project/pulls/12/reviews", "-X", "POST"]]:
-                with (self.subTest(args=args), patch("tauceti_tools.forge_cli.Forgejo") as client,
-                      patch("tauceti_tools.forge_cli._delegate") as delegate, self.assertRaises(Unsupported)):
+                with (self.subTest(args=args), patch("epsiloneridani_tools.forge_cli.Forgejo") as client,
+                      patch("epsiloneridani_tools.forge_cli._delegate") as delegate, self.assertRaises(Unsupported)):
                     run(["--conf", str(config), "api", "--hostname", "git.example.org", *args], environment={
-                        "TAUCETI_FORGEJO_TOKEN_FILE": str(Path(root) / "must-not-open-token"),
-                        "TAUCETI_FORGEJO_ORIGIN": "https://git.example.org",
+                        "EPSILONERIDANI_FORGEJO_TOKEN_FILE": str(Path(root) / "must-not-open-token"),
+                        "EPSILONERIDANI_FORGEJO_ORIGIN": "https://git.example.org",
                     })
                 client.assert_not_called()
                 delegate.assert_not_called()

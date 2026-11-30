@@ -19,7 +19,7 @@ async function ingest(id,event,payload,received=Date.now()) {
   return namespace.get(namespace.idFromName('10')).fetch('https://internal/event',{method:'POST',body:JSON.stringify({key,delivery:id,event,repository:'org/repo',received})});
 }
 test('public health does not expose internal quota or secrets',async()=>{
-  const r=await request('/healthz'); assert.equal(r.status,200); assert.deepEqual(await r.json(),{service:'tauceti-github-state',version:1});
+  const r=await request('/healthz'); assert.equal(r.status,200); assert.deepEqual(await r.json(),{service:'epsiloneridani-github-state',version:1});
   assert.equal((await request('/v1/health?repository=org/repo')).status,401);
 });
 test('published public mirror queries need no token and never unlock private or administrative APIs',async()=>{
@@ -134,7 +134,7 @@ test('GET and batch queries retain unquoted IDs beyond the JavaScript safe range
 });
 
 test('coordination adoption deduplicates webhook redelivery and survives deletion',async()=>{
- const at=new Date().toISOString(),c={id:990123,body:'<!--tauceti-review-in-progress '+JSON.stringify({schema:'tauceti-review-in-progress/v1',coordination_protocol:'git+comment/v1',git_claim:true})+'-->',created_at:at,updated_at:at,user:{login:'reviewer'}};
+ const at=new Date().toISOString(),c={id:990123,body:'<!--epsiloneridani-review-in-progress '+JSON.stringify({schema:'epsiloneridani-review-in-progress/v1',coordination_protocol:'git+comment/v1',git_claim:true})+'-->',created_at:at,updated_at:at,user:{login:'reviewer'}};
  const created={...body(),action:'created',issue:{number:7},comment:c};
  assert.equal((await ingest('coordination-created','issue_comment',created)).status,200);
  assert.equal((await ingest('coordination-created','issue_comment',created)).status,200);

@@ -42,7 +42,7 @@ test('an interrupted publication cannot acknowledge or expose an overlapping SQL
 
 test('slow Bors receipt reads do not hold the repository transaction or input gate',async()=>{
  let release,entered;const gate=new Promise(r=>release=r),ready=new Promise(r=>entered=r);
- const mf=await runtime(async(req,url)=>{assert.equal(url.hostname,'bors.test');entered();await gate;return Response.json({schema:'tauceti-bors.candidates/v1',repo:repository.name,base:'main',timestamp_unit:'unix_microseconds',candidates:[]});},{ALLOWED_REPOSITORIES:JSON.stringify([{...repository,bors_receipts_url:'https://bors.test/receipts'}])},{repositoryAlarms:false});
+ const mf=await runtime(async(req,url)=>{assert.equal(url.hostname,'bors.test');entered();await gate;return Response.json({schema:'epsiloneridani-bors.candidates/v1',repo:repository.name,base:'main',timestamp_unit:'unix_microseconds',candidates:[]});},{ALLOWED_REPOSITORIES:JSON.stringify([{...repository,bors_receipts_url:'https://bors.test/receipts'}])},{repositoryAlarms:false});
  let timer,refreshing,event;
  try{
   const ns=await mf.getDurableObjectNamespace('REPOSITORIES'),stub=ns.get(ns.idFromName(repository.id)),archive=await mf.getR2Bucket('ARCHIVE');
@@ -71,9 +71,9 @@ test('public query responses expose repository handling and dispatch wait timing
  const mf=await runtime(async()=>{throw Error('unexpected upstream request');},{},{repositoryAlarms:false});
  try{
   const response=await mf.dispatchFetch('https://state/v1/query?repository=org/repo&operation=files&args=%7B%22number%22%3A7%7D',{headers:{Authorization:'Bearer client'}});
-  assert.ok(response.headers.has('X-TauCeti-Query-Ms'));
-  assert.ok(response.headers.has('X-TauCeti-Input-Wait-Ms'));
-  assert.ok(Number(response.headers.get('X-TauCeti-Query-Ms'))>=0);
-  assert.ok(Number(response.headers.get('X-TauCeti-Input-Wait-Ms'))>=0);
+  assert.ok(response.headers.has('X-EpsilonEridani-Query-Ms'));
+  assert.ok(response.headers.has('X-EpsilonEridani-Input-Wait-Ms'));
+  assert.ok(Number(response.headers.get('X-EpsilonEridani-Query-Ms'))>=0);
+  assert.ok(Number(response.headers.get('X-EpsilonEridani-Input-Wait-Ms'))>=0);
  }finally{await mf.dispose();}
 });

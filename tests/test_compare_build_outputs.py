@@ -19,7 +19,7 @@ import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "tauceti_tools/assets/scripts/compare-build-outputs.py"
+SCRIPT = ROOT / "epsiloneridani_tools/assets/scripts/compare-build-outputs.py"
 FIXTURE = ROOT / "tests/fixtures/olean-private"
 spec = importlib.util.spec_from_file_location("compare_build_outputs", SCRIPT)
 cbo = importlib.util.module_from_spec(spec)

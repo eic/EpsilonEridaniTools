@@ -14,7 +14,7 @@ from pathlib import Path
 
 import yaml
 
-SCRIPTS = Path(__file__).resolve().parents[1] / 'tauceti_tools/assets/scripts'
+SCRIPTS = Path(__file__).resolve().parents[1] / 'epsiloneridani_tools/assets/scripts'
 WORKFLOW = Path(__file__).resolve().parents[1] / '.github/workflows/pr-build.yml'
 MODULES = ['A', 'B', 'C']
 
@@ -31,7 +31,7 @@ LAKE = textwrap.dedent('''\
         for path in pathlib.Path(top).rglob('*'):
             try:
                 if path.name in ('modules.txt', 'lint-modules.txt'):
-                    path.write_text('TauCeti.A\\n')
+                    path.write_text('EpsilonEridani.A\\n')
                 elif path.suffix == '.lean':
                     path.write_text('-- emptied\\n')
             except OSError:
@@ -48,7 +48,7 @@ DRIVER = textwrap.dedent('''\
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     tag, marker, modules, *linters = args
     pathlib.Path(os.environ['LINTED']).write_text(pathlib.Path(modules).read_text())
-    print(f'-- Found 0 errors in 1 declarations (plus 0 automatically generated ones) in TauCeti with {len(linters)} linters')
+    print(f'-- Found 0 errors in 1 declarations (plus 0 automatically generated ones) in EpsilonEridani with {len(linters)} linters')
     print(pathlib.Path(marker).read_text().strip())
     ''')
 
@@ -58,10 +58,10 @@ class SealedInputs(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = root = Path(temporary.name)
-        (root / 'pr/TauCeti').mkdir(parents=True)
+        (root / 'pr/EpsilonEridani').mkdir(parents=True)
         (root / 'pr/.lake/tmp').mkdir(parents=True)
         for module in MODULES:
-            (root / f'pr/TauCeti/{module}.lean').write_text('theorem t : True := trivial\n')
+            (root / f'pr/EpsilonEridani/{module}.lean').write_text('theorem t : True := trivial\n')
         trusted = root / 'trusted'
         trusted.mkdir()
         for name in ('lint-env.sh', 'source-modules.sh', 'lint_env_locations.py'):
@@ -75,7 +75,7 @@ class SealedInputs(unittest.TestCase):
             path.write_text(f'#!{sys.executable}\n' + text)
             path.chmod(0o755)
         self.env = {**os.environ, 'PATH': f"{root / 'bin'}:{os.environ['PATH']}",
-                    'TAUCETI_PROJECT_ROOT': str(root / 'pr'), 'TAUCETI_TRUSTED_SCRIPTS': str(trusted),
+                    'EPSILONERIDANI_PROJECT_ROOT': str(root / 'pr'), 'EPSILONERIDANI_TRUSTED_SCRIPTS': str(trusted),
                     'TMPDIR': str(root / 'pr/.lake/tmp'), 'LINT_ONLY_MODULES': '',
                     'LINT_CHANGED_ONLY': '0', 'LINT_ENV_INPUTS': '', 'WATCHDOG_TOOLCHAIN': '',
                     'LINT_DRIVER_EXE': str(root / 'drivers/lint-env-driver'),
@@ -99,7 +99,7 @@ class SealedInputs(unittest.TestCase):
         # Generated under the candidate-writable $TMPDIR, the scan's rewrite shrinks the lint.
         result = self.lint()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(self.linted(), ['TauCeti.A'])
+        self.assertEqual(self.linted(), ['EpsilonEridani.A'])
 
     def test_a_candidate_rewrite_cannot_shrink_sealed_coverage(self):
         inputs = self.prepare()
@@ -108,7 +108,7 @@ class SealedInputs(unittest.TestCase):
         result = self.lint(LINT_ENV_INPUTS=str(inputs), WATCHDOG_TOOLCHAIN=watchdog)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('LINT-ENV: PASS', result.stdout)
-        self.assertEqual(self.linted(), [f'TauCeti.{m}' for m in MODULES])
+        self.assertEqual(self.linted(), [f'EpsilonEridani.{m}' for m in MODULES])
         self.assertEqual((inputs / 'DocScanDriver.lean').read_text(), source)
         self.assertEqual((self.root / 'scanned.lean').read_text(), source)
         self.assertIn('linted 3 modules', result.stdout)
@@ -116,12 +116,12 @@ class SealedInputs(unittest.TestCase):
     def test_scoped_lists_are_sealed_too(self):
         scope = self.root / 'host/scope.txt'
         scope.parent.mkdir()
-        scope.write_text('TauCeti.B\nTauCeti.C\n')
+        scope.write_text('EpsilonEridani.B\nEpsilonEridani.C\n')
         env = {'LINT_ONLY_MODULES': str(scope), 'LINT_CHANGED_ONLY': '1'}
         inputs = self.prepare(**env)
         result = self.lint(LINT_ENV_INPUTS=str(inputs), WATCHDOG_TOOLCHAIN=str(self.root / 'watchdog'), **env)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(self.linted(), ['TauCeti.B', 'TauCeti.C'])
+        self.assertEqual(self.linted(), ['EpsilonEridani.B', 'EpsilonEridani.C'])
 
     def test_the_sandbox_requires_sealed_inputs(self):
         result = self.lint(WATCHDOG_TOOLCHAIN=str(self.root / 'watchdog'))
@@ -132,7 +132,7 @@ class SealedInputs(unittest.TestCase):
     def test_unusable_sealed_inputs_fail_before_candidate_code(self):
         inputs = self.prepare()
         scope = self.root / 'host/scope.txt'
-        scope.write_text('TauCeti.B\n')
+        scope.write_text('EpsilonEridani.B\n')
         writable = self.root / 'pr/.lake/tmp/inputs'
         subprocess.run(['cp', '-r', str(inputs), str(writable)], check=True)
         subprocess.run(['chmod', '-R', 'u+w', str(writable)], check=True)
@@ -148,7 +148,7 @@ class SealedInputs(unittest.TestCase):
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertIn(message, result.stdout)
                 self.assertFalse((self.root / 'scanned.lean').exists())
-        (self.root / 'pr/TauCeti/D.lean').write_text('theorem d : True := trivial\n')
+        (self.root / 'pr/EpsilonEridani/D.lean').write_text('theorem d : True := trivial\n')
         result = self.lint(LINT_ENV_INPUTS=str(inputs))
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn('lists other modules', result.stdout)

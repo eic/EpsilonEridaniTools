@@ -9,8 +9,8 @@ import threading
 import unittest
 from pathlib import Path
 
-from tauceti_tools.forge import Forge
-from tauceti_tools.git_credentials import scoped_git_environment
+from epsiloneridani_tools.forge import Forge
+from epsiloneridani_tools.git_credentials import scoped_git_environment
 
 
 class CredentialFile(unittest.TestCase):
@@ -70,7 +70,7 @@ class CredentialFile(unittest.TestCase):
             self.assertNotIn("fixture-secret", values)
             self.assertNotIn(base64.b64encode(b"x-access-token:fixture-secret").decode(), values)
             self.assertNotIn(".extraheader", values)
-            shadow = root / "tauceti_tools"
+            shadow = root / "epsiloneridani_tools"
             shadow.mkdir()
             (shadow / "__init__.py").write_text("raise RuntimeError('untrusted checkout package executed')")
             for host, success in [

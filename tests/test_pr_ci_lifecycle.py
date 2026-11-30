@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "tauceti_tools/assets/scripts"))
+sys.path.insert(0, str(Path(__file__).parents[1] / "epsiloneridani_tools/assets/scripts"))
 import pr_ci_lifecycle as lifecycle
 from github_api import APIError
 
@@ -228,7 +228,7 @@ class LifecycleTests(unittest.TestCase):
     def test_standalone_recovery_checkout_contains_its_policy_and_exports_package_root(self):
         root = Path(__file__).parents[1]
         workflow = (root / ".github/workflows/retry-ci-status.yml").read_text()
-        self.assertIn("sparse-checkout: tauceti_tools\n", workflow)
+        self.assertIn("sparse-checkout: epsiloneridani_tools\n", workflow)
         self.assertIn("PYTHONPATH: ${{ github.workspace }}", workflow)
         import os
         import subprocess
@@ -236,7 +236,7 @@ class LifecycleTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as cwd:
             result = subprocess.run(
-                [sys.executable, str(root / "tauceti_tools/assets/scripts/ci_recovery.py"), "--help"],
+                [sys.executable, str(root / "epsiloneridani_tools/assets/scripts/ci_recovery.py"), "--help"],
                 cwd=cwd,
                 env={**os.environ, "PYTHONPATH": str(root)},
                 capture_output=True,

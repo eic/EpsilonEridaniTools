@@ -11,8 +11,8 @@ from unittest.mock import patch
 
 import yaml
 
-from tauceti_tools import ci_candidate as cc
-from tauceti_tools import ci_mirror_workflow as mirror
+from epsiloneridani_tools import ci_candidate as cc
+from epsiloneridani_tools import ci_mirror_workflow as mirror
 from tests.test_ci_candidate import policy
 from tests.test_ci_candidate_workflow import CONFIG as CANDIDATE_CONFIG
 
@@ -70,13 +70,13 @@ class MirrorWorkflow(unittest.TestCase):
 
     def test_qualified_source_and_cache_execution_remain_distinct(self):
         env, record = self.bootstrap()
-        self.assertEqual(json.loads(env["TAUCETI_SOURCE_REPOSITORY"]), self.policy.source.record())
-        self.assertEqual(json.loads(env["TAUCETI_CI_EXECUTION_REPOSITORY"]), self.policy.execution.record())
-        self.assertEqual(env["TAUCETI_CACHE_REPOSITORY"], "team/Execution")
-        self.assertEqual(env["TAUCETI_REPO"], "qualified-only:unavailable")
-        self.assertEqual(env["TAUCETI_SOURCE_CANDIDATE"], "false")
-        self.assertEqual(env["TAUCETI_SOURCE_MIRROR"], "true")
-        self.assertEqual(env["TAUCETI_GITHUB_STATE_URL"], "")
+        self.assertEqual(json.loads(env["EPSILONERIDANI_SOURCE_REPOSITORY"]), self.policy.source.record())
+        self.assertEqual(json.loads(env["EPSILONERIDANI_CI_EXECUTION_REPOSITORY"]), self.policy.execution.record())
+        self.assertEqual(env["EPSILONERIDANI_CACHE_REPOSITORY"], "team/Execution")
+        self.assertEqual(env["EPSILONERIDANI_REPO"], "qualified-only:unavailable")
+        self.assertEqual(env["EPSILONERIDANI_SOURCE_CANDIDATE"], "false")
+        self.assertEqual(env["EPSILONERIDANI_SOURCE_MIRROR"], "true")
+        self.assertEqual(env["EPSILONERIDANI_GITHUB_STATE_URL"], "")
         self.assertEqual(record["revision"], "b" * 40)
         self.assertEqual(record["schema"], mirror.SCHEMA)
         with self.assertRaises(ValueError):
@@ -110,7 +110,7 @@ class MirrorWorkflow(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 self.bootstrap({**self.context, key: value})
         self.assertEqual(self.client.calls, [])
-        with patch.dict("os.environ", {"TAUCETI_SOURCE_CANDIDATE": "true"}), self.assertRaises(ValueError):
+        with patch.dict("os.environ", {"EPSILONERIDANI_SOURCE_CANDIDATE": "true"}), self.assertRaises(ValueError):
             self.bootstrap()
 
     def test_nightly_audit_requires_the_same_exact_main_identity(self):
@@ -123,7 +123,7 @@ class MirrorWorkflow(unittest.TestCase):
         self.assertEqual(record["workflow_ref"], nightly["workflow_ref"])
         self.assertEqual(record["source"], self.policy.source.record())
         self.assertEqual(record["revision"], nightly["sha"])
-        self.assertEqual(env["TAUCETI_SOURCE_MIRROR"], "true")
+        self.assertEqual(env["EPSILONERIDANI_SOURCE_MIRROR"], "true")
         for key, value in (
             ("repository_id", "99"),
             ("ref", "refs/heads/proposal"),
@@ -230,7 +230,7 @@ class MirrorWorkflow(unittest.TestCase):
                 self.assertEqual(output.read_text(), "enabled=" + required + "\n")
 
     def test_composite_action_loads_and_supplies_explicit_mode_inputs(self):
-        from tauceti_tools.templates import ASSETS
+        from epsiloneridani_tools.templates import ASSETS
 
         action = yaml.safe_load((ASSETS.parent.parent / ".github/actions/setup/action.yml").read_text())
         step = next(item for item in action["runs"]["steps"] if "ACTION_PATH" in item.get("env", {}))
@@ -249,7 +249,7 @@ class MirrorWorkflow(unittest.TestCase):
         subprocess.run(["bash", "-n"], input=compiler["run"], text=True, check=True)
 
     def test_composite_action_installs_a_c_compiler_only_when_missing(self):
-        from tauceti_tools.templates import ASSETS
+        from epsiloneridani_tools.templates import ASSETS
 
         action = yaml.safe_load((ASSETS.parent.parent / ".github/actions/setup/action.yml").read_text())
         script = next(item for item in action["runs"]["steps"] if item.get("name") == "Ensure a system C compiler")["run"]
@@ -314,7 +314,7 @@ class MirrorWorkflow(unittest.TestCase):
             build = by_name["Build the API documentation (doc-gen4)"]
             self.assertEqual(build["env"]["DISABLE_EQUATIONS"], "1")
             self.assertNotIn("LEAN_NUM_THREADS", build["env"])
-            self.assertIn("lake build TauCetiDocs:docs", build["run"])
+            self.assertIn("lake build EpsilonEridaniDocs:docs", build["run"])
             restore = by_name["Restore the doc-gen4 build state"]["with"]
             save = by_name["Save the doc-gen4 build state"]["with"]
             self.assertEqual(restore["key"], save["key"])

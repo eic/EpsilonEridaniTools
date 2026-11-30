@@ -3,9 +3,9 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from tauceti_tools.forge import Forge, Incomplete, RepositoryRef
-from tauceti_tools.forge_command import parse_command
-from tauceti_tools.forge_commands import execute, exit_status
+from epsiloneridani_tools.forge import Forge, Incomplete, RepositoryRef
+from epsiloneridani_tools.forge_command import parse_command
+from epsiloneridani_tools.forge_commands import execute, exit_status
 
 
 class WorkerCommands(unittest.TestCase):
@@ -15,7 +15,7 @@ class WorkerCommands(unittest.TestCase):
 
     def run_command(self, args, read):
         command = parse_command(["pr", *args, "-R", "git.example.org/team/project"])
-        with patch("tauceti_tools.forge_commands.ForgejoReader") as cls:
+        with patch("epsiloneridani_tools.forge_commands.ForgejoReader") as cls:
             cls.return_value.pull.side_effect = read
             value, json_output = execute(command, self.repo, self.api)
         return command, value, json_output
@@ -28,7 +28,7 @@ class WorkerCommands(unittest.TestCase):
         self.assertFalse(json_output)
         self.api.pull_diff.assert_called_once_with(self.repo, 12)
         self.api.pull.return_value = dict(merge_base="b" * 40)
-        with patch("tauceti_tools.git_inputs.changed_paths", return_value=["A.lean", "B.lean"]):
+        with patch("epsiloneridani_tools.git_inputs.changed_paths", return_value=["A.lean", "B.lean"]):
             _, names, _ = self.run_command(["diff", "12", "--name-only"], [comparison, comparison])
         self.assertEqual(names, "A.lean\nB.lean\n")
         with self.assertRaises(Incomplete):

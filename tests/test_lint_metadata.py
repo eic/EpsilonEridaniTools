@@ -11,7 +11,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = tempfile.TemporaryDirectory(prefix="installed-lint-scope-")
 project = Path(FIXTURE.name)
-shutil.copytree(ROOT / "tauceti_tools/assets/scripts", project / "scripts")
+shutil.copytree(ROOT / "epsiloneridani_tools/assets/scripts", project / "scripts")
 (project / ".github/workflows").mkdir(parents=True)
 shutil.copyfile(ROOT / ".github/workflows/pr-build.yml",
                 project / ".github/workflows/pr-build.yml")

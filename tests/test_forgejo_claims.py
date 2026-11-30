@@ -17,10 +17,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from tauceti_tools.ci_candidate import RepositoryIdentity
-from tauceti_tools.claims import ForgejoGitClaim, qualified_claim_key, script_path
-from tauceti_tools.forge import Forge, ForgeError, RepositoryRef
-from tauceti_tools.git_credentials import scoped_git_environment
+from epsiloneridani_tools.ci_candidate import RepositoryIdentity
+from epsiloneridani_tools.claims import ForgejoGitClaim, qualified_claim_key, script_path
+from epsiloneridani_tools.forge import Forge, ForgeError, RepositoryRef
+from epsiloneridani_tools.git_credentials import scoped_git_environment
 
 
 class NativeClaims(unittest.TestCase):
@@ -66,16 +66,16 @@ class NativeClaims(unittest.TestCase):
     def test_native_commands_use_the_pinned_helper_and_clean_credential_environment(self):
         with patch.dict(
             os.environ,
-            TAUCETI_CLAIM_SH="/candidate/helper",
+            EPSILONERIDANI_CLAIM_SH="/candidate/helper",
             GH_TOKEN="other-secret",
             GIT_TRACE="1",
-            TAUCETI_QUALIFIED_ONLY="true",
+            EPSILONERIDANI_QUALIFIED_ONLY="true",
         ):
             claim = self.claim()
         self.assertEqual(claim.script, str(script_path()))
         self.assertNotIn("GH_TOKEN", claim.env)
         self.assertNotIn("GIT_TRACE", claim.env)
-        self.assertNotIn("TAUCETI_QUALIFIED_ONLY", claim.env)
+        self.assertNotIn("EPSILONERIDANI_QUALIFIED_ONLY", claim.env)
         with patch.object(ForgejoGitClaim, "_run", return_value=0):
             self.assertEqual(claim.acquire(), 0)
         self.assertEqual(self.client.repository.call_count, 2)
@@ -139,7 +139,7 @@ class NativeClaims(unittest.TestCase):
     def test_empty_xdg_cache_uses_the_home_cache_and_relative_paths_are_rejected(self):
         with patch.dict(os.environ, XDG_CACHE_HOME=""):
             claim = self.claim(cache_base=None)
-        self.assertEqual(claim.directory.parent, Path.home() / ".cache/tauceti-claims")
+        self.assertEqual(claim.directory.parent, Path.home() / ".cache/epsiloneridani-claims")
         with self.assertRaises(ValueError):
             self.claim(cache_base=Path("candidate-cache"))
 
@@ -231,7 +231,7 @@ class NativeClaims(unittest.TestCase):
             return process
 
         try:
-            with patch("tauceti_tools.claims.subprocess.Popen", side_effect=started):
+            with patch("epsiloneridani_tools.claims.subprocess.Popen", side_effect=started):
                 self.assertEqual(claim._run("acquire"), 2)
             status = Path(f"/proc/{ready.read_text()}/stat")
             deadline = time.monotonic() + 5

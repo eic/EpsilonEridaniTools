@@ -1,8 +1,8 @@
-import spec from '../../../tauceti_tools/survey_contract.json';
+import spec from '../../../epsiloneridani_tools/survey_contract.json';
 
 export const SURVEY_CONTRACT=spec.id;
 // Rebuild derived fragments from cached comments; keep the public wire contract unchanged.
-// queue-recovery: rebase_authors gained tauceti-queue[bot], so cached queue comments are reprojected.
+// queue-recovery: rebase_authors gained epsiloneridani-queue[bot], so cached queue comments are reprojected.
 export const SURVEY_INDEX_VERSION=spec.id+':completed-scoreboards:queue-recovery';
 const object=(v:any)=>v!==null && typeof v==='object' && !Array.isArray(v);
 const parse=(text:string)=>{try{return JSON.parse(text);}catch{return null;}};
@@ -33,12 +33,12 @@ export function compactMeta(value:any): any {
 export function issueFragment(c:any): any {
   const body=c.body || '',meta=matches(spec.meta_pattern,body);
   const parsed=meta.length?parse(meta[meta.length-1][1]):null;
-  const rebase=spec.rebase_authors.includes(c.user?.login) && body.startsWith('Merge-queue recovery for head `')?body.split(/\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]/).flatMap((line:string)=>line.match(/^<!--tauceti-rebase:v1 ([a-f0-9]{40})-->$/)?.slice(1) || []):[];
+  const rebase=spec.rebase_authors.includes(c.user?.login) && body.startsWith('Merge-queue recovery for head `')?body.split(/\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]/).flatMap((line:string)=>line.match(/^<!--epsiloneridani-rebase:v1 ([a-f0-9]{40})-->$/)?.slice(1) || []):[];
   return {id:String(c.id),updated:c.updated_at || c.created_at || '',meta:body.includes(spec.scoreboard)?compactMeta(parsed):null,rebase_heads:rebase};
 }
 export function reviewFragment(c:any): any {
   const body=c.body || '',root=c.in_reply_to_id==null?matches(spec.rubric_pattern,body)[0]?.[1]:null;
-  return {id:String(c.id),parent:c.in_reply_to_id==null?null:String(c.in_reply_to_id),root:root || null,reply:!body.includes('tauceti-reply:') && !body.includes('tauceti-rubric:'),created_at:c.created_at ?? null};
+  return {id:String(c.id),parent:c.in_reply_to_id==null?null:String(c.in_reply_to_id),root:root || null,reply:!body.includes('epsiloneridani-reply:') && !body.includes('epsiloneridani-rubric:'),created_at:c.created_at ?? null};
 }
 const commentId=(c:any)=>/^[0-9]+$/.test(String(c.id))?BigInt(c.id):-1n;
 export function summarizeFragments(issues:any[],reviews:any[]): any {

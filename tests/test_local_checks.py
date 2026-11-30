@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "tauceti_tools/assets/scripts"
+SCRIPTS = Path(__file__).resolve().parents[1] / "epsiloneridani_tools/assets/scripts"
 sys.path.insert(0, str(SCRIPTS))
 spec = importlib.util.spec_from_file_location("local_checks", SCRIPTS / "local_checks.py")
 checks = importlib.util.module_from_spec(spec)
@@ -27,19 +27,19 @@ class LocalChecks(unittest.TestCase):
         self.previous = Path.cwd()
         os.chdir(self.root)
         self.addCleanup(os.chdir, self.previous)
-        self.env = patch.dict(os.environ, TAUCETI_PROJECT_ROOT=str(self.root))
+        self.env = patch.dict(os.environ, EPSILONERIDANI_PROJECT_ROOT=str(self.root))
         self.env.start()
         self.addCleanup(self.env.stop)
         self.git("init", "-q")
         self.git("config", "user.name", "Fixture")
         self.git("config", "user.email", "fixture@example.org")
-        (self.root / "TauCeti").mkdir()
-        (self.root / "TauCeti.lean").write_text("module\n")
-        (self.root / "TauCeti/A.lean").write_text("module\n")
+        (self.root / "EpsilonEridani").mkdir()
+        (self.root / "EpsilonEridani.lean").write_text("module\n")
+        (self.root / "EpsilonEridani/A.lean").write_text("module\n")
         self.git("add", ".")
         self.git("commit", "-qm", "base")
         self.base = self.git("rev-parse", "HEAD")
-        self.git("remote", "add", "origin", "https://github.com/TauCetiProject/TauCeti.git")
+        self.git("remote", "add", "origin", "https://github.com/eic/EpsilonEridani.git")
         self.git("update-ref", "refs/remotes/origin/main", self.base)
 
     def git(self, *args):
@@ -71,11 +71,11 @@ class LocalChecks(unittest.TestCase):
     def test_new_file_length_and_import_boundary(self):
         selected = checks.scope(self.root, self.base, "ordinary")
         with patch.object(checks, "run"):
-            (self.root / "TauCeti/New.lean").write_text("\n" * 1251)
+            (self.root / "EpsilonEridani/New.lean").write_text("\n" * 1251)
             selected = checks.scope(self.root, self.base, "ordinary")
             with self.assertRaisesRegex(checks.Violation, "1250 lines"):
                 checks.sources(self.root, selected)
-            (self.root / "TauCeti/New.lean").write_text("public import TauCetiReview\n")
+            (self.root / "EpsilonEridani/New.lean").write_text("public import EpsilonEridaniReview\n")
             with self.assertRaisesRegex(checks.Violation, "roadmap/review"):
                 checks.sources(self.root, selected)
 
@@ -92,7 +92,7 @@ class LocalChecks(unittest.TestCase):
             with self.assertRaisesRegex(checks.Violation, "human merge: scripts/tool.py"):
                 checks.sources(self.root, selected)
             self.git("rm", "-q", "--cached", "scripts/tool.py")
-            (self.root / "TauCeti/A.lean").write_text("module\n" + "".join(f"-- {i}\n" for i in range(3001)))
+            (self.root / "EpsilonEridani/A.lean").write_text("module\n" + "".join(f"-- {i}\n" for i in range(3001)))
             with self.assertRaisesRegex(checks.Violation, "too large to review"):
                 checks.sources(self.root, selected)
             # The Lake-pin bump exemption from the line caps applies locally too.
@@ -104,7 +104,7 @@ class LocalChecks(unittest.TestCase):
         self.assertEqual(self.git("diff", "--cached", "--name-only"), "lean-toolchain")
 
     def test_base_override_measures_from_the_given_revision(self):
-        (self.root / "TauCeti/B.lean").write_text("".join(f"-- {i}\n" for i in range(1500)))
+        (self.root / "EpsilonEridani/B.lean").write_text("".join(f"-- {i}\n" for i in range(1500)))
         self.git("add", ".")
         self.git("commit", "-qm", "batch parent adds a long file")
         parent = self.git("rev-parse", "HEAD")
@@ -121,7 +121,7 @@ class LocalChecks(unittest.TestCase):
                 base = Path(args[args.index("--base-source-root") + 1]) if "--base-source-root" in args else None
                 calls.append((args, base is not None and (base / "A.lean").is_file()))
 
-        (self.root / "TauCeti/A.lean").write_text("module\n-- edited\n")
+        (self.root / "EpsilonEridani/A.lean").write_text("module\n-- edited\n")
         with patch.object(checks, "run", side_effect=record), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(checks.main(["dot-notation"]), 0)
             (self.root / "lean-toolchain").write_text("leanprover/lean4:v4.36.0\n")
@@ -129,7 +129,7 @@ class LocalChecks(unittest.TestCase):
             self.assertEqual(checks.main(["dot-notation"]), 0)
         (scoped, base_extracted), (full, _) = calls
         self.assertTrue(base_extracted)
-        self.assertEqual(scoped[scoped.index("--source-root") + 1], self.root / "TauCeti")
+        self.assertEqual(scoped[scoped.index("--source-root") + 1], self.root / "EpsilonEridani")
         self.assertEqual(Path(scoped[scoped.index("--only-modules") + 1]).name, "modules.txt")
         self.assertEqual(scoped[scoped.index("--baseline") + 1], checks.SCRIPTS / "lint-dot-notation-baseline.txt")
         # A Lake-pin change checks the whole library, as CI does.
@@ -143,11 +143,11 @@ class LocalChecks(unittest.TestCase):
         run.assert_not_called()
 
     def test_moving_an_existing_long_file_is_not_a_new_file(self):
-        (self.root / "TauCeti/A.lean").write_text("module\n" + "-- existing content\n" * 1200)
+        (self.root / "EpsilonEridani/A.lean").write_text("module\n" + "-- existing content\n" * 1200)
         self.git("add", ".")
         self.git("commit", "-qm", "existing long module")
         base = self.git("rev-parse", "HEAD")
-        self.git("mv", "TauCeti/A.lean", "TauCeti/Moved.lean")
+        self.git("mv", "EpsilonEridani/A.lean", "EpsilonEridani/Moved.lean")
         with patch.object(checks, "run"):
             checks.sources(self.root, checks.scope(self.root, base, "ordinary"))
 
@@ -157,7 +157,7 @@ class LocalChecks(unittest.TestCase):
                 self.assertEqual(checks.main(["style", "--policy", policy]), 0)
                 self.assertEqual(run.call_args.kwargs["env"]["LINT_CHANGED_ONLY"], changed_only)
 
-    @unittest.skipUnless(os.environ.get("TAUCETI_LAKE_FIXTURE"), "set TAUCETI_LAKE_FIXTURE for real Lake drivers")
+    @unittest.skipUnless(os.environ.get("EPSILONERIDANI_LAKE_FIXTURE"), "set EPSILONERIDANI_LAKE_FIXTURE for real Lake drivers")
     def test_real_lake_drivers_and_failure_exits(self):
         toolchain = os.environ.get("ELAN_TOOLCHAIN", "leanprover/lean4:v4.36.0-rc2")
         (self.root / "lean-toolchain").write_text(toolchain + "\n")
@@ -168,8 +168,8 @@ class LocalChecks(unittest.TestCase):
             shutil.copyfile(SCRIPTS / name, scripts / name)
         (scripts / "local-checks.sh").write_text(f'exec "{sys.executable}" "{SCRIPTS / "local_checks.py"}" "$@"\n')
         (self.root / "lakefile.toml").write_text(
-            'name = "fixture"\ndefaultTargets = ["TauCeti"]\ntestDriver = "localTest"\nlintDriver = "localLint"\n'
-            '[[lean_lib]]\nname = "TauCeti"\nglobs = ["TauCeti.*"]\n'
+            'name = "fixture"\ndefaultTargets = ["EpsilonEridani"]\ntestDriver = "localTest"\nlintDriver = "localLint"\n'
+            '[[lean_lib]]\nname = "EpsilonEridani"\nglobs = ["EpsilonEridani.*"]\n'
             '[[lean_exe]]\nname = "localTest"\nroot = "scripts.LocalTest"\n'
             '[[lean_exe]]\nname = "localLint"\nroot = "scripts.LocalLintMain"\n'
         )
@@ -184,16 +184,16 @@ class LocalChecks(unittest.TestCase):
         self.assertEqual(tested.returncode, 0, tested.stdout + tested.stderr)
         outside = lake("-d", str(self.root), "test", cwd=self.root.parent)
         self.assertEqual(outside.returncode, 0, outside.stdout + outside.stderr)
-        (self.root / "TauCeti/A.lean").write_text("module\npublic axiom bad : False\n")
+        (self.root / "EpsilonEridani/A.lean").write_text("module\npublic axiom bad : False\n")
         self.assertEqual(lake("build", "--iofail").returncode, 0)
         bad = lake("test")
         self.assertNotEqual(bad.returncode, 0, bad.stdout + bad.stderr)
         self.assertIn("axiom declaration", bad.stdout + bad.stderr)
-        (self.root / "TauCeti/A.lean").write_text("module\nset_option maxHeartbeats 0\n")
+        (self.root / "EpsilonEridani/A.lean").write_text("module\nset_option maxHeartbeats 0\n")
         lint = lake("-d", str(self.root), "lint", cwd=self.root.parent)
         self.assertNotEqual(lint.returncode, 0, lint.stdout + lint.stderr)
         self.assertIn("set_option", lint.stdout + lint.stderr)
-        (self.root / "TauCeti/A.lean").write_text("module\n#check Nat\n")
+        (self.root / "EpsilonEridani/A.lean").write_text("module\n#check Nat\n")
         self.assertNotEqual(lake("build", "--iofail").returncode, 0)
 
 

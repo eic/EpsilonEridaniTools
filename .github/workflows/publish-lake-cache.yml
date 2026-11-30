@@ -4,7 +4,7 @@ name: publish-lake-cache
 # build. The shared channel (the LAKE_CACHE_* endpoints) takes main and merge-group outputs. With
 # `trusted`, the job writes the trusted channel (the LAKE_CACHE_TRUSTED_* endpoints) instead, which
 # only nightly-verify.yml's cache-free build of main or of a toolchain tag may feed; consumers
-# outside TauCeti's own CI read that channel only. An unset trusted endpoint never falls back to the shared one. The caller may
+# outside EpsilonEridani's own CI read that channel only. An unset trusted endpoint never falls back to the shared one. The caller may
 # execute arbitrary Lean code while producing the staging artifact, so this workflow treats the
 # entire artifact and every reported value as hostile. Only the toolchain pin comes from the
 # immutable revision being published. All planning and confirmation helpers are workflow-pinned
@@ -32,7 +32,7 @@ on:
         default: '"ubuntu-24.04"'
         description: 'With fleet_routing, JSON runs-on for bors staging publication.'
       revision:
-        description: Immutable TauCeti revision whose output map is being published
+        description: Immutable EpsilonEridani revision whose output map is being published
         required: true
         type: string
       artifact-name:
@@ -58,7 +58,7 @@ on:
       trusted:
         description: >-
           Publish to the trusted channel instead of the shared one. Only a build that restored no
-          cached TauCeti outputs may set this (nightly-verify.yml).
+          cached EpsilonEridani outputs may set this (nightly-verify.yml).
         required: false
         default: false
         type: boolean
@@ -87,12 +87,12 @@ jobs:
     # Direct labels request no privileged container, cache volume, git mirror or tool cache.
     # Staging uses the caller's reserved disposable control capacity when fleet_routing is on;
     # other publishers retain their cloud route.
-    runs-on: ${{ inputs.source_candidate_enabled && fromJSON(inputs.source_candidate_control_runner) || inputs.fleet_routing && (github.event_name == 'repository_dispatch' && (github.event.action == 'tauceti-bors-staging' || github.event.action == 'tauceti-bors-attested')) && fromJSON(inputs.control_runner) || 'ubuntu-24.04' }}
+    runs-on: ${{ inputs.source_candidate_enabled && fromJSON(inputs.source_candidate_control_runner) || inputs.fleet_routing && (github.event_name == 'repository_dispatch' && (github.event.action == 'epsiloneridani-bors-staging' || github.event.action == 'epsiloneridani-bors-attested')) && fromJSON(inputs.control_runner) || 'ubuntu-24.04' }}
     timeout-minutes: 40
     outputs:
       published: ${{ steps.result.outputs.published }}
     env:
-      TAUCETI_REPO: ${{ github.repository }}
+      EPSILONERIDANI_REPO: ${{ github.repository }}
       SOURCE_CANDIDATE: ${{ inputs.source_candidate_enabled }}
       TRUSTED_CHANNEL: ${{ inputs.trusted }}
       # The channel's endpoints. `&&` binds tighter than `||`, so an empty trusted variable yields
@@ -105,7 +105,7 @@ jobs:
       # Only a scheduled or manual run on main reaches the trusted channel, and never with a
       # source candidate. It publishes either that run's own head of main, or the commit of a
       # toolchain tag, read here from the repository itself rather than taken from the caller.
-      # Toolchain tags are admin-created and immutable (docs/toolchain-tags.md in TauCeti).
+      # Toolchain tags are admin-created and immutable (docs/toolchain-tags.md in EpsilonEridani).
       # Shell `=` is case-sensitive, unlike expression `==`.
       - name: Admit trusted-channel publication
         if: ${{ inputs.trusted }}
@@ -134,7 +134,7 @@ jobs:
           if ! printf '%s\n' "$TAG" | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?(\+[A-Za-z0-9.]+)?'; then
             echo "::error::$TAG is not a toolchain tag"; exit 1
           fi
-          listing="$(git ls-remote "https://github.com/$TAUCETI_REPO" "refs/tags/$TAG" "refs/tags/$TAG^{}")"
+          listing="$(git ls-remote "https://github.com/$EPSILONERIDANI_REPO" "refs/tags/$TAG" "refs/tags/$TAG^{}")"
           # An annotated tag names its commit through the peeled ref.
           target="$(awk -v ref="refs/tags/$TAG^{}" '$2 == ref {print $1}' <<<"$listing")"
           [ -n "$target" ] || target="$(awk -v ref="refs/tags/$TAG" '$2 == ref {print $1}' <<<"$listing")"
@@ -172,9 +172,9 @@ jobs:
           ref: ${{ inputs.project_ref }}
           path: publisher-gate
           sparse-checkout: |
-            tauceti.toml
-            .tauceti/ci-source.json
-            .tauceti/ci-source.toml
+            epsiloneridani.toml
+            .epsiloneridani/ci-source.json
+            .epsiloneridani/ci-source.toml
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -193,7 +193,7 @@ jobs:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           path: publisher-tools
-          sparse-checkout: tauceti_tools
+          sparse-checkout: epsiloneridani_tools
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -210,8 +210,8 @@ jobs:
           CI_SOURCE_HARNESS_REF: ${{ job.workflow_ref }}
           CI_SOURCE_HARNESS_FILE: ${{ job.workflow_file_path }}
         run: |
-          python3 -m tauceti_tools.ci_candidate_workflow toolchain \
-            --policy publisher-gate/.tauceti/ci-source.json --configuration publisher-gate/tauceti.toml \
+          python3 -m epsiloneridani_tools.ci_candidate_workflow toolchain \
+            --policy publisher-gate/.epsiloneridani/ci-source.json --configuration publisher-gate/epsiloneridani.toml \
             --revision "$SOURCE_REVISION" --artifact-name "$SOURCE_ARTIFACT" \
             --store "$RUNNER_TEMP/source-publisher.git" --toolchain-output lean-toolchain \
             --output "$RUNNER_TEMP/source-toolchain.json" --github-env "$GITHUB_ENV"
@@ -222,8 +222,8 @@ jobs:
           PUBLIC_ARTIFACT_ENDPOINT: ${{ vars.LAKE_CACHE_ARTIFACT_ENDPOINT_PUBLIC }}
           PUBLIC_REVISION_ENDPOINT: ${{ vars.LAKE_CACHE_REVISION_ENDPOINT_PUBLIC }}
         run: |
-          test "$PUBLIC_ARTIFACT_ENDPOINT" = "$TAUCETI_CACHE_ARTIFACT_URL"
-          test "$PUBLIC_REVISION_ENDPOINT" = "$TAUCETI_CACHE_REVISION_URL"
+          test "$PUBLIC_ARTIFACT_ENDPOINT" = "$EPSILONERIDANI_CACHE_ARTIFACT_URL"
+          test "$PUBLIC_REVISION_ENDPOINT" = "$EPSILONERIDANI_CACHE_REVISION_URL"
 
       - name: Download the staged oleans
         if: ${{ inputs.artifact-parts == 0 }}
@@ -296,9 +296,9 @@ jobs:
           REVISION: ${{ inputs.revision }}
           TOOLCHAIN: ${{ steps.toolchain.outputs.name }}
         run: |
-          python3 publisher-tools/tauceti_tools/assets/scripts/lake_cache_publish.py prepare \
+          python3 publisher-tools/epsiloneridani_tools/assets/scripts/lake_cache_publish.py prepare \
             "$STAGING" "$RUNNER_TEMP/lake-publication-plan"
-          python3 publisher-tools/tauceti_tools/assets/scripts/lake_cache_publish.py check \
+          python3 publisher-tools/epsiloneridani_tools/assets/scripts/lake_cache_publish.py check \
             "$RUNNER_TEMP/lake-publication-plan" "$RUNNER_TEMP/lake-publication-upload" \
             --repo "$GITHUB_REPOSITORY"
 
@@ -337,7 +337,7 @@ jobs:
           REVISION: ${{ inputs.revision }}
           TOOLCHAIN: ${{ steps.toolchain.outputs.name }}
         run: |
-          python3 publisher-tools/tauceti_tools/assets/scripts/lake_cache_publish.py select \
+          python3 publisher-tools/epsiloneridani_tools/assets/scripts/lake_cache_publish.py select \
             "$RUNNER_TEMP/lake-publication-plan" "$RUNNER_TEMP/lake-publication-upload" \
             --repo "$GITHUB_REPOSITORY" --toolchain "$TOOLCHAIN" --revision "$REVISION"
 
@@ -427,7 +427,7 @@ jobs:
           set -euo pipefail
           observed=0
           for attempt in 1 2 3 4 5 6; do
-            if python3 publisher-tools/tauceti_tools/assets/scripts/lake_cache_probe.py --repo "$GITHUB_REPOSITORY" \
+            if python3 publisher-tools/epsiloneridani_tools/assets/scripts/lake_cache_probe.py --repo "$GITHUB_REPOSITORY" \
                 --expected "$RUNNER_TEMP/lake-publication-plan/outputs.jsonl" \
                 "$PUBLIC_REVISION_ENDPOINT" "$ELAN_TOOLCHAIN" "$REVISION"; then
               observed=1
@@ -462,7 +462,7 @@ jobs:
           UPLOADED: ${{ steps.upload.outputs.uploaded }}
           CONFIRMED: ${{ steps.confirm.outputs.published }}
         run: |
-          python3 publisher-tools/tauceti_tools/assets/scripts/ci_publication_observation.py \
+          python3 publisher-tools/epsiloneridani_tools/assets/scripts/ci_publication_observation.py \
             --plan "$RUNNER_TEMP/lake-publication-plan" --out "$RUNNER_TEMP/ci-publication.json"
 
       - name: Upload publication observations

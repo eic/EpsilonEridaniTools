@@ -9,9 +9,9 @@ from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 
-from tauceti_tools import ci_candidate as cc
-from tauceti_tools import ci_candidate_workflow as cw
-from tauceti_tools.forge import GITHUB, Forge, RepositoryRef
+from epsiloneridani_tools import ci_candidate as cc
+from epsiloneridani_tools import ci_candidate_workflow as cw
+from epsiloneridani_tools.forge import GITHUB, Forge, RepositoryRef
 
 
 def policy():
@@ -249,8 +249,9 @@ class CandidateContracts(unittest.TestCase):
     def test_staging_request_record_and_digest_predate_lanes(self):
         self.assertIsNone(self.request.lane)
         self.assertNotIn("lane", self.request.record())
-        # Golden digest of this fixture, computed before lanes existed.
-        self.assertEqual(self.request.digest, "75d7cfaaa4066b4d21a9cb45deef34ffcd600b765d14e4d66d1adeba0ab7121e")
+        # Golden digest of this fixture, computed before lanes existed; recomputed for the
+        # epsiloneridani-ci schema and ref names, the only fields the fork rename changed.
+        self.assertEqual(self.request.digest, "7e1acb9f32e90a68820e626a1a9179ea8b9a84f692e7d896ee0f1b9fbb203f2a")
         self.assertTrue(cc.requires_publication(self.request, self.policy))
 
     def test_pr_lane_round_trips_and_changes_the_request_digest(self):

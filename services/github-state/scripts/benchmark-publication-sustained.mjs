@@ -9,7 +9,7 @@ import {postgresFixture} from '../tests/postgres_runtime.mjs';
 import {baseline,implementationFingerprint,fingerprintFiles} from './benchmark-baseline.mjs';
 import {drainRepairs} from '../tests/repair_background.mjs';
 const baselineRef=process.env.BASELINE_REF || 'HEAD';
-execFileSync('git',['diff','--exit-code',baselineRef,'--','src','package-lock.json','../../tauceti_tools/github_catalog.json','scripts/postgres-schema.mjs']);
+execFileSync('git',['diff','--exit-code',baselineRef,'--','src','package-lock.json','../../epsiloneridani_tools/github_catalog.json','scripts/postgres-schema.mjs']);
 const harnessFiles=['scripts/benchmark-publication-sustained.mjs','scripts/benchmark-baseline.mjs','scripts/postgres-schema.mjs','tests/postgres_runtime.mjs','tests/postgres_credentials.mjs','tests/repair_background.mjs'];
 const harnessHashes=()=>Object.fromEntries(harnessFiles.map(file=>[file,createHash('sha256').update(readFileSync(file)).digest('hex')]));
 const measuredHarness=harnessHashes();

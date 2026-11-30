@@ -66,17 +66,17 @@ def main():
     spec = importlib.util.spec_from_file_location("github_state_setup", SERVICE / "scripts/setup.py")
     setup = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(setup)
-    directory = Path.home() / (".config/tauceti-github-state" + ("-test" if args.environment == "test" else ""))
+    directory = Path.home() / (".config/epsiloneridani-github-state" + ("-test" if args.environment == "test" else ""))
     installed = json.loads((directory / "installation.json").read_text())
     if args.environment != "test":
         raise SystemExit("Measurement reads use the test quota owner; production reference access stays disabled")
-    from tauceti_tools.system import ensure_ssl_cert_file
+    from epsiloneridani_tools.system import ensure_ssl_cert_file
 
     ensure_ssl_cert_file()
     endpoint = "https://github-state-test.taucetiproject.org/admin/reference"
     headers = {
         "Authorization": "Bearer " + (directory / "admin-token").read_text().strip(),
-        "User-Agent": "TauCetiWorker/1.0",
+        "User-Agent": "EpsilonEridaniWorker/1.0",
         "Content-Type": "application/json",
     }
     repo = installed["repository"]

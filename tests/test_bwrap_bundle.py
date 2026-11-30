@@ -9,15 +9,15 @@ from pathlib import Path
 
 import yaml
 
-from tauceti_tools.project import parse
-from tauceti_tools.scaffold import initial_configuration
-from tauceti_tools.templates import materialize
+from epsiloneridani_tools.project import parse
+from epsiloneridani_tools.scaffold import initial_configuration
+from epsiloneridani_tools.templates import materialize
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = (
     ROOT / ".github/workflows/pr-build.yml",
-    ROOT / "tauceti_tools/assets/project/.github/workflows/nightly-verify.yml",
-    ROOT / "tauceti_tools/assets/project/.github/workflows/update-upstreams.yml",
+    ROOT / "epsiloneridani_tools/assets/project/.github/workflows/nightly-verify.yml",
+    ROOT / "epsiloneridani_tools/assets/project/.github/workflows/update-upstreams.yml",
 )
 
 
@@ -33,7 +33,7 @@ def installer(path):
 
 class BwrapBundle(unittest.TestCase):
     def prepare(self, root):
-        scripts = root / "runner/tauceti-shared-scripts"
+        scripts = root / "runner/epsiloneridani-shared-scripts"
         project = parse(initial_configuration("one/Project", "human").encode())
         materialize(project, scripts)
         return scripts

@@ -11,8 +11,8 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
-from tauceti_tools import ci_candidate as cc
-from tauceti_tools import ci_candidate_workflow as cw
+from epsiloneridani_tools import ci_candidate as cc
+from epsiloneridani_tools import ci_candidate_workflow as cw
 from tests.test_ci_candidate import context, policy, request
 
 

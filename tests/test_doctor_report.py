@@ -12,18 +12,18 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from tauceti_tools.cli import main
-from tauceti_tools.doctor import Finding, extra_findings, render
-from tauceti_tools.github_state_setup import _NoRedirect, run
-from tauceti_tools.project import parse
-from tauceti_tools.scaffold import initial_configuration
+from epsiloneridani_tools.cli import main
+from epsiloneridani_tools.doctor import Finding, extra_findings, render
+from epsiloneridani_tools.github_state_setup import _NoRedirect, run
+from epsiloneridani_tools.project import parse
+from epsiloneridani_tools.scaffold import initial_configuration
 
 
 class DoctorReportTests(unittest.TestCase):
     def test_dependency_overrides_are_distinct_from_invalid_update_policy(self):
-        from tauceti_tools.doctor import dependency_findings
+        from epsiloneridani_tools.doctor import dependency_findings
 
-        project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/tauceti.toml")
+        project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/epsiloneridani.toml")
         project.raw["upstreams"] = [{"package": "cslib", "repo": "leanprover/cslib", "update": True}]
         cslib = {"name": "cslib", "type": "git", "url": "https://github.com/leanprover/cslib",
                  "rev": "a" * 40, "inputRev": "main", "inherited": False}
@@ -55,7 +55,7 @@ class DoctorReportTests(unittest.TestCase):
         self.assertIn("mathlib has update = true but is inherited", finding.summary)
 
     def test_access_precedes_version_selection_and_private_projects_are_explicit(self):
-        from tauceti_tools.doctor import diagnose
+        from epsiloneridani_tools.doctor import diagnose
 
         class GitHub:
             def read(self, path, **kwargs):
@@ -63,7 +63,7 @@ class DoctorReportTests(unittest.TestCase):
                     return {"private": True, "default_branch": "main", "owner": {"type": "Organization"}}, ""
                 return None, "GitHub HTTP 404; inaccessible does not establish absence"
 
-        project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/tauceti.toml")
+        project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/epsiloneridani.toml")
         findings = diagnose(project, github=GitHub())
         self.assertEqual(next(f for f in findings if f.id == "repositories.content.visibility").status, "failed")
         output = io.StringIO()
@@ -72,32 +72,32 @@ class DoctorReportTests(unittest.TestCase):
         self.assertLess(output.getvalue().index("Roadmap repository"), output.getvalue().index("Tools version"))
 
     def test_first_run_from_missing_empty_and_invalid_configuration(self):
-        from tauceti_tools.project import ConfigError, load
+        from epsiloneridani_tools.project import ConfigError, load
 
         with tempfile.TemporaryDirectory() as tmp:
-            config = Path(tmp) / "tauceti.toml"
+            config = Path(tmp) / "epsiloneridani.toml"
             for contents in (None, b"", b"# settings will go here\n", b"schema_version = 7\n", b"[broken"):
                 if contents is not None:
                     config.write_bytes(contents)
                 with self.assertRaises(ConfigError) as caught:
                     load(str(config))
                 report = str(caught.exception)
-                self.assertIn("tauceti-tools init --repo", report)
+                self.assertIn("epsiloneridani-tools init --repo", report)
                 self.assertIn("gh api user --jq .login", report)
-                self.assertIn("tauceti-tools doctor --conf", report)
+                self.assertIn("epsiloneridani-tools doctor --conf", report)
                 self.assertIn(str(config), report)
                 if contents is not None:
                     self.assertEqual(config.read_bytes(), contents)
             config.write_bytes(b"")
-            example = config.with_name("tauceti.toml.example")
+            example = config.with_name("epsiloneridani.toml.example")
             example.write_text("preserve this reference")
-            with patch.dict(os.environ, {"TAUCETI_CONF_SNAPSHOT": "/private/snapshot.toml",
-                                         "TAUCETI_CONF_SOURCE": str(config)}):
+            with patch.dict(os.environ, {"EPSILONERIDANI_CONF_SNAPSHOT": "/private/snapshot.toml",
+                                         "EPSILONERIDANI_CONF_SOURCE": str(config)}):
                 with self.assertRaises(ConfigError) as caught:
                     parse(b"schema_version=99", "/private/snapshot.toml")
             self.assertIn(str(config), str(caught.exception))
             self.assertNotIn("/private/snapshot.toml", str(caught.exception))
-            self.assertIn("tauceti.toml.example.2", str(caught.exception))
+            self.assertIn("epsiloneridani.toml.example.2", str(caught.exception))
             with redirect_stdout(io.StringIO()):
                 self.assertEqual(main(["init", "--repo", "one/Epsilon-Eridani", "--owner-login", "human",
                                        "--output", str(config)]), 0)
@@ -112,7 +112,7 @@ class DoctorReportTests(unittest.TestCase):
             self.assertEqual(config.read_bytes(), original)
 
     def test_first_diagnosis_and_optional_credentials_have_specific_next_steps(self):
-        from tauceti_tools.doctor import diagnose
+        from epsiloneridani_tools.doctor import diagnose
 
         class GitHub:
             def read(self, path, **kwargs):
@@ -120,7 +120,7 @@ class DoctorReportTests(unittest.TestCase):
                     return {"owner": {"type": "Organization"}, "default_branch": "main"}, ""
                 return None, "GitHub HTTP 404; inaccessible does not establish absence"
 
-        project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/tauceti.toml")
+        project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/epsiloneridani.toml")
         project.raw["features"].update(docs=True, progress=True, claims=True, ci_archive=True,
                                        archives=True, zulip=True, fleet=True, security_audit=True)
         for name in ("github_state", "bors", "cache"):
@@ -141,16 +141,16 @@ class DoctorReportTests(unittest.TestCase):
                 self.assertTrue(finding.steps, finding.id)
 
     def test_missing_github_login_stops_cascading_access_failures(self):
-        from tauceti_tools.doctor import diagnose
+        from epsiloneridani_tools.doctor import diagnose
 
-        project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/tauceti.toml")
+        project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/epsiloneridani.toml")
         with patch("subprocess.run", side_effect=FileNotFoundError):
             findings = diagnose(project)
         self.assertEqual([f.id for f in findings], ["github.auth"])
         self.assertIn("https://cli.github.com/", findings[0].urls)
         self.assertIn("gh auth login", findings[0].commands[0])
         with tempfile.TemporaryDirectory() as tmp:
-            config = Path(tmp) / "tauceti.toml"
+            config = Path(tmp) / "epsiloneridani.toml"
             config.write_text(initial_configuration("one/Project", "human"))
             with patch("subprocess.run", side_effect=FileNotFoundError), \
                     patch("sys.stderr", new_callable=io.StringIO) as errors:
@@ -164,7 +164,7 @@ class DoctorReportTests(unittest.TestCase):
             def read(self, path, **kwargs):
                 return {"id": 123}, ""
 
-        project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/tauceti.toml")
+        project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/epsiloneridani.toml")
         project.raw["features"].update(zulip=True, progress=False)
         rows = {f.id: f for f in extra_findings(project, GitHub(), "doctor")}
         self.assertEqual(rows["features.zulip"].status, "disabled")
@@ -175,17 +175,17 @@ class DoctorReportTests(unittest.TestCase):
             def read(self, path, **kwargs):
                 return {"id": 123}, ""
 
-        project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/tauceti.toml")
+        project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/epsiloneridani.toml")
         project.raw["services"]["github_state"].update(mode="hosted", url="https://state.example.org")
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
-            "TAUCETI_GITHUB_STATE_TOKEN_FILE": str(Path(tmp) / "client-token"),
+            "EPSILONERIDANI_GITHUB_STATE_TOKEN_FILE": str(Path(tmp) / "client-token"),
         }):
             findings = extra_findings(project, GitHub(), "doctor")
         for f in findings:
             f.optional = True
-        with patch("tauceti_tools.cli.configuration_source", return_value=project.source), \
-                patch("tauceti_tools.cli.load", return_value=project), \
-                patch("tauceti_tools.doctor.diagnose", return_value=findings):
+        with patch("epsiloneridani_tools.cli.configuration_source", return_value=project.source), \
+                patch("epsiloneridani_tools.cli.load", return_value=project), \
+                patch("epsiloneridani_tools.doctor.diagnose", return_value=findings):
             outputs = []
             for args in (["doctor"], ["doctor", "--check", "services.github_state"],
                          ["doctor", "--check", "services.github_state.enrollment"]):
@@ -219,10 +219,10 @@ class DoctorReportTests(unittest.TestCase):
         self.assertEqual(json.loads(machine.getvalue()), [f.json() for f in findings])
 
     def test_request_reuses_private_token_and_shares_only_scoped_hash(self):
-        project = parse(initial_configuration("one/Project", "human").encode(), "/private/local/tauceti.toml")
+        project = parse(initial_configuration("one/Project", "human").encode(), "/private/local/epsiloneridani.toml")
         project.raw["services"]["github_state"]["mode"] = "hosted"
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
-            "TAUCETI_GITHUB_STATE_TOKEN_FILE": str(Path(tmp) / "state/client-token"),
+            "EPSILONERIDANI_GITHUB_STATE_TOKEN_FILE": str(Path(tmp) / "state/client-token"),
         }):
             output = io.StringIO()
             with redirect_stdout(output), patch("subprocess.run") as process:
@@ -235,7 +235,7 @@ class DoctorReportTests(unittest.TestCase):
             request = (token_path.parent / "access-request.md").read_text()
             self.assertNotIn(token, request + output.getvalue())
             self.assertNotIn("/private/local", request)
-            self.assertIn("https://raw.githubusercontent.com/one/Project/main/tauceti.toml", request)
+            self.assertIn("https://raw.githubusercontent.com/one/Project/main/epsiloneridani.toml", request)
             self.assertIn("App installation ID: 456", request)
             grant = json.loads((token_path.parent / "client-grant.json").read_text())
             self.assertEqual(grant, {"hash": hashlib.sha256(token.encode()).hexdigest(),
@@ -250,13 +250,13 @@ class DoctorReportTests(unittest.TestCase):
             self.assertEqual(retained.read_text(), "existing grants")
 
     def test_bootstrap_uses_operator_endpoint_and_refuses_redirects(self):
-        project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/tauceti.toml")
+        project = parse(initial_configuration("one/Project", "human").encode(), "/tmp/epsiloneridani.toml")
         project.raw["services"]["github_state"]["url"] = "https://downstream-controlled.example.org"
         with tempfile.TemporaryDirectory() as tmp:
             token = Path(tmp) / "admin-token"
             token.write_text("operator-secret")
-            with patch("tauceti_tools.cli.configuration_source", return_value=project.source), \
-                    patch("tauceti_tools.cli.load", return_value=project), \
+            with patch("epsiloneridani_tools.cli.configuration_source", return_value=project.source), \
+                    patch("epsiloneridani_tools.cli.load", return_value=project), \
                     patch("urllib.request.build_opener") as opener, redirect_stdout(io.StringIO()):
                 self.assertEqual(main(["github-state", "bootstrap", "--admin-token-file", str(token)]), 0)
                 request = opener.return_value.open.call_args.args[0]

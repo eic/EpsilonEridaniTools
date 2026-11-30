@@ -2,9 +2,9 @@
 
 import unittest
 
-from tauceti_tools.doctor import merge_findings
-from tauceti_tools.project import ConfigError, parse
-from tauceti_tools.scaffold import initial_configuration
+from epsiloneridani_tools.doctor import merge_findings
+from epsiloneridani_tools.project import ConfigError, parse
+from epsiloneridani_tools.scaffold import initial_configuration
 
 
 class MergeSetupTests(unittest.TestCase):

@@ -1,6 +1,6 @@
 # Shared review coordination
 
-`tauceti_tools.claims.GitClaim` wraps the existing `claim.sh` Git-ref lease
+`epsiloneridani_tools.claims.GitClaim` wraps the existing `claim.sh` Git-ref lease
 protocol. Acquire, renew and release use Git compare-and-swap without REST or
 GraphQL calls. `review_repository` uses an explicit `CLAIM_REPO`, otherwise
 existing shared-repository access or an existing direct personal fork. It creates

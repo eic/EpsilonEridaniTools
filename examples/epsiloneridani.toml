@@ -1,0 +1,104 @@
+# Canonical, human-owned project configuration. No credentials belong here.
+# This describes the live eic/EpsilonEridani deployment; values are taken from its repositories.
+schema_version = 1
+
+[project]
+name = "EpsilonEridani"
+branch = "main"
+codeowners = ["@eic/epsilon-eridani-humans"]
+
+[repositories]
+content = "eic/EpsilonEridani"
+roadmap = "eic/EpsilonEridaniRoadmaps"
+review = "eic/EpsilonEridaniReview"
+data = "eic/EpsilonEridaniData"
+claims = "eic/epsiloneridani-claims"
+# Not created yet; enable features.ci_archive together with this repository.
+# ci = "eic/EpsilonEridaniCI"
+
+[lean]
+roots = ["EpsilonEridani"]
+root_module = "empty"
+
+[roadmap]
+active_dir = "EpsilonEridaniRoadmaps"
+completed_dir = "Completed"
+
+# Select the Tools commit that the content repository's workflows call.
+# Discover a version with: gh api repos/eic/EpsilonEridaniTools/commits/main --jq .sha
+# [tools.tools]
+# repo = "eic/EpsilonEridaniTools"
+# ref = "FULL_COMMIT_SHA"
+
+# The Review commit pinned by eic/EpsilonEridani's review workflows.
+[tools.review]
+repo = "eic/EpsilonEridaniReview"
+ref = "64c033894d50fe5b9ec82ca5a227b98a5ba004d3"
+
+# The Progress commit pinned by eic/EpsilonEridaniRoadmaps' progress workflows.
+[tools.progress]
+repo = "eic/EpsilonEridaniProgress"
+ref = "781fc2670f231205f518a3e4796c166618ee078a"
+
+[merge]
+backend = "github-queue"
+checks = ["build", "bump-guard", "scope"]
+
+# Direct Lake dependencies; update.yml keeps all three moving together.
+[[upstreams]]
+repo = "leanprover-community/mathlib4"
+package = "mathlib"
+branch = "master"
+update = true
+overlap = true
+upstream_destination = true
+
+# Declarations in Physlib namespaces are written for PhyslibAlpha.
+[[upstreams]]
+repo = "leanprover-community/physlib"
+package = "Physlib"
+branch = "master"
+update = true
+overlap = true
+upstream_destination = true
+
+[[upstreams]]
+repo = "TauCetiProject/TauCeti"
+package = "TauCeti"
+branch = "main"
+update = true
+overlap = true
+upstream_destination = false
+
+# Everything below is optional. Use doctor --no-extras to report only core setup.
+[features]
+archives = true        # review archives in EpsilonEridaniData
+ci_archive = false
+claims = true          # claims-access.yml and eic/epsiloneridani-claims
+docs = true            # pages.yml publishes the API docs
+progress = true        # progress-merge.yml / progress-announce.yml in the roadmap repository
+zulip = false          # announcements go to Mattermost, which Tools does not model
+fleet = false          # builds run on Namespace and GitHub-hosted runners
+security_audit = true  # nightly-verify.yml
+roadmap_authoring = false
+
+[services.github_state]
+mode = "off" # the hosted mirror serves upstream Tau Ceti only
+
+[services.bors]
+mode = "off"
+
+# The content repository reads its Lake cache endpoints from repository variables
+# (LAKE_CACHE_ARTIFACT_ENDPOINT[_PUBLIC], LAKE_CACHE_REVISION_ENDPOINT[_PUBLIC]).
+# Copy them here to let Tools-rendered workflows use the same service.
+[services.cache]
+mode = "off"
+# name = "epsiloneridani-public"
+# artifact_url = "https://CACHE_HOST/artifacts"
+# revision_url = "https://CACHE_HOST/revisions"
+
+[services.repair_cache]
+mode = "off"
+
+[publication]
+docs_url = "https://eic.github.io/EpsilonEridani/docs"

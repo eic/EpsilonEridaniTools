@@ -1,4 +1,4 @@
-"""pr-build.yml's attested landing (`tauceti-bors-attested`, decision 200): a staging run without a build."""
+"""pr-build.yml's attested landing (`epsiloneridani-bors-attested`, decision 200): a staging run without a build."""
 import re
 import unittest
 from pathlib import Path
@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW_TEXT = (ROOT / '.github/workflows/pr-build.yml').read_text()
 PUBLISHER_TEXT = (ROOT / '.github/workflows/publish-lake-cache.yml').read_text()
 WORKFLOW = yaml.safe_load(WORKFLOW_TEXT)
-CALLER = (ROOT / 'tauceti_tools/assets/project/.github/workflows/pr-build.yml').read_text()
+CALLER = (ROOT / 'epsiloneridani_tools/assets/project/.github/workflows/pr-build.yml').read_text()
 STEPS = WORKFLOW['jobs']['sandboxed-build']['steps']
 
 
@@ -21,12 +21,12 @@ def step(**match):
 class AttestedLanding(unittest.TestCase):
     def test_every_staging_expression_also_takes_the_attested_action(self):
         """Routing, identity, the repair-cache fetch, the finalizer and the run title treat it as staging."""
-        staging = re.findall(r"github\.event\.action == 'tauceti-bors-staging'[^)]*\)", WORKFLOW_TEXT + PUBLISHER_TEXT)
+        staging = re.findall(r"github\.event\.action == 'epsiloneridani-bors-staging'[^)]*\)", WORKFLOW_TEXT + PUBLISHER_TEXT)
         self.assertTrue(staging)
         for expression in staging:
-            self.assertIn("github.event.action == 'tauceti-bors-attested'", expression)
+            self.assertIn("github.event.action == 'epsiloneridani-bors-attested'", expression)
         self.assertIn("ATTESTED: ${{ github.event_name == 'repository_dispatch' && github.event.action == "
-                      "'tauceti-bors-attested' }}", WORKFLOW_TEXT)
+                      "'epsiloneridani-bors-attested' }}", WORKFLOW_TEXT)
 
     def test_identity_requires_the_queues_attestation_of_the_exact_commit_and_tree(self):
         run = step(id='pr')['run']
@@ -45,10 +45,10 @@ class AttestedLanding(unittest.TestCase):
         self.assertIn('--setenv ATTESTED_BUILD "$attested_build"', run)
 
     def test_the_caller_template_subscribes_and_titles_it_as_bors_staging(self):
-        self.assertIn('tauceti-bors-attested', re.search(r'repository_dispatch:\n(?:\s*#.*\n)*\s*types: \[([^]]*)\]',
+        self.assertIn('epsiloneridani-bors-attested', re.search(r'repository_dispatch:\n(?:\s*#.*\n)*\s*types: \[([^]]*)\]',
                                                           CALLER)[1])
         title = CALLER.split('\n', 3)[2]
-        self.assertIn("github.event.action == 'tauceti-bors-attested'", title)
+        self.assertIn("github.event.action == 'epsiloneridani-bors-attested'", title)
         self.assertIn("format('bors branch=", title)
 
 

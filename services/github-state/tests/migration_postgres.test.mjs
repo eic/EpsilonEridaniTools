@@ -113,8 +113,8 @@ test('ordinary supervisor restarts a fenced repository, preserves cursors, and r
   const outage=await fixture(f.db,f.archive,{...f.env});
   const fallback=await outage.request('/query',query);
   assert.deepEqual(await fallback.json(),before);
-  assert.equal(fallback.headers.get('X-TauCeti-Read-Fallback'),'last-known-source');
-  assert.ok(Number(fallback.headers.get('X-TauCeti-Source-Frozen-At'))>0);
+  assert.equal(fallback.headers.get('X-EpsilonEridani-Read-Fallback'),'last-known-source');
+  assert.ok(Number(fallback.headers.get('X-EpsilonEridani-Source-Frozen-At'))>0);
   // Real source fence/triggers from the controller survive fresh constructors,
   // including the fault-injection startup ordering used by the deployed drill.
   for(const fault of [false,true])for(const unavailable of [false,true]) {
@@ -172,7 +172,7 @@ test('ordinary supervisor restarts a fenced repository, preserves cursors, and r
   const cold=await fixture(f.db,f.archive,{...f.env});
   assert.equal(cold.state.store.backend,'postgres');
   const current=await cold.request('/changes',{});assert.equal((await current.json()).revision,Number(revision));
-  assert.equal(current.headers.get('X-TauCeti-Read-Fallback'),null);
+  assert.equal(current.headers.get('X-EpsilonEridani-Read-Fallback'),null);
   const steady=await fixture(f.db,f.archive,{...f.env,MIGRATION_ENVIRONMENT:undefined,MIGRATION_DATABASE_URL:undefined,MIGRATION_TARGET:undefined});
   assert.equal(steady.state.store.backend,'postgres');assert.equal((await (await steady.request('/changes',{})).json()).revision,Number(revision));
   assert.equal(await ingress.storageState(steady.env,custom),null,'retired migration bindings never resurrect the SQLite full marker');

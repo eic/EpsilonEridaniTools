@@ -10,32 +10,32 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from tauceti_tools.cli import main
-from tauceti_tools.credentials import app_setup
-from tauceti_tools.doctor import Finding
-from tauceti_tools.project import ConfigError, load
-from tauceti_tools.templates import ASSETS, configuration_pr, materialize, write_project
+from epsiloneridani_tools.cli import main
+from epsiloneridani_tools.credentials import app_setup
+from epsiloneridani_tools.doctor import Finding
+from epsiloneridani_tools.project import ConfigError, load
+from epsiloneridani_tools.templates import ASSETS, configuration_pr, materialize, write_project
 
 
 class SetupFixture(unittest.TestCase):
     def setUp(self):
-        from tauceti_tools.scaffold import initial_configuration
+        from epsiloneridani_tools.scaffold import initial_configuration
 
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.config = self.root / "tauceti.toml"
+        self.config = self.root / "epsiloneridani.toml"
         self.config.write_text(initial_configuration("one/Project", "human") +
-                               '\n[tools.tools]\nrepo="TauCetiProject/TauCetiTools"\nref="' + "a" * 40 +
-                               '"\n[tools.review]\nrepo="TauCetiProject/TauCetiReview"\nref="' + "b" * 40 + '"\n')
+                               '\n[tools.tools]\nrepo="eic/EpsilonEridaniTools"\nref="' + "a" * 40 +
+                               '"\n[tools.review]\nrepo="eic/EpsilonEridaniReview"\nref="' + "b" * 40 + '"\n')
         self.project = load(str(self.config))
 
 
 class SetupTemplateTests(SetupFixture):
     def test_runtime_environment_exports_the_configured_merge_backend(self):
-        self.assertEqual(self.project.environment()["TAUCETI_MERGE_BACKEND"], "github-queue")
+        self.assertEqual(self.project.environment()["EPSILONERIDANI_MERGE_BACKEND"], "github-queue")
         self.project.raw["merge"] = {"backend": "bors"}
-        self.assertEqual(self.project.environment()["TAUCETI_MERGE_BACKEND"], "bors")
+        self.assertEqual(self.project.environment()["EPSILONERIDANI_MERGE_BACKEND"], "bors")
 
     def test_generated_content_and_roadmap_ignore_lake_without_replacing_rules(self):
         for role in ("content", "roadmap"):
@@ -78,7 +78,7 @@ class SetupTemplateTests(SetupFixture):
     def test_enabled_templates_and_shared_entrypoints_pin_external_actions(self):
         self.project.raw["features"].update(docs=True, progress=True, claims=True, zulip=True,
                                             fleet=True, security_audit=True)
-        self.project.raw["tools"]["progress"] = {"repo": "TauCetiProject/TauCetiProgress", "ref": "c" * 40}
+        self.project.raw["tools"]["progress"] = {"repo": "eic/EpsilonEridaniProgress", "ref": "c" * 40}
         for role in ("content", "roadmap", "ci"):
             checkout = self.root / role
             checkout.mkdir()
@@ -114,16 +114,16 @@ class SetupTemplateTests(SetupFixture):
 
     def test_successful_repair_exits_zero_without_running_an_unrelated_report(self):
         for apply in (False, True):
-            with self.subTest(apply=apply), patch("tauceti_tools.doctor.repair") as repair, \
-                    patch("tauceti_tools.doctor.diagnose") as diagnose, redirect_stdout(io.StringIO()):
+            with self.subTest(apply=apply), patch("epsiloneridani_tools.doctor.repair") as repair, \
+                    patch("epsiloneridani_tools.doctor.diagnose") as diagnose, redirect_stdout(io.StringIO()):
                 args = ["doctor", "--conf", str(self.config), "--fix", "workflows"]
                 self.assertEqual(main(args + (["--apply"] if apply else [])), 0)
                 repair.assert_called_once()
                 diagnose.assert_not_called()
-        with patch("tauceti_tools.doctor.repair", side_effect=ConfigError("push failed")), \
+        with patch("epsiloneridani_tools.doctor.repair", side_effect=ConfigError("push failed")), \
                 patch("sys.stderr", new_callable=io.StringIO):
             self.assertEqual(main(["doctor", "--conf", str(self.config), "--fix", "workflows", "--apply"]), 2)
-        with patch("tauceti_tools.doctor.diagnose", return_value=[Finding("test", "failed", "missing", "present")]), \
+        with patch("epsiloneridani_tools.doctor.diagnose", return_value=[Finding("test", "failed", "missing", "present")]), \
                 redirect_stdout(io.StringIO()):
             self.assertEqual(main(["doctor", "--conf", str(self.config)]), 1)
 
@@ -180,7 +180,7 @@ class SetupPRTests(SetupFixture):
 
     def prepare(self, apply=False):
         output = io.StringIO()
-        with patch("tauceti_tools.templates.subprocess.run", side_effect=self.mock_run), redirect_stdout(output):
+        with patch("epsiloneridani_tools.templates.subprocess.run", side_effect=self.mock_run), redirect_stdout(output):
             configuration_pr(self.project, apply=apply)
         return output.getvalue()
 
@@ -221,7 +221,7 @@ class SetupPRTests(SetupFixture):
         self.assertFalse(self.clones[-1].exists())
 
     def test_preview_failure_cleans_clone(self):
-        with patch("tauceti_tools.templates.write_project", side_effect=ValueError("render failed")):
+        with patch("epsiloneridani_tools.templates.write_project", side_effect=ValueError("render failed")):
             with self.assertRaisesRegex(ValueError, "render failed"):
                 self.prepare()
         self.assertFalse(self.clones[-1].exists())
@@ -236,7 +236,7 @@ class SetupPRTests(SetupFixture):
                 directory = self.clones[-1]
                 self.assertTrue(directory.exists())
                 self.assertEqual(self.git("-C", str(directory), "log", "-1", "--format=%s").strip(),
-                                 "Configure shared Tau Ceti project tooling")
+                                 "Configure shared Epsilon Eridani project tooling")
 
 
 if __name__ == "__main__":

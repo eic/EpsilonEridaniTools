@@ -8,8 +8,8 @@ from contextlib import redirect_stdout
 from unittest.mock import patch
 
 import test_doctor_setup as setup
-from tauceti_tools.cli import main
-from tauceti_tools.doctor import render
+from epsiloneridani_tools.cli import main
+from epsiloneridani_tools.doctor import render
 
 
 class CredentialChecks(unittest.TestCase):
@@ -133,19 +133,19 @@ class CredentialChecks(unittest.TestCase):
         self.assertEqual(set(finding.json()), {
             "id", "status", "summary", "expected", "role", "commands", "urls", "steps",
             "verify", "section", "repair", "optional", "manual"})
-        with patch("tauceti_tools.doctor.diagnose", return_value=[finding]), \
-                patch("tauceti_tools.cli.load", return_value=self.fixture.project), \
-                patch("tauceti_tools.cli.bootstrap"), redirect_stdout(io.StringIO()):
-            self.assertEqual(main(["doctor", "--conf", "/tmp/tauceti.toml", "--check", finding.id]), 0)
+        with patch("epsiloneridani_tools.doctor.diagnose", return_value=[finding]), \
+                patch("epsiloneridani_tools.cli.load", return_value=self.fixture.project), \
+                patch("epsiloneridani_tools.cli.bootstrap"), redirect_stdout(io.StringIO()):
+            self.assertEqual(main(["doctor", "--conf", "/tmp/epsiloneridani.toml", "--check", finding.id]), 0)
 
     def test_selected_check_gets_the_same_prerequisite_message(self):
         finding = self.fixture.findings()["roadmap.workflows"]
         self.assertIn("Finish", " ".join(finding.steps))
         self.assertFalse(finding.repair)
-        with patch("tauceti_tools.doctor.diagnose", return_value=list(self.fixture.findings().values())), \
-                patch("tauceti_tools.cli.load", return_value=self.fixture.project), \
-                patch("tauceti_tools.cli.bootstrap"), redirect_stdout(io.StringIO()) as output:
-            main(["doctor", "--conf", "/tmp/tauceti.toml", "--check", finding.id])
+        with patch("epsiloneridani_tools.doctor.diagnose", return_value=list(self.fixture.findings().values())), \
+                patch("epsiloneridani_tools.cli.load", return_value=self.fixture.project), \
+                patch("epsiloneridani_tools.cli.bootstrap"), redirect_stdout(io.StringIO()) as output:
+            main(["doctor", "--conf", "/tmp/epsiloneridani.toml", "--check", finding.id])
         self.assertIn("Finish", output.getvalue())
         self.assertNotIn("--fix roadmap.workflows", output.getvalue())
 

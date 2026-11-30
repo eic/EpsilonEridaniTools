@@ -5,7 +5,7 @@
     {
       "id": "progress-pr-details",
       "source": {
-        "repository": "https://github.com/TauCetiProject/TauCetiProgress",
+        "repository": "https://github.com/eic/EpsilonEridaniProgress",
         "revision": "bae9af5ba114a73e0cc15823f335f503618b327b",
         "path": "progress/gh.py",
         "blob": "7c5beebbcd25a4a801193723cbd95bc0d25fe3d4",
@@ -26,7 +26,7 @@
     {
       "id": "review-exact-head",
       "source": {
-        "repository": "https://github.com/TauCetiProject/TauCetiReview",
+        "repository": "https://github.com/eic/EpsilonEridaniReview",
         "revision": "7fd3a39e02c5a16cf7be65508a7ffb2c336dcada",
         "path": "runner/pr_diff.py",
         "blob": "b653af7c40959bc8f9cf968052b482d098d6dd09",
@@ -47,7 +47,7 @@
     {
       "id": "review-eligibility-observation",
       "source": {
-        "repository": "https://github.com/TauCetiProject/TauCetiReview",
+        "repository": "https://github.com/eic/EpsilonEridaniReview",
         "revision": "7fd3a39e02c5a16cf7be65508a7ffb2c336dcada",
         "path": "runner/eligibility.py",
         "blob": "1828e465d1938bd011fcd84523d2917ff3275abc",
@@ -69,12 +69,12 @@
     {
       "id": "worker-discussion-rest-fallback",
       "source": {
-        "repository": "https://github.com/TauCetiProject/TauCetiWorker",
+        "repository": "https://github.com/eic/EpsilonEridaniWorker",
         "revision": "f1bbc941696791028fdc523df5cb4e8a10ac25b6",
-        "path": "tauceti_worker/github_catalog.py",
+        "path": "epsiloneridani_worker/github_catalog.py",
         "blob": "83e665988cf3db325e07739ca51d1fb938dc308d",
         "symbol": "rest_collection",
-        "route_catalog_path": "tauceti_worker/github_catalog.json",
+        "route_catalog_path": "epsiloneridani_worker/github_catalog.json",
         "route_catalog_blob": "ccfb3d7448fbbb3529d660e0ebccacce8abbba4a"
       },
       "argv": [

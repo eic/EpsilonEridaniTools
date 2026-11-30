@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSET = ROOT / "tauceti_tools/assets/scripts/test_ci_live_progress.py"
+ASSET = ROOT / "epsiloneridani_tools/assets/scripts/test_ci_live_progress.py"
 spec = importlib.util.spec_from_file_location("progress_regressions", ASSET)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
@@ -19,7 +19,7 @@ class WorkflowIsolation(unittest.TestCase):
         workflow = yaml.safe_load((ROOT / ".github/workflows/pr-build.yml").read_text())
         job = workflow["jobs"]["sandboxed-build"]
         self.assertEqual(job["permissions"]["id-token"], "write")
-        caller = yaml.safe_load((ROOT / "tauceti_tools/assets/project/.github/workflows/pr-build.yml").read_text())
+        caller = yaml.safe_load((ROOT / "epsiloneridani_tools/assets/project/.github/workflows/pr-build.yml").read_text())
         self.assertEqual(caller["permissions"]["id-token"], "write")
         phases = [s for s in job["steps"] if "SANDBOX_PHASE" in s.get("env", {})]
         self.assertEqual(len(phases), 6)
