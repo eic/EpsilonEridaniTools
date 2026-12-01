@@ -40,7 +40,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
   neon:
-    if: github.event_name == 'push'
+    # Needs the hosting operator's isolated Neon test database (STATE_TEST_POSTGRES_* secrets). The
+    # eic fork hosts no github-state service, so the job runs only where STATE_TEST_POSTGRES is 'true'.
+    if: github.event_name == 'push' && vars.STATE_TEST_POSTGRES == 'true'
     runs-on: ubuntu-24.04
     # Real database round trips are materially slower from GitHub-hosted runners
     # than the previous Namespace placement. Keep a finite full-suite budget.

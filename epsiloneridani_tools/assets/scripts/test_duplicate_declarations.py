@@ -303,9 +303,12 @@ class DuplicateDeclarationsTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         lines = [line for line in result.stderr.splitlines()
                  if line.startswith("duplicate-declarations: ")]
+        # Lean reports the two modules in an order that depends on name hashing, not on the source.
         for name in ("Clash", "Hidden"):
-            self.assertIn(f"duplicate-declarations: {name} is declared in both EpsilonEridani.A and EpsilonEridani.B",
-                          lines)
+            self.assertTrue(
+                {f"duplicate-declarations: {name} is declared in both EpsilonEridani.A and EpsilonEridani.B",
+                 f"duplicate-declarations: {name} is declared in both EpsilonEridani.B and EpsilonEridani.A"} & set(lines),
+                lines)
 
     def test_dependency_only_collision_is_out_of_scope(self):
         result = self.fixture({
