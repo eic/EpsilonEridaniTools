@@ -1,7 +1,6 @@
 name: workflow-contract
-# EpsilonEridani calls this repository's workflows at @main, so they are checked against EpsilonEridani main's
-# callers and EpsilonEridaniFleet main's runner policy on every change here, and on a schedule to catch
-# a change on the EpsilonEridani or Fleet side. See .github/workflow-contract.yml.
+# Checks this repository's reusable workflows against the callers EpsilonEridani main declares in
+# .github/workflow-contract.yml, on every change here and on a schedule to catch EpsilonEridani-side changes.
 on:
   push:
     branches: [main]
@@ -34,22 +33,15 @@ jobs:
           path: project
           sparse-checkout: .github
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: eic/EpsilonEridaniFleet
-          ref: main
-          path: fleet
-          sparse-checkout: services/ci-broker/src
-          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - run: python -m pip install 'PyYAML>=6'
-      - name: Check EpsilonEridani's callers and Fleet's runner policy against these workflows
+      # EpsilonEridani runs on no Fleet runner groups, so there is no Fleet policy to check.
+      - name: Check EpsilonEridani's callers against these workflows
         working-directory: tools
         env:
           EPSILONERIDANI_CONTRACT_PROJECT: ${{ github.workspace }}/project
-          EPSILONERIDANI_CONTRACT_FLEET: ${{ github.workspace }}/fleet
         run: python -m unittest tests/test_workflow_contract.py -v
       - name: Install pinned actionlint
         run: |

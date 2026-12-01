@@ -9,9 +9,10 @@ from the workflow text, before a merge.
 
 The contract each workflow offers is in `.github/workflow-contract.yml`.
 
-Usage: python3 tests/workflow_contract.py PROJECT_ROOT FLEET_ROOT
+Usage: python3 tests/workflow_contract.py PROJECT_ROOT [FLEET_ROOT]
   PROJECT_ROOT  a EpsilonEridani checkout (only `.github/` is read)
-  FLEET_ROOT    a EpsilonEridaniFleet checkout (only services/ci-broker/src/github.mjs is read)
+  FLEET_ROOT    a Fleet checkout (only services/ci-broker/src/github.mjs is read); omit it for a
+                project that runs on no workflow-restricted runner groups
 """
 
 import json
@@ -235,7 +236,9 @@ class Checker:
         self.project_root = Path(project_root)
         self.project = project
         self.contract = load(self.tools / CONTRACT)
-        self.policy = fleet_policy(fleet_root)
+        # No Fleet checkout: the project runs on no workflow-restricted runner groups, so there is
+        # no group policy to check against.
+        self.policy = fleet_policy(fleet_root) if fleet_root else None
         self.labels = self.contract.get("runner_labels") or {}
         self.errors = []
         self._cache = {}
@@ -270,10 +273,10 @@ class Checker:
             for job in entry.get("jobs") or []:
                 if job not in jobs:
                     self.fail(name, f"job {job!r}, which other repositories depend on, is gone")
-            for group in entry.get("runner_groups") or []:
+            for group in (entry.get("runner_groups") or []) if self.policy is not None else []:
                 if group not in self.policy:
                     self.fail(CONTRACT, f"{name} names runner group {group}, which Fleet does not know")
-        for label, groups in self.labels.items():
+        for label, groups in self.labels.items() if self.policy is not None else ():
             for group in groups:
                 if group not in self.policy:
                     self.fail(CONTRACT, f"label {label} names runner group {group}, which Fleet does not know")
@@ -446,7 +449,7 @@ class Checker:
                                  f"runner_groups of {callee} in {CONTRACT}")
             reachable.update(declared or [])
         path = f"{TOOLS_REPOSITORY}/.github/workflows/{callee}@refs/heads/main"
-        for group in sorted(reachable):
+        for group in sorted(reachable) if self.policy is not None else ():
             if group not in self.policy:
                 self.fail(where, f"can run in runner group {group}, which Fleet does not know")
             elif self.policy[group] is not None and path not in self.policy[group]:
@@ -460,10 +463,10 @@ class Checker:
 
 
 def main(argv):
-    if len(argv) != 3:
+    if len(argv) not in (2, 3):
         print(__doc__, file=sys.stderr)
         return 2
-    errors = Checker(TOOLS_ROOT, argv[1], argv[2]).run()
+    errors = Checker(TOOLS_ROOT, argv[1], argv[2] if len(argv) == 3 else None).run()
     for error in errors:
         print(f"::error::{error}")
     print(f"{len(errors)} contract violation(s)")

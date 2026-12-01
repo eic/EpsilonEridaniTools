@@ -490,11 +490,11 @@ Store private source files under `~/.config/epsiloneridani/projects/exampleorg__
 
 | Name | Source | Location / consumer |
 |---|---|---|
-| `APP_ID` | Automation App numeric ID | Content/roadmap Actions secrets; trusted automation |
+| `APP_CLIENT_ID` | Automation App client ID (App settings → General) | Content/roadmap Actions secrets; trusted automation |
 | `APP_PRIVATE_KEY` | Downloaded automation App PEM | Content repository |
 | `SYNC_BOT_APP_ID` | Automation App numeric ID | Roadmap Actions variable |
 | `SYNC_BOT_APP_PRIVATE_KEY` | Automation App PEM | Roadmap Actions secret |
-| `CLAIMS_APP_ID`, `CLAIMS_APP_PRIVATE_KEY` | Separate claims App | Content Actions secrets; admission workflow |
+| `CLAIMS_APP_CLIENT_ID`, `CLAIMS_APP_PRIVATE_KEY` | Separate claims App | Content Actions secrets; admission workflow |
 | `COLLECTOR_APP_ID`, `COLLECTOR_APP_PRIVATE_KEY` | Collector App, when needed | CI archive Actions secrets |
 | `LAKE_CACHE_KEY` | Cache provider's project-scoped write credential | Trusted cache publication workflow only |
 | `ZULIP_EMAIL`, `ZULIP_API_KEY` | Chosen bot's credentials | Notification workflow secrets |

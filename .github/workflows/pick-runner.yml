@@ -5,7 +5,7 @@ on:
       fleet-staging: {type: boolean, default: false}
     secrets:
       FLEET_READ_TOKEN: {required: false}
-      APP_ID: {required: false}
+      APP_CLIENT_ID: {required: false}
       APP_PRIVATE_KEY: {required: false}
     outputs:
       fleet: {value: "false"}

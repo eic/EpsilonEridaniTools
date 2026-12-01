@@ -425,13 +425,13 @@ def diagnose(project: Project, *, extras=True, github=None) -> list[Finding]:
         # An inaccessible, unused organization secret must not block verification.
         app_settings = {}
         for row in metadata:
-            if row["name"] in ("APP_ID", "APP_PRIVATE_KEY"):
+            if row["name"] in ("APP_CLIENT_ID", "APP_PRIVATE_KEY"):
                 app_settings.setdefault(row["name"], row)
-        app_errors = [] if {"APP_ID", "APP_PRIVATE_KEY"} <= {row["name"] for row in repository_secrets} else errors
+        app_errors = [] if {"APP_CLIENT_ID", "APP_PRIVATE_KEY"} <= {row["name"] for row in repository_secrets} else errors
         app_metadata = list(app_settings.values())
-        required_secrets = ["APP_ID", "APP_PRIVATE_KEY"]
+        required_secrets = ["APP_CLIENT_ID", "APP_PRIVATE_KEY"]
         if extras and project.feature("claims"):
-            required_secrets += ["CLAIMS_APP_ID", "CLAIMS_APP_PRIVATE_KEY"]
+            required_secrets += ["CLAIMS_APP_CLIENT_ID", "CLAIMS_APP_PRIVATE_KEY"]
         if extras and project.service("cache").get("mode", "off") != "off":
             required_secrets += ["LAKE_CACHE_KEY"]
         if extras and project.feature("zulip"):
@@ -459,7 +459,7 @@ def diagnose(project: Project, *, extras=True, github=None) -> list[Finding]:
                         ],
                         verify=again,
                         section="apps-and-credentials",
-                        optional=bool(overrides) and not env_error and not set(overrides) & {"APP_ID", "APP_PRIVATE_KEY"},
+                        optional=bool(overrides) and not env_error and not set(overrides) & {"APP_CLIENT_ID", "APP_PRIVATE_KEY"},
                     )
                 )
         for name in required_secrets:
@@ -496,7 +496,7 @@ def diagnose(project: Project, *, extras=True, github=None) -> list[Finding]:
                           if "APP_" in name else "Repository administrator uploads the provider or bot credential"),
                     verify=again,
                     section="apps-and-credentials",
-                    optional=name not in ("APP_ID", "APP_PRIVATE_KEY"),
+                    optional=name not in ("APP_CLIENT_ID", "APP_PRIVATE_KEY"),
                 )
             )
 
@@ -585,12 +585,12 @@ def _timestamp(value):
 def _credential_use(steps, metadata, errors, names, run):
     if errors:
         return "pending", "Cannot read App credential settings; successful use of the current settings is not checked. " + "; ".join(errors)
-    if not {"APP_ID", "APP_PRIVATE_KEY"} <= names:
+    if not {"APP_CLIENT_ID", "APP_PRIVATE_KEY"} <= names:
         return "pending", "App credential settings are missing; finish Automation App credentials first"
     observed = [step for step in steps if step.get("conclusion") in ("success", "failure")]
     if not observed:
         return "pending", "Settings are present, but recent runs skipped App token creation or it has not completed yet"
-    changed = [_timestamp(row.get("updated_at")) for row in metadata if row["name"] in ("APP_ID", "APP_PRIVATE_KEY")]
+    changed = [_timestamp(row.get("updated_at")) for row in metadata if row["name"] in ("APP_CLIENT_ID", "APP_PRIVATE_KEY")]
     if not changed or any(value is None for value in changed):
         return "pending", "App token creation ran, but the credential update time is unavailable; current settings are not checked"
     changed = max(changed)
@@ -1459,7 +1459,7 @@ def _label(check):
         "features.fleet": "Runner fleet",
         "features.security_audit": "Security audit",
         "features.roadmap_authoring": "Roadmap authoring (WIP)",
-        "secrets.APP_ID": "Automation App credentials",
+        "secrets.APP_CLIENT_ID": "Automation App credentials",
         "secrets.APP_PRIVATE_KEY": "Automation App credentials",
         "evidence.pr-build": "Content build",
         "evidence.auto-merge": "Automatic merging",

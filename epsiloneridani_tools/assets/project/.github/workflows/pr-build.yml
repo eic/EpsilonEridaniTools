@@ -42,7 +42,7 @@ jobs:
       source_candidate_enabled: ${{ vars.FORGEJO_SOURCE_CI_ENABLED == 'true' }}
     secrets:
       CI_SOURCE_READ_TOKEN: ${{ secrets.CI_SOURCE_READ_TOKEN }}
-      APP_ID: ${{ secrets.APP_ID }}
+      APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
       APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
       FLEET_READ_TOKEN: ${{ secrets.FLEET_READ_TOKEN }}
       LAKE_CACHE_KEY: ${{ secrets.LAKE_CACHE_KEY }}

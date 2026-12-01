@@ -1,5 +1,7 @@
 # What a project's caller must provide for each reusable workflow here, checked by
-# tests/workflow_contract.py against EpsilonEridani main and EpsilonEridaniFleet main (workflow-contract.yml).
+# tests/workflow_contract.py against EpsilonEridani main (workflow-contract.yml). EpsilonEridani has no
+# Fleet, so runner-group policy is not checked. Every caller is `pending` until EpsilonEridani's
+# workflows call these files (staged migration; see README).
 #
 # Projects call these workflows at @main, so a change here reaches their CI without a project
 # review. The contract test checks every caller against the callee it names: inputs, secrets,
@@ -32,14 +34,17 @@ workflows:
           job: pr-build
           name: pr-build
           triggers: [pull_request_target, merge_group, repository_dispatch, workflow_dispatch]
+          pending: true
         - file: source-candidate.yml
           job: candidate
           triggers: [repository_dispatch]
+          pending: true
         # The queue dispatches `epsiloneridani-main-integration` to this file by event type (docs/main-integration.md).
         - file: main-integration.yml
           job: main-integration
           name: main-integration
           triggers: [repository_dispatch]
+          pending: true
     jobs: [pick-runner, sandboxed-build, publish-merge-group-cache, finalize-merge-group-build]
     runner_groups: [EpsilonEridaniFleet, EpsilonEridaniQueueControl]
   api-docs.yml:
@@ -48,6 +53,7 @@ workflows:
         - file: api-docs.yml
           job: api-docs
           triggers: [push, schedule, workflow_dispatch]
+          pending: true
     jobs: [build-docs]
   nightly-verify.yml:
     callers:
@@ -56,6 +62,7 @@ workflows:
         - file: nightly-verify-schedule.yml
           job: run
           triggers: [schedule, workflow_dispatch]
+          pending: true
     jobs: [verify, reference, report]
     runner_groups: [EpsilonEridaniNightly]
   ci.yml:
@@ -64,6 +71,7 @@ workflows:
         - file: ci.yml
           job: ci
           triggers: [push]
+          pending: true
     jobs: [build, publish-lake-cache]
   pages.yml:
     callers:
@@ -82,6 +90,7 @@ workflows:
         - file: retry-ci-status.yml
           job: publish
           triggers: [workflow_run, schedule, workflow_dispatch]
+          pending: true
     jobs: [publish, recover-builds]
   pick-runner.yml:
     internal: true

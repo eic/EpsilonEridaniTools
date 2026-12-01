@@ -392,6 +392,7 @@ class Grant(unittest.TestCase):
             mock.patch.object(ca, "DRY_RUN", False),
             mock.patch.object(ca, "REPO", REPO),
             mock.patch.object(ca, "forgejo_landers", lambda: ca_forgejo_landers(fetch)),
+            mock.patch.object(ca, "FORGEJO_LANDERS_URL", "https://queue.example/claims/forgejo-landers"),
         ):
             failures = ca.grant()
         writes = [(args[2], args[3].rsplit("/", 1)[1]) for args in calls if args[:2] == ["api", "-X"]]

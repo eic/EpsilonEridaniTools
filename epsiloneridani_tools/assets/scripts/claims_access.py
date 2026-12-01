@@ -84,7 +84,9 @@ WINDOW = 5000
 # are created by signing in with GitHub, and only Forgejo's site-admin API says which GitHub account an account
 # signed in with, so the queue host, which holds that credential and the queue's ledger, does the attribution,
 # by the PR poster's numeric Forgejo ID, and this job only resolves each GitHub ID to its current login.
-FORGEJO_LANDERS_URL = os.environ.get("FORGEJO_LANDERS_URL", "https://queue.taucetiproject.org/claims/forgejo-landers")
+# No default: the only deployed queue host serves upstream Tau Ceti, never this project. A project that
+# runs its own queue sets FORGEJO_LANDERS_URL to that host's /claims/forgejo-landers.
+FORGEJO_LANDERS_URL = os.environ.get("FORGEJO_LANDERS_URL", "")
 FORGEJO_LANDERS_SCHEMA = "epsiloneridani-queue.claims-forgejo-landers/v1"
 # The queue host rewrites the document every ten minutes; one older than this is a stale copy, not evidence.
 FORGEJO_LANDERS_MAX_AGE = 2 * 86400

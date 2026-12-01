@@ -34,8 +34,8 @@ jobs:
       - name: Check for the App
         id: app
         env:
-          APP_ID: ${{ secrets.COLLECTOR_APP_ID }}
-        run: echo "present=$([ -n "$APP_ID" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          APP_CLIENT_ID: ${{ secrets.COLLECTOR_APP_ID }}
+        run: echo "present=$([ -n "$APP_CLIENT_ID" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/create-github-app-token@29824e69f54612133e76f7eaac726eef6c875baf # v2.2.1
         id: app-token

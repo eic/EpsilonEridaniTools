@@ -54,7 +54,7 @@ on:
         type: string
         default: "#ff9d4d"
     secrets:
-      APP_ID:
+      APP_CLIENT_ID:
         description: GitHub App that may move the docgen branch across workflow changes
         required: false
       APP_PRIVATE_KEY:
@@ -1060,7 +1060,7 @@ jobs:
       - uses: actions/create-github-app-token@29824e69f54612133e76f7eaac726eef6c875baf # v2.2.1; v1 ignores permission-* inputs
         id: app-token
         with:
-          app-id: ${{ secrets.APP_ID }}
+          client-id: ${{ secrets.APP_CLIENT_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
           # No owner or repositories: the token is scoped to the calling repository alone.
           permission-contents: write

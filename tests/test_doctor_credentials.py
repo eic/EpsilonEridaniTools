@@ -22,7 +22,7 @@ class CredentialChecks(unittest.TestCase):
             self.responses[f"repos/one/Project/contents/.github/workflows/{workflow}?ref=main"] = {
                 "encoding": "base64", "content": base64.b64encode(b"on:\n  merge_group:\n    types: [checks_requested]\n").decode()}
         self.responses["repos/one/Project/actions/secrets"] = {"secrets": [
-            {"name": name, "updated_at": "2026-10-22T10:00:00Z"} for name in ("APP_ID", "APP_PRIVATE_KEY")]}
+            {"name": name, "updated_at": "2026-10-22T10:00:00Z"} for name in ("APP_CLIENT_ID", "APP_PRIVATE_KEY")]}
         self.responses["repos/one/Project/actions/organization-secrets"] = {"secrets": []}
         self.run = {"id": 77, "run_attempt": 2, "conclusion": "success",
                     "created_at": "2026-10-21T10:00:00Z", "run_started_at": "2026-10-22T11:00:00Z"}
@@ -74,7 +74,7 @@ class CredentialChecks(unittest.TestCase):
 
     def test_unused_organization_secret_rotation_does_not_invalidate_repository_use(self):
         self.responses["repos/one/Project/actions/organization-secrets"] = {"secrets": [
-            {"name": name, "updated_at": "2027-01-01T00:00:00Z"} for name in ("APP_ID", "APP_PRIVATE_KEY")]}
+            {"name": name, "updated_at": "2027-01-01T00:00:00Z"} for name in ("APP_CLIENT_ID", "APP_PRIVATE_KEY")]}
         self.assertEqual(self.finding().status, "ready")
 
     def test_build_failure_does_not_hide_branch_rule_instructions(self):

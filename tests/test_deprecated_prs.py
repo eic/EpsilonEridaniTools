@@ -260,7 +260,7 @@ f.add_apply
         self.assertNotIn("refs/pull", text)
         self.assertNotIn("bors", text.lower())
         app = next(s for s in workflow["jobs"]["reconcile"]["steps"] if s.get("id") == "app")
-        self.assertEqual(app["with"]["app-id"], "${{ secrets.APP_ID }}")
+        self.assertEqual(app["with"]["client-id"], "${{ secrets.APP_CLIENT_ID }}")
         self.assertEqual({k:v for k,v in app["with"].items() if k.startswith("permission-")},
                          {"permission-issues": "write", "permission-pull-requests": "write"})
 

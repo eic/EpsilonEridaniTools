@@ -893,9 +893,8 @@ def fetch_snapshot(repo: str, previous: dict | None = None,
 # it landed, which neither forge records. Approval is the queue admitting a head of the pull request
 # after an all-green review. The feed serves at most 35 days, so each run folds it into what the
 # previous snapshot held, keeping QUEUE_LANDINGS_KEEP of history.
-QUEUE_LANDINGS = {
-    "eic/EpsilonEridani": "https://queue.taucetiproject.org/statistics/landings?days=35",
-}
+# Keyed by GitHub repository. Upstream lists Tau Ceti's queue here; EpsilonEridani runs no queue host.
+QUEUE_LANDINGS: dict[str, str] = {}
 QUEUE_LANDINGS_SCHEMA = "epsiloneridani-queue.landings/v1"
 QUEUE_LANDINGS_FIELDS = ["forge", "number", "first_approved_at", "landed_at"]
 QUEUE_LANDINGS_KEEP = timedelta(days=120)
@@ -971,12 +970,8 @@ def fetch_queue_landings(url: str, previous: dict | None) -> dict | None:
 # "Pull request successfully merged into main." receipt there as on GitHub, and that receipt, by
 # one of these logins, is the evidence of a landing: the "[Merged by Bors]" title that comes with
 # it is only a hint, since its author can edit it.
-FORGEJO_REPOS = {
-    "eic/EpsilonEridani": {
-        "url": "https://git.taucetiproject.org/TauCetiProject/TauCeti",
-        "merge_logins": ["kim-em"],
-    },
-}
+# Upstream pairs Tau Ceti with its Forgejo mirror; EpsilonEridani has none.
+FORGEJO_REPOS: dict[str, dict] = {}
 # Forgejo's largest page (its `max_response_items`). A smaller server cap only costs requests: the
 # walks stop at an empty page, never at a short one.
 FORGEJO_PAGE_SIZE = 50

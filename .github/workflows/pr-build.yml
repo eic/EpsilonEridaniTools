@@ -71,7 +71,7 @@ on:
     secrets:
       CI_SOURCE_READ_TOKEN: {required: false}
       EPSILONERIDANI_GITHUB_STATE_TOKEN: {required: false}
-      APP_ID: {required: false}
+      APP_CLIENT_ID: {required: false}
       APP_PRIVATE_KEY: {required: false}
       FLEET_READ_TOKEN: {required: false}
       FLEET_INVENTORY_APP_PRIVATE_KEY: {required: false}

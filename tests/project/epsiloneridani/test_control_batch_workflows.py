@@ -113,7 +113,7 @@ class ControlBatches(unittest.TestCase):
 
     def test_fleet_jobs_hold_no_repository_app_key(self):
         # Fleet guests receive the workflow token and the narrow CI Apps only. Jobs that mint the
-        # repository App token (APP_ID/APP_PRIVATE_KEY) stay on GitHub-hosted runners.
+        # repository App token (APP_CLIENT_ID/APP_PRIVATE_KEY) stay on GitHub-hosted runners.
         for path in sorted((ROOT / ".github/workflows").glob("*.yml")):
             for job_name, job in (yaml.safe_load(path.read_text()).get("jobs") or {}).items():
                 if "EpsilonEridaniFleet" in json.dumps(job.get("runs-on", "")):

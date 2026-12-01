@@ -16,6 +16,17 @@ and `services/github-state/validation/`. No project, `eic/EpsilonEridani` includ
 the hosted github-state mirror, which serves upstream Tau Ceti. The live project configuration
 is [`examples/epsiloneridani.toml`](examples/epsiloneridani.toml).
 
+Other fork-specific behaviour:
+
+- `eic/EpsilonEridani` installs the self-contained downstream workflow set. The "legacy" set, which
+  assumes Tau Ceti's Fleet runners, queue service and Bors, is reserved for `TauCetiProject/TauCeti`
+  (`LEGACY` in `epsiloneridani_tools/project.py`).
+- Automation Apps are configured by client ID: the secrets are `APP_CLIENT_ID` / `APP_PRIVATE_KEY`
+  and `CLAIMS_APP_CLIENT_ID` / `CLAIMS_APP_PRIVATE_KEY`, passed as `client-id` to
+  `actions/create-github-app-token`.
+- Nothing defaults to Tau Ceti's queue host: `claims_access.py` reads Forgejo landers only when
+  `FORGEJO_LANDERS_URL` is set, and `pr_stats_graphs.py` registers no queue or Forgejo feeds.
+
 **[Architecture and manual setup](docs/project-setup.md)** documents the installation from scratch,
 including repositories, ownership, workflows, Apps, credentials, merge rules and optional services.
 It does not require doctor.
@@ -66,50 +77,29 @@ with real immutable tool and Mathlib pins. It does not create repositories or en
 ## Callers of these workflows
 
 `.github/workflow-contract.yml` lists each reusable workflow and the EpsilonEridani workflows that call
-it. `workflow-contract.yml` checks every change here, and every three hours, against EpsilonEridani main
-and EpsilonEridaniFleet main: inputs, secrets and outputs match, no job asks for a permission its caller
-did not grant, caller and callee never share a concurrency group, callers keep the triggers and
-names the contract lists, and every job that can reach a workflow-restricted runner group is
-defined in a file the group's Fleet policy admits. It also runs actionlint on the workflows here.
-Run it locally with `python3 tests/workflow_contract.py EPSILONERIDANI_CHECKOUT FLEET_CHECKOUT`.
+it. `workflow-contract.yml` checks every change here, and every three hours, against EpsilonEridani
+main: inputs, secrets and outputs match, no job asks for a permission its caller did not grant,
+caller and callee never share a concurrency group, and callers keep the triggers and names the
+contract lists. It also runs actionlint on the workflows here. EpsilonEridani has no Fleet, so the
+upstream runner-group policy check is skipped. Run it locally with
+`python3 tests/workflow_contract.py EPSILONERIDANI_CHECKOUT`.
 
-Moving a workflow here from EpsilonEridani: add it to the contract with its caller marked `pending`,
-merge, convert EpsilonEridani's file to a stub calling it at `@main`, then drop `pending`. A job that
-runs on a restricted Fleet group needs the Fleet policy and the GitHub runner group to admit the
-file here before the stub lands.
+EpsilonEridani is migrating onto these workflows in stages; until a caller lands, its contract entry
+stays `pending`. EpsilonEridani installs them with `epsiloneridani-tools doctor --fix workflows`, which
+renders callers pinned to the full commit in `[tools.tools]` of its `epsiloneridani.toml`; moving
+that pin forward is what brings a change here into its CI.
 
 ## If `main` breaks CI
 
-Projects that call these workflows and actions at `@main` (EpsilonEridani does) run every new commit on
-`main` immediately. If a commit breaks their CI, an administrator reverts it directly on `main`
-(`git revert <commit> && git push`); branch protection does not bind administrators. The revert
-takes effect on the next CI run, and on the next deploy for services that install EpsilonEridaniTools
-(the merge queue, repair workers and fleet hosts). Fix the change and re-land it through a normal PR.
+A project only runs a Tools commit once its `[tools.tools]` pin names it, so a broken commit here
+affects nothing until a pin moves. Revert it on `main` (`git revert <commit> && git push`), fix it
+and re-land it. Services that install EpsilonEridaniTools from `main`, if any are deployed, pick up the
+revert on their next deploy.
 
-## Worker admission contract
+## Worker
 
-The merge queue applies this repository's policies (`self_tested`, `ci_candidate` and others)
-when it admits and verifies pull requests, and it installs EpsilonEridaniTools main on every deploy.
-`worker-contract.yml` therefore runs EpsilonEridaniWorker main's `queue_admission` and
-`queue_admission_adapter` tests against every pull request and every push to `main` here. It is not
-a required check yet. EpsilonEridaniWorker's own CI tests a pinned Tools commit (`tools-rev` in its
-`pyproject.toml`), so a red `worker-contract` here does not turn Worker CI red; it says the next
-queue deploy would run code those tests reject.
-
-A change that alters a policy those tests assert on purpose, as "honour self-tested from any author"
-did, lands in two steps:
-
-1. Open the EpsilonEridaniTools pull request. Then open a EpsilonEridaniWorker pull request that updates the
-   Worker's tests and code, and sets `tools-rev` to the Tools pull request's head commit. Tools
-   merges with merge commits, so that commit stays on Tools `main` after the merge. The Worker pull
-   request's CI tests the new policy.
-2. Run `worker-contract` on the Tools pull request's branch against the Worker branch
-   (Actions, worker-contract, Run workflow, `worker-ref` set to the Worker branch, or
-   `gh workflow run worker-contract.yml --ref TOOLS_BRANCH -f worker-ref=WORKER_BRANCH`). When it
-   passes, merge the Tools pull request, then the Worker pull request straight after.
-
-Until both merge, `worker-contract` against Worker `main` fails as expected: on the Tools pull
-request, and on Tools `main` in the minutes between the two merges.
+The upstream Tau Ceti queue runs TauCetiWorker's admission tests against Tools. EpsilonEridaniWorker
+does not depend on this repository, so that contract check is not run here.
 
 ## CI reporting collection
 

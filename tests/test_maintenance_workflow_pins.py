@@ -7,6 +7,7 @@ from pathlib import Path
 import yaml
 
 from epsiloneridani_tools.project import load
+from epsiloneridani_tools.project import LEGACY
 from epsiloneridani_tools.scaffold import initial_configuration
 from epsiloneridani_tools.templates import write_project
 
@@ -14,8 +15,8 @@ from epsiloneridani_tools.templates import write_project
 class MaintenanceWorkflowPinsTests(unittest.TestCase):
     def test_all_updater_jobs_use_the_selected_tools_release(self):
         for repository, tools_repository in (
-            ("eic/EpsilonEridani", "eic/EpsilonEridaniTools"),
-            ("eic/EpsilonEridani", "other/SharedTools"),
+            (LEGACY, "eic/EpsilonEridaniTools"),
+            (LEGACY, "other/SharedTools"),
         ):
             with self.subTest(repository=repository), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)

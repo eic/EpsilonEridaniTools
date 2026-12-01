@@ -28,7 +28,11 @@ try:
 except ModuleNotFoundError:
     import tomli as tomllib
 
+# The repository the bundled assets name; rendering substitutes each project's own names for it.
 CANONICAL = "eic/EpsilonEridani"
+# The flagship whose fleet runners, queue service and Bors instance the "legacy" assets assume.
+# Every other project, eic/EpsilonEridani included, installs the self-contained downstream set.
+LEGACY = "TauCetiProject/TauCeti"
 DOCS = "https://github.com/eic/EpsilonEridaniTools/blob/main/docs/project-setup.md"
 REPO_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
 REF_RE = re.compile(r"[0-9a-f]{40}\Z")
@@ -153,7 +157,7 @@ class Project:
     @property
     def legacy(self) -> bool:
         ref = self.repository_ref("content")
-        return ref.forge == GITHUB and ref.name.lower() == CANONICAL.lower()
+        return ref.forge == GITHUB and ref.name.lower() == LEGACY.lower()
 
     @property
     def branch(self) -> str:

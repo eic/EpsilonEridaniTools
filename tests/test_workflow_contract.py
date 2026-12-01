@@ -393,11 +393,11 @@ class ContractTests(unittest.TestCase):
         self.assertViolation("projects call Tools workflows at @main")
 
 
-@unittest.skipUnless(os.environ.get("EPSILONERIDANI_CONTRACT_PROJECT"), "needs EpsilonEridani and EpsilonEridaniFleet checkouts")
+@unittest.skipUnless(os.environ.get("EPSILONERIDANI_CONTRACT_PROJECT"), "needs an EpsilonEridani checkout (and a Fleet checkout, if the project uses one)")
 class LiveContract(unittest.TestCase):
     def test_epsiloneridani_main_and_fleet_main_meet_the_contract(self):
         checker = workflow_contract.Checker(
-            workflow_contract.TOOLS_ROOT, os.environ["EPSILONERIDANI_CONTRACT_PROJECT"], os.environ["EPSILONERIDANI_CONTRACT_FLEET"])
+            workflow_contract.TOOLS_ROOT, os.environ["EPSILONERIDANI_CONTRACT_PROJECT"], os.environ.get("EPSILONERIDANI_CONTRACT_FLEET"))
         errors = checker.run()
         self.assertEqual(errors, [], "\n" + "\n".join(errors))
 

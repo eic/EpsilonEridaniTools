@@ -1138,7 +1138,9 @@ class ForgejoLandingsTest(unittest.TestCase):
         runs = ([], ["--forgejo-repo", ""],
                 ["--forgejo-repo", FORGEJO, "--forgejo-merge-login", "queue"],
                 ["--repo", "o/r"])
-        with tempfile.TemporaryDirectory() as folder, patch.object(stats, "fetch_snapshot", snapshot):
+        registered = {"url": "https://forgejo.example/eic/EpsilonEridani", "merge_logins": ["queue"]}
+        with (tempfile.TemporaryDirectory() as folder, patch.object(stats, "fetch_snapshot", snapshot),
+              patch.dict(stats.FORGEJO_REPOS, {"eic/EpsilonEridani": registered})):
             for extra in runs:
                 with patch("sys.argv", ["pr_stats_graphs.py", "--out-dir", folder, *extra]):
                     self.assertEqual(stats.main(), 0)
@@ -1146,7 +1148,7 @@ class ForgejoLandingsTest(unittest.TestCase):
                                     "--forgejo-repo", FORGEJO]):
                 with self.assertRaises(SystemExit):
                     stats.main()
-        self.assertEqual(seen, [stats.FORGEJO_REPOS["eic/EpsilonEridani"], None, SOURCE, None])
+        self.assertEqual(seen, [registered, None, SOURCE, None])
 
 
 class RoadmapMatrixTest(unittest.TestCase):

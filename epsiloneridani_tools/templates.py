@@ -93,7 +93,7 @@ def guard_app_jobs(text: str, *, runner: str = "ubuntu-latest") -> str:
         match = blocks[index]
         end = blocks[index + 1].start() if index + 1 < len(blocks) else len(jobs)
         block = jobs[match.start():end]
-        refs = set(re.findall(r"\$\{\{\s*((?:secrets|vars)\.[A-Z0-9_]*(?:APP_ID|APP_PRIVATE_KEY))\s*\}\}", block))
+        refs = set(re.findall(r"\$\{\{\s*((?:secrets|vars)\.[A-Z0-9_]*(?:APP_CLIENT_ID|APP_PRIVATE_KEY))\s*\}\}", block))
         if not refs:
             continue
         credentials.update(refs)

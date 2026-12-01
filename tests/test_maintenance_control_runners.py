@@ -7,13 +7,14 @@ from pathlib import Path
 import yaml
 
 from epsiloneridani_tools.project import load
+from epsiloneridani_tools.project import LEGACY
 from epsiloneridani_tools.scaffold import initial_configuration
 from epsiloneridani_tools.templates import write_project
 
 
 class MaintenanceControlRunnersTests(unittest.TestCase):
     def test_canonical_control_jobs_use_priority_capacity_and_downstream_keeps_github(self):
-        for repository in ("eic/EpsilonEridani", "other/Project"):
+        for repository in (LEGACY, "eic/EpsilonEridani", "other/Project"):
             with self.subTest(repository=repository), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 config = root / "epsiloneridani.toml"
@@ -39,7 +40,7 @@ class MaintenanceControlRunnersTests(unittest.TestCase):
                 events = merge.get("on", merge.get(True))
                 self.assertIn("labeled", events["pull_request_target"]["types"])
                 self.assertIn("github.event.label.name == 'ready-to-merge'", merge_text)
-                if repository == "eic/EpsilonEridani":
+                if repository == LEGACY:
                     update = yaml.safe_load((root / ".github/workflows/update.yml").read_text())
                     runners = status_runners + [job["runs-on"] for job in update["jobs"].values()]
                     for runner in runners:

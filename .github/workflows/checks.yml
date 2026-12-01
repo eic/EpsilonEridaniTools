@@ -139,9 +139,14 @@ jobs:
         with:
           tools-repository: ${{ github.repository }}
           project-directory: project
+      # The script and workflow unit tests assert the project's own Tools-rendered workflows. They
+      # run once EpsilonEridani has installed them (stage 2 of its migration; see README), which also
+      # installs checkout-merge-policy. Until then only the Lean and Lake fixtures below apply.
       - name: Checkout the project's pinned merge policy (read-only)
+        if: hashFiles('project/.github/actions/checkout-merge-policy/action.yml') != ''
         uses: ./project/.github/actions/checkout-merge-policy
       - name: Script unit tests and EpsilonEridani workflow tests
+        if: hashFiles('project/.github/actions/checkout-merge-policy/action.yml') != ''
         env:
           EPSILONERIDANI_REVIEW_RUNNER: ${{ github.workspace }}/.epsiloneridani-review/runner
         run: python3 tools/tests/project/run_unit_tests.py project
@@ -200,7 +205,7 @@ jobs:
           LEAN_SYSROOT="$("$LEAN" --print-prefix)"
           export LEAN LEAN_SYSROOT
           export SHADOW_REPORT="$RUNNER_TEMP/shadow-audit-report.json"
-          # ShadowWorkflowTest checks EpsilonEridani's shadow-audits.yml, which EpsilonEridani is deleting.
+          # ShadowWorkflowTest checks a shadow-audits.yml workflow, which EpsilonEridani does not have.
           python3 scripts/test_shadow_audits.py ShadowRecordsTest ShadowLeanTest
       - name: Fetch Mathlib for the header and lint fixtures
         working-directory: project

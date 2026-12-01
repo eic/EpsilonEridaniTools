@@ -199,7 +199,7 @@ its own topic (set via `ZULIP_TOPIC`). It needs a bot and two secrets:
    > also `.strip()`s both creds defensively, but set them cleanly anyway.
 
 Label reconciliation needs no Zulip credentials: `pr-status.yml` and `pr-labels.yml` use the same GitHub App
-(`APP_ID` / `APP_PRIVATE_KEY`) already configured for the roadmap and merge
+(`APP_CLIENT_ID` / `APP_PRIVATE_KEY`) already configured for the roadmap and merge
 workflows, scoped to this repo, and provisions lifecycle labels on first use.
 
 ## Label backfill

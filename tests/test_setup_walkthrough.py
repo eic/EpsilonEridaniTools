@@ -114,7 +114,7 @@ class SetupWalkthrough(unittest.TestCase):
                     output.unlink(missing_ok=True)
                     summary.unlink(missing_ok=True)
                     result = subprocess.run(["bash", "-eu", "-c", script], capture_output=True, text=True,
-                                            env={**os.environ, "APP_ID": app_id, "APP_PRIVATE_KEY": key,
+                                            env={**os.environ, "APP_CLIENT_ID": app_id, "APP_PRIVATE_KEY": key,
                                                  "GITHUB_OUTPUT": str(output), "GITHUB_STEP_SUMMARY": str(summary)})
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(output.read_text().strip(), "ready=" + str(ready).lower())
@@ -143,7 +143,7 @@ jobs:
     if: ${{ github.repository == 'one/Project' }} # Never in a fork
     runs-on: ubuntu-latest
     env:
-      APP_ID: ${{ secrets.APP_ID }}
+      APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
       APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
     steps:
       - run: echo publish
