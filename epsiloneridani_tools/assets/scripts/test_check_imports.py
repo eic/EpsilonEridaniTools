@@ -271,6 +271,9 @@ theorem example' : True := trivial
             self.assertIn("driver exited", output.getvalue())
             self.assertIn("fixture", output.getvalue())
 
+    # Tools CI sets this while its fixture project still runs its own (not Tools-rendered) workflows.
+    @unittest.skipIf(os.environ.get("EPSILONERIDANI_PROJECT_WORKFLOWS") == "own",
+                     "the fixture project's pr-build.yml and ci.yml are not Tools-rendered")
     def test_workflow_runs_trusted_full_preflight_before_build_setup(self):
         workflows = Path(__file__).resolve().parent.parent / ".github/workflows"
         text = (workflows / "pr-build.yml").read_text()

@@ -187,6 +187,8 @@ jobs:
         working-directory: project
         env:
           EPSILONERIDANI_PUBLISHER_WORKFLOW: ${{ github.workspace }}/tools/.github/workflows/publish-lake-cache.yml
+          # Until EpsilonEridani installs the Tools-rendered workflows, skip the one case that reads them.
+          EPSILONERIDANI_PROJECT_WORKFLOWS: ${{ hashFiles('project/.github/actions/checkout-merge-policy/action.yml') == '' && 'own' || 'tools' }}
         run: |
           export ELAN_TOOLCHAIN="$(cat lean-toolchain)"
           LEAN="$(elan which lean)"
