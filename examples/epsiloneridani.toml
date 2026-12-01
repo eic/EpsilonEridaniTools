@@ -40,6 +40,11 @@ ref = "64c033894d50fe5b9ec82ca5a227b98a5ba004d3"
 repo = "eic/EpsilonEridaniProgress"
 ref = "781fc2670f231205f518a3e4796c166618ee078a"
 
+# The doc-gen4 commit docbuild/lake-manifest.json pins for the API docs.
+[tools.docgen]
+repo = "kim-em/doc-gen4"
+ref = "4cac5a75c52048204e6d015554fbc10ce3f269a2"
+
 [merge]
 backend = "github-queue"
 checks = ["build", "bump-guard", "scope"]

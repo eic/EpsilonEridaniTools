@@ -231,6 +231,7 @@ def diagnose(project: Project, *, extras=True, github=None) -> list[Finding]:
         status, summary = "failed", "No version selected"
         if pin.get("ref"):
             resolved, pin_error = gh.read(f"repos/{pin['repo']}/commits/{pin['ref']}")
+            resolved = resolved or {}  # unreadable: reported as unknown below, never as a crash
             # Only EpsilonEridaniTools may follow its protected main branch; every other tool is pinned.
             follows_main = tool == "tools" and pin["ref"] == "main" and re.fullmatch(r"[0-9a-f]{40}", str(resolved.get("sha")))
             exact = resolved.get("sha") == pin["ref"] or follows_main

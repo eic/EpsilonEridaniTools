@@ -37,7 +37,7 @@ jobs:
           APP_CLIENT_ID: ${{ secrets.COLLECTOR_APP_ID }}
         run: echo "present=$([ -n "$APP_CLIENT_ID" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/create-github-app-token@29824e69f54612133e76f7eaac726eef6c875baf # v2.2.1
+      - uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         id: app-token
         if: steps.app.outputs.present == 'true'
         continue-on-error: true
